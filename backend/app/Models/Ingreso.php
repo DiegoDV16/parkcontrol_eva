@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AtributosOracle;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Ingreso extends Model
 {
+    use AtributosOracle;
+
     protected $table = 'ingreso';
 
     protected $primaryKey = 'idIngreso';
@@ -20,6 +24,34 @@ class Ingreso extends Model
         'muySucio' => 'bool',
         'precioServicio' => 'float',
     ];
+
+    public function getFechaInicioAttribute($value): ?string
+    {
+        return $this->normalizarFecha($value);
+    }
+
+    public function getFechaRegresoAttribute($value): ?string
+    {
+        return $this->normalizarFecha($value);
+    }
+
+    public function getFechaTerminoAttribute($value): ?string
+    {
+        return $this->normalizarFecha($value);
+    }
+
+    private function normalizarFecha($value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format('Y-m-d');
+        }
+
+        return substr((string) $value, 0, 10);
+    }
 
     public function categoriaServicio(): BelongsTo
     {

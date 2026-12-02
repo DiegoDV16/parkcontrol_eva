@@ -1,0 +1,42 @@
+services:
+  oracle:
+    image: gvenzl/oracle-xe:21-slim
+    container_name: parkcontrol-oracle
+    restart: unless-stopped
+    ports:
+      - "1521:1521"
+    environment:
+      ORACLE_PASSWORD: "Oracle2026!"
+      APP_USER: "parkcontrol"
+      APP_USER_PASSWORD: "Parkcontrol2026!"
+    volumes:
+      - oracle_data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD-SHELL", "echo 'select 1 from dual;' | sqlplus -s parkcontrol/Parkcontrol2026!@//localhost:1521/XEPDB1 | grep -q 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+
+  api:
+    build:
+      context: ./backend/docker
+    container_name: parkcontrol-api
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - ./backend:/var/www/html
+    environment:
+      DB_CONNECTION: oracle
+      DB_HOST: oracle
+      DB_PORT: "1521"
+      DB_DATABASE: XEPDB1
+      DB_SERVICE_NAME: XEPDB1
+      DB_USERNAME: parkcontrol
+      DB_PASSWORD: "Parkcontrol2026!"
+    depends_on:
+      oracle:
+        condition: service_healthy
+
+volumes:
+  oracle_data:

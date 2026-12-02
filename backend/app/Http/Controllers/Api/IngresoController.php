@@ -120,12 +120,15 @@ class IngresoController extends Controller
                 throw ValidationException::withMessages(['idFila' => 'La fila no existe.']);
             }
 
+            $filaId = $fila->idFila ?? $fila->idfila;
+            $capacidad = $fila->capacidadTotal ?? $fila->capacidadtotal;
+
             $ocupadas = DB::table('ingreso')
-                ->where('idFilaEstacionamiento', $fila->idFila)
+                ->where('idFilaEstacionamiento', $filaId)
                 ->whereNull('fechaTermino')
                 ->count();
 
-            if ($ocupadas >= (int) $fila->capacidadTotal) {
+            if ($ocupadas >= (int) $capacidad) {
                 throw ValidationException::withMessages([
                     'idFila' => 'La fila seleccionada ya está completa.',
                 ]);
@@ -171,7 +174,7 @@ class IngresoController extends Controller
                 'precioServicio' => $precioServicio,
                 'idUsuario' => $usuario->idUsuario,
                 'idVehiculo' => $vehiculo->idVehiculo,
-                'idFilaEstacionamiento' => $fila->idFila,
+                'idFilaEstacionamiento' => $filaId,
                 'idCliente' => $cliente->idCliente,
                 'fechaInicio' => $datos['fechaInicio'],
                 'horaInicio' => $datos['horaInicio'],

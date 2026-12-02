@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AtributosOracle;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class CategoriaServicio extends Model
 {
+    use AtributosOracle;
+
     protected $table = 'categoria_servicio';
 
     protected $primaryKey = 'idCategoriaServicio';

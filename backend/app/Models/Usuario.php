@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AtributosOracle;
+
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
 class Usuario extends Authenticatable
 {
+    use AtributosOracle;
+
     use HasApiTokens;
 
     protected $table = 'usuario';

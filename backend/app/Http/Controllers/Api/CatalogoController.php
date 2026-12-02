@@ -46,9 +46,23 @@ class CatalogoController extends Controller
             'categorias' => $categorias,
             'servicios' => ServicioExtra::where('activo', 1)
                 ->orderBy('servicioExtra')
-                ->get(['idServicioExtra', 'servicioExtra', 'valor']),
+                ->get()
+                ->map(fn (ServicioExtra $servicio) => [
+                    'idServicioExtra' => (int) $servicio->idServicioExtra,
+                    'servicioExtra' => $servicio->servicioExtra,
+                    'valor' => (float) $servicio->valor,
+                ])
+                ->values(),
             'tipos' => TipoVehiculo::orderBy('idTipoVehiculo')
-                ->get(['idTipoVehiculo', 'tipoVehiculo', 'idCategoriaServicio']),
+                ->get()
+                ->map(fn (TipoVehiculo $tipo) => [
+                    'idTipoVehiculo' => (int) $tipo->idTipoVehiculo,
+                    'tipoVehiculo' => $tipo->tipoVehiculo,
+                    'idCategoriaServicio' => $tipo->idCategoriaServicio !== null
+                        ? (int) $tipo->idCategoriaServicio
+                        : null,
+                ])
+                ->values(),
         ]);
     }
 }
