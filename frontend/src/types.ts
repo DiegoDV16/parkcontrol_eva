@@ -1,0 +1,211 @@
+export interface Usuario {
+  idUsuario: number
+  idRol: number
+  rol: string | null
+  rut: string
+  nombres: string
+  apellidoPaterno: string
+  apellidoMaterno: string | null
+  correo: string
+  estado: number
+  ultimoAcceso?: string | null
+  creadoEn?: string | null
+}
+
+export interface Rol {
+  idRol: number
+  rol: string
+}
+
+export interface LoginResponse {
+  token: string
+  token_type: string
+  usuario: Usuario
+}
+
+export interface PerfilResponse {
+  usuario: Usuario
+}
+
+export interface Paginated<T> {
+  data: T[]
+  meta: {
+    current_page: number
+    last_page: number
+    per_page: number
+    total: number
+  }
+}
+
+export interface PerfilPayload {
+  nombres: string
+  apellidoPaterno: string
+  apellidoMaterno?: string | null
+}
+
+export interface Fila {
+  idFila: number
+  fila: string
+  capacidadTotal: number
+  estado: number
+  ocupadas: number
+  libres: number
+}
+
+export interface ModeloCatalogo {
+  idModelo: number
+  modelo: string
+}
+
+export interface MarcaCatalogo {
+  idMarca: number
+  marca: string
+  modelos: ModeloCatalogo[]
+}
+
+export interface CategoriaServicio {
+  idCategoriaServicio: number
+  categoria: string
+  precioNormal: number
+  precioMuySucio: number | null
+}
+
+export interface ServicioCatalogo {
+  idServicioExtra: number
+  servicioExtra: string
+  valor: number | string
+}
+
+export interface TipoVehiculoCatalogo {
+  idTipoVehiculo: number
+  tipoVehiculo: string
+  idCategoriaServicio: number | null
+}
+
+export interface Catalogos {
+  marcas: MarcaCatalogo[]
+  categorias: CategoriaServicio[]
+  servicios: ServicioCatalogo[]
+  tipos: TipoVehiculoCatalogo[]
+}
+
+export interface FotoInspeccion {
+  idFoto: number
+  url: string
+}
+
+export interface IngresoResumen {
+  idIngreso: number
+  estado: string
+  fechaInicio: string
+  horaInicio: string
+  fechaRegreso: string | null
+  horaRegreso: string | null
+  numeroVuelo: string | null
+  llaves: number
+  fila: string
+  cliente: { idCliente: number; rut: string; nombre: string }
+  vehiculo: { idVehiculo: number; patente: string; marca: string | null; modelo: string | null; tipo: string | null }
+  servicio: string | null
+  categoriaServicio?: string | null
+  muySucio?: boolean
+  precioServicio?: number
+  accesorios?: Array<{
+    idServicioExtra: number
+    nombre: string | null
+    cantidad: number
+    precioUnitario: number
+    subtotal: number
+  }>
+  accesoriosTotal?: number
+  dias: number
+  montoProyectado: number
+  inspeccionFotos?: FotoInspeccion[]
+}
+
+export interface IngresoPayload {
+  rut: string
+  nombres: string
+  apellidoPaterno: string
+  apellidoMaterno?: string | null
+  telefono?: string | null
+  correo?: string | null
+  patente: string
+  idModelo: number
+  idTipoVehiculo: number
+  idFila: number
+  idCategoriaServicio?: number | null
+  muySucio?: boolean
+  accesorios?: Array<{ idServicioExtra: number; cantidad: number }>
+  idServicioExtra?: number | null
+  fechaInicio: string
+  horaInicio: string
+  fechaRegreso?: string | null
+  horaRegreso?: string | null
+  numeroVuelo?: string | null
+  llaves: number
+  observacion?: string | null
+}
+
+export interface PreviewCobro {
+  minutos: number
+  dias: number
+  monto: number
+}
+
+export interface CobroPayload {
+  fechaRegreso: string
+  horaRegreso: string
+  metodo: 'debito' | 'credito' | 'transferencia'
+  referencia?: string | null
+}
+
+export interface VueloResumen {
+  idIngreso: number
+  patente: string | null
+  cliente: string
+  fila: string | null
+  numeroVuelo: string | null
+  fechaRegreso: string | null
+  horaRegreso: string | null
+  estado: string
+  minutos: number | null
+}
+
+export interface JefaturaResumen {
+  kpis: {
+    activos: number
+    capacidad: number
+    ocupadas: number
+    libres: number
+    ocupacionPorcentaje: number
+    recaudacionHoy: number
+    recaudacionMes: number
+    ingresosHoy: number
+    llegadasProximas: number
+  }
+  filas: Fila[]
+  estadias: IngresoResumen[]
+  vuelos: VueloResumen[]
+  recaudacion: {
+    hoy: number
+    mes: number
+    porMetodo: Array<{ metodo: string; total: number }>
+  }
+}
+
+export interface UsuarioPayload {
+  idRol: number
+  rut: string
+  nombres: string
+  apellidoPaterno: string
+  apellidoMaterno?: string | null
+  correo: string
+  contrasena?: string
+}
+
+export const ROLES = {
+  ADMINISTRADOR: 1,
+  OPERADOR: 2,
+  JEFATURA: 3,
+} as const

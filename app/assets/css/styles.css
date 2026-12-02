@@ -1,0 +1,630 @@
+/* ==========================================================================
+   ParkControl · styles.css
+   --------------------------------------------------------------------------
+   Hoja de estilos personalizada del sistema.
+   Se carga junto con Bootstrap 5.3 (CDN): aquí SOLO se sobrescriben tokens
+   de diseño y se definen los componentes propios (sidebar, topbar, login...).
+
+   TABLA DE CONTENIDO
+   ==========================================================================
+   1.  Tokens de diseño (variables CSS / paleta)
+   2.  Base y utilidades propias
+   3.  Layout principal (.pc-app: sidebar + topbar + contenido)
+   4.  Sidebar (fijo en desktop / offcanvas en móvil)
+   5.  Topbar
+   6.  Login
+   7.  Componentes reutilizables (cards, avatar, badges)
+   8.  Responsive (media queries)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. TOKENS DE DISEÑO
+   Se reasignan variables nativas de Bootstrap 5.3 para que todos los
+   componentes (botones, badges, formularios...) hereden la identidad
+   del sistema sin usar !important.
+   -------------------------------------------------------------------------- */
+:root {
+    /* -- Paleta principal · Azul (marca) -- */
+    --pc-azul-900: #0b2545;   /* sidebar / fondo oscuro */
+    --pc-azul-700: #0a6dbd;   /* azul primario (botones, enlaces) */
+    --pc-azul-500: #0e8fd4;   /* azul claro (degradados, acentos) */
+    --pc-azul-300: #5bc0eb;   /* texto suave sobre azul oscuro */
+
+    /* -- Paleta de estados -- */
+    --pc-verde:  #1e9e5a;   /* éxito / disponible  */
+    --pc-rojo:   #d64545;   /* error / no disponible */
+    --pc-ambar:  #f5a623;   /* advertencia / pendiente */
+
+    /* -- Neutros -- */
+    --pc-fondo:  #f4f7fb;   /* fondo del contenido */
+    --pc-texto:  #2b3440;   /* texto principal */
+    --pc-borde:  #e3e9f1;   /* bordes de cards y tablas */
+
+    /* -- Sombras -- */
+    --pc-sombra-card: 0 2px 8px rgba(11, 37, 69, .06);
+
+    /* -- Sobrescritura de tokens Bootstrap -- */
+    --bs-primary:           var(--pc-azul-700);
+    --bs-primary-rgb:       10, 109, 189;
+    --bs-success:           var(--pc-verde);
+    --bs-danger:            var(--pc-rojo);
+    --bs-warning:           var(--pc-ambar);
+    --bs-body-color:        var(--pc-texto);
+    --bs-body-bg:           var(--pc-fondo);
+    --bs-border-color:      var(--pc-borde);
+    --bs-link-color:        var(--pc-azul-700);
+    --bs-link-hover-color:  var(--pc-azul-500);
+    --bs-btn-border-radius: .5rem;
+    --bs-card-border-radius: 1rem;
+}
+
+/* --------------------------------------------------------------------------
+   2. BASE Y UTILIDADES PROPIAS
+   -------------------------------------------------------------------------- */
+body {
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    color: var(--pc-texto);
+    background-color: var(--pc-fondo);
+}
+
+/* Texto con degradado azul, usado en títulos de marca */
+.pc-texto-gradiente {
+    background: linear-gradient(90deg, var(--pc-azul-700), var(--pc-azul-500));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+}
+
+/* --------------------------------------------------------------------------
+   3. LAYOUT PRINCIPAL (.pc-app)
+   Grid de dos columnas:
+     · columna 1 (260px): sidebar de navegación.
+     · columna 2 (1fr):   topbar + contenido.
+   En pantallas < 992px el sidebar se oculta y el menú se abre como
+   offcanvas (ver index.php y sección 8).
+   -------------------------------------------------------------------------- */
+.pc-app {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: 100vh;
+}
+
+.pc-app-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0; /* evita que contenido ancho desborde el grid */
+}
+
+/* Contenedor donde el index incluye las vistas */
+.pc-contenido {
+    padding: 1.5rem;
+    flex: 1 1 auto;
+}
+
+/* --------------------------------------------------------------------------
+   4. SIDEBAR
+   Fondo azul oscuro; en desktop es fijo y ocupa todo el alto.
+   -------------------------------------------------------------------------- */
+.pc-sidebar {
+    background-color: var(--pc-azul-900);
+    color: rgba(255, 255, 255, .85);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+}
+
+/* Cabecera con logo y nombre del sistema */
+.pc-sidebar-head {
+    padding: 1.25rem 1.25rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+
+.pc-sidebar-head .pc-logo {
+    width: 42px;
+    height: 42px;
+}
+
+.pc-marca-titulo {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.1;
+}
+
+.pc-marca-sub {
+    font-size: .72rem;
+    color: var(--pc-azul-300);
+}
+
+/* Navegación: lista vertical */
+.pc-nav {
+    list-style: none;
+    margin: 0;
+    padding: 1rem .75rem;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    overflow-y: auto;
+}
+
+.pc-nav-link {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .65rem .85rem;
+    border-radius: .6rem;
+    color: rgba(255, 255, 255, .78);
+    text-decoration: none;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.pc-nav-link:hover {
+    background: rgba(255, 255, 255, .08);
+    color: #ffffff;
+}
+
+/* Ítem activo: degradado azul de marca */
+.pc-nav-link.activo {
+    background: linear-gradient(90deg, var(--pc-azul-700), var(--pc-azul-500));
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* Ítems de módulos aún sin vista: se ven apagados */
+.pc-nav-link.deshabilitado {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.pc-nav-link .bi {
+    width: 1.25rem;
+    font-size: 1.1rem;
+    text-align: center;
+}
+
+/* Pie del sidebar: usuario en sesión */
+.pc-sidebar-foot {
+    padding: 1rem 1.25rem;
+    border-top: 1px solid rgba(255, 255, 255, .08);
+    font-size: .85rem;
+}
+
+/* --------------------------------------------------------------------------
+   5. TOPBAR
+   Barra superior: botón de menú (móvil), título y acciones.
+   -------------------------------------------------------------------------- */
+.pc-topbar {
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--pc-borde);
+    padding: .75rem 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+/* --------------------------------------------------------------------------
+   6. LOGIN
+   Pantalla dividida: panel de marca (izquierda) + formulario (derecha).
+   En móvil (< 992px) el panel de marca se oculta (d-none d-lg-flex).
+   -------------------------------------------------------------------------- */
+.pc-login {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #eef4fb 0%, #f8fbfe 100%);
+}
+
+/* ---- Panel de marca ---------------------------------------------------- */
+.pc-login-marca {
+    background: linear-gradient(150deg, var(--pc-azul-900) 0%, var(--pc-azul-700) 60%, var(--pc-azul-500) 100%);
+    color: #ffffff;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Círculos decorativos de fondo del panel */
+.pc-login-marca::before,
+.pc-login-marca::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .06);
+}
+
+.pc-login-marca::before {
+    width: 340px;
+    height: 340px;
+    top: -90px;
+    right: -90px;
+}
+
+.pc-login-marca::after {
+    width: 260px;
+    height: 260px;
+    bottom: -80px;
+    left: -70px;
+}
+
+/* El contenido del panel queda por encima de los círculos */
+.pc-login-marca > * {
+    position: relative;
+    z-index: 1;
+}
+
+.pc-login-marca .pc-logo {
+    width: 88px;
+    height: 88px;
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .25));
+}
+
+/* Insignia que identifica al sistema */
+.pc-login-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    background: rgba(255, 255, 255, .12);
+    border: 1px solid rgba(255, 255, 255, .22);
+    color: #ffffff;
+    font-size: .78rem;
+    font-weight: 600;
+    letter-spacing: .03em;
+    padding: .4rem .9rem;
+    border-radius: 2rem;
+    backdrop-filter: blur(4px);
+}
+
+/* Beneficios en tarjetas tipo vidrio */
+.pc-login-caracteristica {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: .8rem;
+    padding: .85rem 1rem;
+    backdrop-filter: blur(4px);
+}
+
+.pc-login-caracteristica .bi {
+    font-size: 1.15rem;
+    color: var(--pc-azul-300);
+}
+
+/* ---- Columna del formulario -------------------------------------------- */
+.pc-login-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+/* Tarjeta del formulario: flota sobre el fondo */
+.pc-login-card {
+    max-width: 400px;
+    width: 100%;
+    border: 0;
+    border-radius: 1.25rem;
+    box-shadow: 0 18px 45px rgba(11, 37, 69, .14);
+    overflow: hidden;
+}
+
+/* Franja de color superior de la tarjeta */
+.pc-login-card::before {
+    content: "";
+    display: block;
+    height: 6px;
+    background: linear-gradient(90deg, var(--pc-azul-700), var(--pc-azul-500), var(--pc-verde));
+}
+
+/* Icono circular del encabezado (ej. recuperación de contraseña) */
+.pc-login-icono {
+    width: 64px;
+    height: 64px;
+    border-radius: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    color: #ffffff;
+    background: linear-gradient(135deg, var(--pc-azul-700), var(--pc-azul-500));
+    box-shadow: 0 8px 20px rgba(10, 109, 189, .3);
+}
+
+/* Campos del formulario con fondo suave */
+.pc-login .input-group-text {
+    background-color: #f4f7fb;
+    border: 1px solid var(--pc-borde);
+    border-right: 0;
+    color: var(--pc-azul-700);
+}
+
+.pc-login .form-control {
+    background-color: #f8fafd;
+    border: 1px solid var(--pc-borde);
+    border-left: 0;
+    padding: .7rem .9rem;
+}
+
+.pc-login .form-control:focus {
+    background-color: #ffffff;
+    box-shadow: none;
+}
+
+/* Anillo de enfoque alrededor de todo el campo (icono + input) */
+.pc-login .input-group:focus-within {
+    box-shadow: 0 0 0 .25rem rgba(10, 109, 189, .12);
+    border-radius: .6rem;
+}
+
+.pc-login .form-label {
+    font-weight: 600;
+    color: var(--pc-texto);
+}
+
+.pc-login .form-check-input:checked {
+    background-color: var(--pc-azul-700);
+    border-color: var(--pc-azul-700);
+}
+
+/* Botón principal con degradado de marca */
+.pc-login .btn-ingresar {
+    background: linear-gradient(90deg, var(--pc-azul-700), var(--pc-azul-500));
+    color: #ffffff;
+    border: 0;
+    padding: .75rem 1rem;
+    font-weight: 600;
+    border-radius: .6rem;
+    transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+
+.pc-login .btn-ingresar:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px rgba(10, 109, 189, .35);
+    filter: brightness(1.06);
+    color: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   7. COMPONENTES REUTILIZABLES
+   -------------------------------------------------------------------------- */
+/* Card con la sombra y radio del sistema */
+.pc-card {
+    border: 0;
+    border-radius: var(--bs-card-border-radius);
+    box-shadow: var(--pc-sombra-card);
+}
+
+/* Card con icono circular (métricas / módulos) */
+.pc-card-icono {
+    width: 48px;
+    height: 48px;
+    border-radius: .9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    color: #ffffff;
+}
+
+/* Variantes de color del icono */
+.pc-card-icono.azul  { background: linear-gradient(135deg, var(--pc-azul-700), var(--pc-azul-500)); }
+.pc-card-icono.verde { background: linear-gradient(135deg, #1e9e5a, #34c77b); }
+.pc-card-icono.rojo  { background: linear-gradient(135deg, #d64545, #e57373); }
+.pc-card-icono.ambar { background: linear-gradient(135deg, #f5a623, #f8c153); }
+
+/* Avatar circular del usuario */
+.pc-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: .9rem;
+    background: linear-gradient(135deg, var(--pc-verde), var(--pc-azul-500));
+}
+
+/* Badge con la tipografía del sistema */
+.pc-badge {
+    font-size: .72rem;
+    font-weight: 600;
+    padding: .35em .6em;
+    border-radius: .5rem;
+}
+
+/* Tabla del sistema: cabecera compacta en mayúsculas, filas con aire */
+.pc-tabla {
+    --pc-tabla-th: #64748b;
+    --pc-tabla-bg: #f8fafc;
+}
+
+.pc-tabla thead th {
+    font-size: .72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--pc-tabla-th);
+    background-color: var(--pc-tabla-bg);
+    padding: .8rem 1.1rem;
+    border-bottom: 1px solid var(--pc-borde);
+    white-space: nowrap;
+}
+
+.pc-tabla tbody td {
+    padding: .9rem 1.1rem;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--pc-borde);
+}
+
+.pc-tabla tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.pc-tabla tbody tr:hover td {
+    background-color: #f4f8fd;
+}
+
+/* --------------------------------------------------------------------------
+   8. RESPONSIVE
+   Puntos de corte de Bootstrap:
+     · lg (992px) y menor → sidebar a offcanvas, layout de 1 columna.
+     · md (768px) y menor → contenido con menos padding.
+   (El panel de marca del login se oculta en < 992px con d-none d-lg-flex.)
+   -------------------------------------------------------------------------- */
+@media (max-width: 991.98px) {
+    .pc-app {
+        grid-template-columns: 1fr;
+    }
+    .pc-sidebar {
+        display: none; /* la versión móvil la aporta el offcanvas de Bootstrap */
+    }
+    /* El offcanvas usa la misma estética del sidebar fijo */
+    .pc-sidebar-offcanvas {
+        background-color: var(--pc-azul-900) !important;
+        width: 260px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .pc-contenido {
+        padding: 1rem;
+    }
+    .pc-topbar {
+        padding: .6rem 1rem;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   9. PANEL E INDICADORES
+   Tarjetas de métricas, barra de ocupación y estados vacíos de tablas.
+   -------------------------------------------------------------------------- */
+.pc-metrica-etiqueta {
+    font-size: .72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #64748b;
+}
+
+.pc-metrica-valor {
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--pc-azul-900);
+}
+
+.pc-progreso {
+    height: .6rem;
+    border-radius: 1rem;
+    background-color: #e9eef6;
+}
+
+.pc-tabla-vacia {
+    padding: 2.5rem 1rem;
+    text-align: center;
+    color: #64748b;
+}
+
+/* Celdas numéricas de tablas y formularios compactos */
+.pc-tabla .pc-monto {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+/* Tarjeta de formulario (altas y ediciones) */
+.pc-form-card {
+    max-width: 720px;
+}
+
+/* --------------------------------------------------------------------------
+   10. MAPA DE PLAZAS
+   Cada plaza es un botón cuadrado cuyo color indica su estado.
+   -------------------------------------------------------------------------- */
+.pc-plaza {
+    width: 58px;
+    height: 52px;
+    border-radius: .6rem;
+    border: 1px solid transparent;
+    font-weight: 700;
+    font-size: .72rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: filter .15s ease, transform .15s ease;
+}
+
+.pc-plaza-libre {
+    background-color: #e7f7ee;
+    color: #1e9e5a;
+    border-color: #bfe8d2;
+}
+
+.pc-plaza-ocupada {
+    background-color: #fdeaea;
+    color: #d64545;
+    border-color: #f5c6c6;
+    cursor: not-allowed;
+}
+
+.pc-plaza-fuera {
+    background-color: #fff5e6;
+    color: #b87400;
+    border-color: #f7ddb0;
+}
+
+.pc-plaza:hover:not(:disabled) {
+    filter: brightness(.96);
+    transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   11. IMPRESIÓN (reportes)
+   -------------------------------------------------------------------------- */
+@media print {
+    .pc-sidebar,
+    .pc-topbar,
+    .pc-sidebar-offcanvas,
+    .btn,
+    .alert {
+        display: none !important;
+    }
+
+    .pc-app {
+        grid-template-columns: 1fr;
+    }
+
+    .pc-contenido {
+        padding: 0;
+    }
+
+    .pc-card {
+        box-shadow: none;
+        border: 1px solid #dee2e6;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   12. SECCIONES JUMBOTRON
+   Bloques que agrupan campos dentro de formularios extensos (modales).
+   -------------------------------------------------------------------------- */
+.pc-jumbotron {
+    background: linear-gradient(135deg, #eef4fb 0%, #f8fbff 100%);
+    border: 1px solid var(--pc-borde);
+    border-radius: 1rem;
+    padding: 1rem 1.15rem;
+}
+
+.pc-jumbotron-titulo {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--pc-azul-700);
+    margin-bottom: .85rem;
+}
