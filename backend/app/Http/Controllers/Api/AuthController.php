@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\IntentoLogin;
 use App\Models\Usuario;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
@@ -22,11 +24,40 @@ class AuthController extends Controller
 
         $usuario = Usuario::with('rol')->where('correo', $datos['correo'])->first();
 
+        // La cuenta bloqueada se rechaza antes de volver a validar la contraseña.
+        if ($usuario?->estaBloqueado()) {
+            $this->registrarIntento($request, $usuario, false);
+            $usuario->refresh();
+
+            return $this->respuestaBloqueada($usuario);
+        }
+
         if (! $usuario || ! $usuario->estaActivo() || ! Hash::check($datos['contrasena'], $usuario->contrasena)) {
+            $this->registrarIntento($request, $usuario, false);
+            $usuario?->refresh();
+
+            if ($usuario?->estaBloqueado()) {
+                return $this->respuestaBloqueada($usuario);
+            }
+
+            $restantes = $usuario?->intentosRestantes();
+
             return response()->json([
-                'message' => 'Correo o contraseña incorrectos.',
+                'message' => $usuario
+                    ? "Correo o contraseña incorrectos. Intentos restantes: {$restantes}."
+                    : 'Correo o contraseña incorrectos.',
+                'bloqueado' => false,
+                'intentosFallidos' => $usuario ? (int) $usuario->intentosFallidos : null,
             ], 401);
         }
+
+        // El trigger de intento_login también limpia el contador al insertar el éxito.
+        DB::transaction(function () use ($request, $usuario): void {
+            $this->registrarIntento($request, $usuario, true);
+            $usuario->forceFill(['ultimoAcceso' => now()])->save();
+        });
+
+        $usuario->refresh()->load('rol');
 
         $token = $usuario->createToken(
             'parkcontrol-spa',
@@ -65,6 +96,28 @@ class AuthController extends Controller
     }
 
     /**
+     * Registra el intento para que el trigger Oracle decida el bloqueo.
+     */
+    private function registrarIntento(Request $request, ?Usuario $usuario, bool $exitoso): void
+    {
+        IntentoLogin::create([
+            'idUsuario' => $usuario?->idUsuario,
+            'correo' => (string) $request->input('correo'),
+            'ip' => $request->ip(),
+            'exitoso' => $exitoso ? 1 : 0,
+        ]);
+    }
+
+    private function respuestaBloqueada(Usuario $usuario): JsonResponse
+    {
+        return response()->json([
+            'message' => 'Cuenta bloqueada por 3 intentos fallidos. Contacta a un administrador para desbloquearla.',
+            'bloqueado' => true,
+            'intentosFallidos' => (int) $usuario->intentosFallidos,
+        ], 423);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function perfil(Usuario $usuario): array
@@ -79,6 +132,8 @@ class AuthController extends Controller
             'idRol' => (int) $usuario->idRol,
             'rol' => $usuario->rol?->rol,
             'estado' => (int) $usuario->estado,
+            'bloqueado' => (int) $usuario->bloqueado,
+            'intentosFallidos' => (int) ($usuario->intentosFallidos ?? 0),
         ];
     }
 }

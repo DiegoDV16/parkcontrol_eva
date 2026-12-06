@@ -43,6 +43,7 @@ Route::middleware(['auth:sanctum', 'role:ADMINISTRADOR,OPERADOR'])->group(functi
 
 Route::middleware(['auth:sanctum', 'role:ADMINISTRADOR,JEFATURA'])->group(function (): void {
     Route::get('/jefatura/resumen', [JefaturaController::class, 'resumen']);
+    Route::get('/jefatura/ocupacion', [JefaturaController::class, 'ocupacion']);
 });
 
 Route::middleware(['auth:sanctum', 'role:ADMINISTRADOR'])->group(function (): void {
@@ -52,5 +53,6 @@ Route::middleware(['auth:sanctum', 'role:ADMINISTRADOR'])->group(function (): vo
     Route::post('/usuarios', [UsuarioController::class, 'store']);
     Route::put('/usuarios/{usuario}', [UsuarioController::class, 'update']);
     Route::patch('/usuarios/{usuario}/estado', [UsuarioController::class, 'estado']);
+    Route::patch('/usuarios/{usuario}/desbloquear', [UsuarioController::class, 'desbloquear']);
     Route::delete('/usuarios/{usuario}', [UsuarioController::class, 'destroy']);
 });

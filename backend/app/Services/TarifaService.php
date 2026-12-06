@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\TarifaServicio;
+use Illuminate\Support\Facades\DB;
 
 class TarifaService
 {
@@ -64,5 +65,42 @@ class TarifaService
         $dias = self::diasCobrables($minutos);
 
         return round(self::estadia($dias) + $precioServicio + $accesorios, 0);
+    }
+
+    /**
+     * Tarifa base calculada por la función Oracle fn_calcular_tarifa.
+     * Incluye estadía + lavado, sin accesorios.
+     */
+    public static function tarifaBaseOracle(int $dias, ?int $idCategoria, bool $muySucio): float
+    {
+        if (DB::connection()->getDriverName() !== 'oracle') {
+            $tarifa = $idCategoria
+                ? TarifaServicio::where('idCategoriaServicio', $idCategoria)->first()
+                : null;
+
+            return self::estadia($dias) + self::precioServicio($tarifa, $muySucio);
+        }
+
+        $fila = DB::connection('oracle')->selectOne(
+            'SELECT fn_calcular_tarifa(?, ?, ?) AS monto FROM dual',
+            [max(1, $dias), $idCategoria ?? 0, $muySucio ? 1 : 0],
+        );
+
+        return round((float) ($fila->monto ?? $fila->MONTO ?? 0), 2);
+    }
+
+    /**
+     * Total mostrado en la API: función Oracle + accesorios.
+     */
+    public static function totalConFuncionOracle(
+        int $dias,
+        ?int $idCategoria,
+        bool $muySucio,
+        float $accesorios = 0,
+    ): float {
+        return round(
+            self::tarifaBaseOracle($dias, $idCategoria, $muySucio) + $accesorios,
+            0,
+        );
     }
 }

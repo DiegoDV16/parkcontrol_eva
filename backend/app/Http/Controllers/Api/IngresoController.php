@@ -12,6 +12,7 @@ use App\Models\Ingreso;
 use App\Models\IngresoAccesorio;
 use App\Models\ServicioExtra;
 use App\Models\Vehiculo;
+use App\Services\ObjetosOracleService;
 use App\Services\TarifaService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,10 @@ use Illuminate\Validation\ValidationException;
 
 class IngresoController extends Controller
 {
+    public function __construct(private readonly ObjetosOracleService $objetosOracle)
+    {
+    }
+
     /**
      * Estimación de días y monto antes de registrar el ingreso.
      */
@@ -53,12 +58,20 @@ class IngresoController extends Controller
         $minutos = max(1, (int) ceil($inicio->diffInMinutes($fin, true)));
         $dias = TarifaService::diasCobrables($minutos);
 
+        $monto = TarifaService::totalConFuncionOracle(
+            $dias,
+            (int) $categoria->idCategoriaServicio,
+            (bool) ($datos['muySucio'] ?? false),
+            $totalAccesorios,
+        );
+
         return response()->json([
             'minutos' => $minutos,
             'dias' => $dias,
             'precioServicio' => $precioServicio,
             'accesorios' => $totalAccesorios,
-            'monto' => TarifaService::total($minutos, $precioServicio, $totalAccesorios),
+            'monto' => $monto,
+            'origenTarifa' => 'Oracle fn_calcular_tarifa',
         ]);
     }
 
@@ -260,45 +273,41 @@ class IngresoController extends Controller
 
         $datos = $request->validated();
 
-        $resultado = DB::transaction(function () use ($ingreso, $datos, $request): array {
-            $bloqueado = Ingreso::whereKey($ingreso->idIngreso)->lockForUpdate()->firstOrFail();
+        try {
+            $resultado = DB::transaction(function () use ($ingreso, $datos, $request): array {
+                $bloqueado = Ingreso::whereKey($ingreso->idIngreso)->lockForUpdate()->firstOrFail();
 
-            if ($bloqueado->estado !== 'abierto') {
-                throw ValidationException::withMessages(['ingreso' => 'El ingreso ya fue cerrado.']);
-            }
+                if ($bloqueado->estado !== 'abierto') {
+                    throw ValidationException::withMessages(['ingreso' => 'El ingreso ya fue cerrado.']);
+                }
 
-            [$minutos, $dias, $monto] = $this->calcularCobro(
-                $bloqueado,
-                $datos['fechaRegreso'],
-                $datos['horaRegreso'],
-            );
+                // El procedimiento actualiza el ingreso, inserta el pago y libera la fila.
+                $calculo = $this->objetosOracle->cerrarIngreso(
+                    (int) $bloqueado->idIngreso,
+                    $datos['fechaRegreso'],
+                    $datos['horaRegreso'],
+                    $datos['metodo'],
+                    (int) $request->user()->idUsuario,
+                    $datos['referencia'] ?? null,
+                );
 
-            $vuelto = null;
+                return [$bloqueado->fresh(), $calculo];
+            });
+        } catch (ValidationException $excepcion) {
+            throw $excepcion;
+        } catch (\Throwable $excepcion) {
+            report($excepcion);
 
-            $fin = Carbon::parse($datos['fechaRegreso'].' '.$datos['horaRegreso']);
-
-            $bloqueado->fechaRegreso = $datos['fechaRegreso'];
-            $bloqueado->horaRegreso = $datos['horaRegreso'];
-            $bloqueado->fechaTermino = $datos['fechaRegreso'];
-            $bloqueado->horaTermino = $fin->format('Y-m-d H:i:s');
-            $bloqueado->montoTotal = $monto;
-            $bloqueado->estado = 'cerrado';
-            $bloqueado->save();
-
-            DB::table('pago')->insert([
-                'idIngreso' => $bloqueado->idIngreso,
-                'idUsuario' => $request->user()->idUsuario,
-                'metodo' => $datos['metodo'],
-                'monto' => $monto,
-                'vuelto' => $vuelto,
-                'referencia' => $datos['referencia'] ?? null,
-                'fechaPago' => now(),
+            throw ValidationException::withMessages([
+                'ingreso' => 'No se pudo cerrar el ingreso en Oracle. Inténtalo nuevamente.',
             ]);
+        }
 
-            return [$bloqueado, $minutos, $dias, $monto, $vuelto];
-        });
-
-        [$cerrado, $minutos, $dias, $monto, $vuelto] = $resultado;
+        [$cerrado, $calculo] = $resultado;
+        $minutos = $calculo['minutos'];
+        $dias = $calculo['dias'];
+        $monto = $calculo['monto'];
+        $vuelto = null;
 
         $cerrado->load([
             'cliente',
@@ -342,9 +351,10 @@ class IngresoController extends Controller
 
         $minutos = max(1, (int) ceil($inicio->diffInMinutes($fin, true)));
         $dias = TarifaService::diasCobrables($minutos);
-        $monto = TarifaService::total(
-            $minutos,
-            (float) ($ingreso->precioServicio ?? 0),
+        $monto = TarifaService::totalConFuncionOracle(
+            $dias,
+            $ingreso->idCategoriaServicio ? (int) $ingreso->idCategoriaServicio : null,
+            (bool) $ingreso->muySucio,
             (float) $ingreso->accesorios->sum('subtotal'),
         );
 

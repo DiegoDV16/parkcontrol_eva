@@ -157,6 +157,23 @@ class UsuarioController extends Controller
         return (new UsuarioResource($usuario->load('rol')))->response();
     }
 
+    /**
+     * Limpia el bloqueo y el contador de intentos fallidos.
+     */
+    public function desbloquear(Usuario $usuario): JsonResponse
+    {
+        $usuario->forceFill([
+            'intentosFallidos' => 0,
+            'bloqueado' => 0,
+            'bloqueadoEn' => null,
+        ])->save();
+
+        return response()->json([
+            'data' => new UsuarioResource($usuario->load('rol')),
+            'message' => 'Cuenta desbloqueada correctamente.',
+        ]);
+    }
+
     private function administradoresActivos(int $excepto): int
     {
         return Usuario::where('idRol', 1)

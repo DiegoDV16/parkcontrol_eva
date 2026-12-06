@@ -35,6 +35,15 @@ class Usuario extends Authenticatable
         'correo',
         'contrasena',
         'estado',
+        'intentosFallidos',
+        'bloqueado',
+        'bloqueadoEn',
+        'ultimoAcceso',
+    ];
+
+    protected $casts = [
+        'intentosFallidos' => 'integer',
+        'bloqueado' => 'integer',
     ];
 
     public function rol(): BelongsTo
@@ -53,5 +62,15 @@ class Usuario extends Authenticatable
     public function estaActivo(): bool
     {
         return (int) $this->estado === 1;
+    }
+
+    public function estaBloqueado(): bool
+    {
+        return (int) $this->bloqueado === 1;
+    }
+
+    public function intentosRestantes(): int
+    {
+        return max(0, 3 - (int) $this->intentosFallidos);
     }
 }

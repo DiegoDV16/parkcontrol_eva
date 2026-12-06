@@ -7,12 +7,41 @@ use App\Http\Resources\FilaResource;
 use App\Http\Resources\IngresoResource;
 use App\Models\Fila;
 use App\Models\Ingreso;
+use App\Services\ObjetosOracleService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
 class JefaturaController extends Controller
 {
+    public function __construct(private readonly ObjetosOracleService $objetosOracle)
+    {
+    }
+
+    /**
+     * Ocupación por fila leída desde el cursor SYS_REFCURSOR de Oracle.
+     */
+    public function ocupacion(): JsonResponse
+    {
+        $filas = array_map(function (object $fila): array {
+            $capacidad = (int) ($fila->capacidadtotal ?? $fila->capacidadTotal ?? 0);
+            $ocupadas = (int) ($fila->ocupadas ?? 0);
+
+            return [
+                'idFila' => (int) ($fila->idfila ?? $fila->idFila ?? 0),
+                'fila' => $fila->fila ?? '',
+                'capacidad' => $capacidad,
+                'ocupadas' => $ocupadas,
+                'libres' => max(0, (int) ($fila->libres ?? ($capacidad - $ocupadas))),
+            ];
+        }, $this->objetosOracle->ocupacionFilas());
+
+        return response()->json([
+            'data' => array_values($filas),
+            'origen' => 'Oracle pr_ocupacion_filas (SYS_REFCURSOR)',
+        ]);
+    }
+
     /**
      * Panel de supervisión: ocupación, estadías activas, vuelos y recaudación.
      */

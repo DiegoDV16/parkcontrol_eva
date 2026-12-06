@@ -22,6 +22,9 @@ class UsuarioResource extends JsonResource
             'apellidoMaterno' => $this->apellidoMaterno,
             'correo' => $this->correo,
             'estado' => (int) $this->estado,
+            'intentosFallidos' => (int) ($this->intentosFallidos ?? 0),
+            'bloqueado' => (int) ($this->bloqueado ?? 0),
+            'bloqueadoEn' => $this->bloqueadoEn,
             'ultimoAcceso' => $this->ultimoAcceso,
             'creadoEn' => $this->creadoEn,
         ];
