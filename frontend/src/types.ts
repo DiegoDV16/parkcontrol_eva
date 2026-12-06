@@ -137,6 +137,28 @@ export interface DeteccionDaniosResponse {
   nota?: string
 }
 
+export interface CorreccionDanioEntrada {
+  accion: 'correcto' | 'falso_positivo' | 'otro_tipo'
+  claseOriginal?: string | null
+  claseCorregida?: string | null
+  parte?: string | null
+  bbox?: [number, number, number, number] | null
+  confianza?: number | null
+  nota?: string | null
+}
+
+export interface NoDetectadoEntrada {
+  clase: string
+  parte?: string | null
+  nota?: string | null
+}
+
+export interface CorreccionesDanioPayload {
+  correcciones?: CorreccionDanioEntrada[]
+  noDetectados?: NoDetectadoEntrada[]
+  modelo?: string
+}
+
 export interface IngresoResumen {
   idIngreso: number
   estado: string

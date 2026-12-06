@@ -1,7 +1,35 @@
 import { useRef, useState } from 'react'
 import { Modal } from '../Modal'
+import { guardarCorrecciones } from '../../lib/api'
 import type { DeteccionDaniosResponse, FotoInspeccion } from '../../types'
 import { CamaraFoto } from './CamaraFoto'
+
+const CLASES_CORRECCION = [
+  { value: 'dent', label: 'Abolladura' },
+  { value: 'scratch', label: 'Rayón' },
+  { value: 'crack', label: 'Trizadura' },
+  { value: 'glass_shatter', label: 'Vidrio roto' },
+  { value: 'lamp_broken', label: 'Foco roto' },
+  { value: 'tire_flat', label: 'Neumático bajo' },
+  { value: 'trizadura_parachoques', label: 'Trizadura de parachoques' },
+  { value: 'rayon_plastico', label: 'Rayón de plástico' },
+  { value: 'abolladura_plastico', label: 'Abolladura de plástico' },
+  { value: 'danio_espejo', label: 'Daño de espejo' },
+  { value: 'otro', label: 'Otro daño' },
+]
+
+const PARTES = [
+  'espejo',
+  'parachoques',
+  'puerta',
+  'capó',
+  'techo',
+  'guardabarros',
+  'maletero',
+  'vidrio',
+  'rin',
+  'otro',
+]
 
 export interface FotoPendiente {
   id: string
@@ -47,15 +75,18 @@ function VistaDeteccion({
           const top = (y1 / resultado.alto) * 100
           const width = ((x2 - x1) / resultado.ancho) * 100
           const height = ((y2 - y1) / resultado.alto) * 100
+          const posible = item.confianza < 0.5
 
           return (
             <div
               key={`${item.clase}-${indice}`}
-              className="absolute border-2 border-pc-warn bg-pc-warn/10"
+              className={posible
+                ? 'absolute border-2 border-pc-border bg-pc-border/10'
+                : 'absolute border-2 border-pc-warn bg-pc-warn/10'}
               style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }}
             >
-              <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-black/85 px-1.5 py-0.5 text-[10px] font-semibold text-pc-warn">
-                {item.claseEs} · {Math.round(item.confianza * 100)}%
+              <span className={`absolute -top-5 left-0 whitespace-nowrap rounded bg-black/85 px-1.5 py-0.5 text-[10px] font-semibold ${posible ? 'text-pc-muted' : 'text-pc-warn'}`}>
+                {item.claseEs} · {Math.round(item.confianza * 100)}%{posible ? ' · posible' : ''}
               </span>
             </div>
           )
@@ -74,8 +105,13 @@ function VistaDeteccion({
               key={`${item.clase}-detalle-${indice}`}
               className="flex items-center justify-between gap-3 rounded-lg border border-pc-border px-3 py-2 text-sm"
             >
-              <span>{item.claseEs}</span>
-              <span className="font-semibold text-pc-warn">
+              <span>
+                {item.claseEs}
+                {item.confianza < 0.5 && (
+                  <span className="ml-2 text-[10px] font-bold uppercase text-pc-muted">posible</span>
+                )}
+              </span>
+              <span className={`font-semibold ${item.confianza < 0.5 ? 'text-pc-muted' : 'text-pc-warn'}`}>
                 {Math.round(item.confianza * 100)}% de confianza
               </span>
             </div>
@@ -90,6 +126,222 @@ function VistaDeteccion({
           {' '}Detección asistida: el operador debe confirmar cada daño.
         </p>
       )}
+    </div>
+  )
+}
+
+function CorrectorDeteccion({
+  foto,
+  resultado,
+}: {
+  foto: FotoInspeccion
+  resultado: DeteccionDaniosResponse
+}) {
+  const [clases, setClases] = useState<Record<number, string>>(() => (
+    resultado.detecciones.reduce<Record<number, string>>((acumulado, item, indice) => {
+      acumulado[indice] = item.clase
+      return acumulado
+    }, {})
+  ))
+  const [partes, setPartes] = useState<Record<number, string>>({})
+  const [guardando, setGuardando] = useState<string | null>(null)
+  const [mensaje, setMensaje] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [mostrarNoDetectado, setMostrarNoDetectado] = useState(false)
+  const [noDetectado, setNoDetectado] = useState({
+    clase: 'rayon_plastico',
+    parte: 'espejo',
+    nota: '',
+  })
+
+  async function guardar(
+    indice: number,
+    accion: 'correcto' | 'falso_positivo' | 'otro_tipo',
+  ) {
+    const deteccion = resultado.detecciones[indice]
+    setGuardando(`deteccion-${indice}`)
+    setMensaje(null)
+    setError(null)
+
+    try {
+      await guardarCorrecciones(foto.idFoto, {
+        correcciones: [{
+          accion,
+          claseOriginal: deteccion.clase,
+          claseCorregida: accion === 'falso_positivo' ? null : (clases[indice] ?? deteccion.clase),
+          parte: partes[indice] || null,
+          bbox: deteccion.bbox,
+          confianza: deteccion.confianza,
+        }],
+        modelo: resultado.modelo,
+      })
+      setMensaje('Corrección guardada. Ya forma parte del dataset de mejora.')
+    } catch (fallo) {
+      setError(fallo instanceof Error ? fallo.message : 'No se pudo guardar la corrección.')
+    } finally {
+      setGuardando(null)
+    }
+  }
+
+  async function guardarNoDetectado() {
+    setGuardando('no-detectado')
+    setMensaje(null)
+    setError(null)
+
+    try {
+      await guardarCorrecciones(foto.idFoto, {
+        noDetectados: [{
+          clase: noDetectado.clase,
+          parte: noDetectado.parte || null,
+          nota: noDetectado.nota || null,
+        }],
+        modelo: resultado.modelo,
+      })
+      setMensaje('Daño no detectado registrado. Quedará para etiquetado y reentrenamiento.')
+      setMostrarNoDetectado(false)
+      setNoDetectado({ clase: 'rayon_plastico', parte: 'espejo', nota: '' })
+    } catch (fallo) {
+      setError(fallo instanceof Error ? fallo.message : 'No se pudo registrar el daño.')
+    } finally {
+      setGuardando(null)
+    }
+  }
+
+  return (
+    <div className="mt-4 rounded-xl border border-pc-border bg-pc-panel2/25 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-pc-muted">
+          Corregir y enseñar
+        </p>
+        <span className="text-[11px] text-pc-muted">
+          Las detecciones bajo 50 % son solo posibles
+        </span>
+      </div>
+      <p className="mt-1 text-xs text-pc-muted">
+        Confirma, cambia el tipo o marca un falso positivo. Cada corrección se guarda para la próxima versión del modelo.
+      </p>
+
+      <div className="mt-3 space-y-2">
+        {resultado.detecciones.length === 0 && (
+          <p className="rounded-lg border border-dashed border-pc-border px-3 py-2 text-xs text-pc-muted">
+            No hubo detecciones. Si ves un daño, regístralo abajo como “daño no detectado”.
+          </p>
+        )}
+
+        {resultado.detecciones.map((deteccion, indice) => (
+          <div key={`${deteccion.clase}-${indice}`} className="rounded-lg border border-pc-border p-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm">
+                {deteccion.claseEs}
+                <span className="ml-2 text-xs text-pc-muted">
+                  {Math.round(deteccion.confianza * 100)} %
+                </span>
+              </span>
+              <span className="text-[10px] uppercase text-pc-muted">Modelo: {deteccion.clase}</span>
+            </div>
+
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <select
+                className="pc-input"
+                value={clases[indice] ?? deteccion.clase}
+                onChange={(evento) => setClases((previos) => ({ ...previos, [indice]: evento.target.value }))}
+                aria-label="Tipo correcto"
+              >
+                {CLASES_CORRECCION.map((clase) => (
+                  <option key={clase.value} value={clase.value}>{clase.label}</option>
+                ))}
+              </select>
+              <select
+                className="pc-input"
+                value={partes[indice] ?? ''}
+                onChange={(evento) => setPartes((previos) => ({ ...previos, [indice]: evento.target.value }))}
+                aria-label="Parte del vehículo"
+              >
+                <option value="">Parte del vehículo (opcional)</option>
+                {PARTES.map((parte) => (
+                  <option key={parte} value={parte}>{parte}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="pc-btn-primary text-xs"
+                disabled={guardando !== null}
+                onClick={() => void guardar(
+                  indice,
+                  (clases[indice] ?? deteccion.clase) === deteccion.clase ? 'correcto' : 'otro_tipo',
+                )}
+              >
+                {guardando === `deteccion-${indice}` ? 'Guardando…' : 'Guardar corrección'}
+              </button>
+              <button
+                type="button"
+                className="pc-btn-ghost text-xs"
+                disabled={guardando !== null}
+                onClick={() => void guardar(indice, 'falso_positivo')}
+              >
+                Falso positivo
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        className="pc-btn-ghost mt-3 text-xs"
+        onClick={() => setMostrarNoDetectado((visible) => !visible)}
+      >
+        {mostrarNoDetectado ? 'Cancelar daño no detectado' : '+ Registrar daño no detectado'}
+      </button>
+
+      {mostrarNoDetectado && (
+        <div className="mt-2 rounded-lg border border-pc-mint/30 bg-pc-mint/5 p-3">
+          <p className="text-xs font-semibold">Daño que el modelo no vio</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+            <select
+              className="pc-input"
+              value={noDetectado.clase}
+              onChange={(evento) => setNoDetectado((previo) => ({ ...previo, clase: evento.target.value }))}
+              aria-label="Tipo de daño no detectado"
+            >
+              {CLASES_CORRECCION.map((clase) => (
+                <option key={clase.value} value={clase.value}>{clase.label}</option>
+              ))}
+            </select>
+            <select
+              className="pc-input"
+              value={noDetectado.parte}
+              onChange={(evento) => setNoDetectado((previo) => ({ ...previo, parte: evento.target.value }))}
+              aria-label="Parte del daño no detectado"
+            >
+              {PARTES.map((parte) => (
+                <option key={parte} value={parte}>{parte}</option>
+              ))}
+            </select>
+            <input
+              className="pc-input"
+              value={noDetectado.nota}
+              maxLength={300}
+              placeholder="Ej: rayón en espejo derecho"
+              onChange={(evento) => setNoDetectado((previo) => ({ ...previo, nota: evento.target.value }))}
+            />
+          </div>
+          <button
+            type="button"
+            className="pc-btn-primary mt-2 text-xs"
+            disabled={guardando !== null}
+            onClick={() => void guardarNoDetectado()}
+          >
+            {guardando === 'no-detectado' ? 'Guardando…' : 'Guardar daño no detectado'}
+          </button>
+        </div>
+      )}
+
+      {mensaje && <p className="mt-2 text-xs text-pc-mint">{mensaje}</p>}
+      {error && <p className="mt-2 text-xs text-pc-danger">{error}</p>}
     </div>
   )
 }
@@ -344,7 +596,14 @@ export function FotosVehiculo({
         ancho="max-w-4xl"
       >
         {deteccion && (
-          <VistaDeteccion foto={deteccion.foto} resultado={deteccion.resultado} />
+          <>
+            <VistaDeteccion foto={deteccion.foto} resultado={deteccion.resultado} />
+            <CorrectorDeteccion
+              key={`corrector-${deteccion.foto.idFoto}`}
+              foto={deteccion.foto}
+              resultado={deteccion.resultado}
+            />
+          </>
         )}
       </Modal>
 
@@ -373,9 +632,21 @@ export function FotosVehiculo({
                 >
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-bold">Foto {indice + 1} · #{item.foto.idFoto}</p>
-                    <span className="text-xs text-pc-muted">
-                      {item.resultado.detecciones.length} daño(s) detectado(s)
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-pc-muted">
+                        {item.resultado.detecciones.length} daño(s) detectado(s)
+                      </span>
+                      <button
+                        type="button"
+                        className="pc-btn-ghost text-xs"
+                        onClick={() => {
+                          setResultados(null)
+                          setDeteccion(item)
+                        }}
+                      >
+                        Corregir
+                      </button>
+                    </div>
                   </div>
                   <VistaDeteccion
                     foto={item.foto}

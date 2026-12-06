@@ -2,6 +2,7 @@ import type {
   Catalogos,
   CobroPayload,
   Fila,
+  CorreccionesDanioPayload,
   DeteccionDaniosResponse,
   FotoInspeccion,
   Incidencia,
@@ -293,6 +294,16 @@ export function detectarDanios(idFoto: number): Promise<DeteccionDaniosResponse>
   return request<DeteccionDaniosResponse>(`/inspeccion-fotos/${idFoto}/detectar`, {
     method: 'POST',
   })
+}
+
+export function guardarCorrecciones(
+  idFoto: number,
+  payload: CorreccionesDanioPayload,
+): Promise<{ message: string; total: number }> {
+  return request<{ message: string; total: number }>(
+    `/inspeccion-fotos/${idFoto}/correcciones`,
+    { method: 'POST', body: JSON.stringify(payload) },
+  )
 }
 
 export function obtenerResumenJefatura(): Promise<JefaturaResumen> {
