@@ -47,10 +47,8 @@ class StoreIngresoRequest extends FormRequest
                 },
             ],
             'idModelo' => ['required', 'integer', 'exists:modelo,idModelo'],
-            'idTipoVehiculo' => ['required', 'integer', 'exists:tipovehiculo,idTipoVehiculo'],
 
             'idFila' => ['required', 'integer', 'exists:fila,idFila'],
-            'idCategoriaServicio' => ['nullable', 'integer', 'exists:categoria_servicio,idCategoriaServicio'],
             'muySucio' => ['boolean'],
             'accesorios' => ['nullable', 'array'],
             'accesorios.*.idServicioExtra' => ['required_with:accesorios', 'integer', 'distinct', 'exists:servicioextra,idServicioExtra'],

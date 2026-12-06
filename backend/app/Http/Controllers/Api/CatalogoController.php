@@ -17,7 +17,11 @@ class CatalogoController extends Controller
      */
     public function index(): JsonResponse
     {
-        $marcas = Marca::with(['modelos' => fn ($query) => $query->orderBy('modelo')])
+        $marcas = Marca::with([
+            'modelos' => fn ($query) => $query
+                ->with(['tipo', 'categoriaServicio.tarifa'])
+                ->orderBy('modelo'),
+        ])
             ->orderBy('marca')
             ->get(['idMarca', 'marca']);
 
@@ -41,6 +45,18 @@ class CatalogoController extends Controller
                 'modelos' => $marca->modelos->map(fn ($modelo) => [
                     'idModelo' => (int) $modelo->idModelo,
                     'modelo' => $modelo->modelo,
+                    'idTipoVehiculo' => $modelo->idTipoVehiculo !== null
+                        ? (int) $modelo->idTipoVehiculo
+                        : null,
+                    'tipoVehiculo' => $modelo->tipo?->tipoVehiculo,
+                    'idCategoriaServicio' => $modelo->idCategoriaServicio !== null
+                        ? (int) $modelo->idCategoriaServicio
+                        : null,
+                    'categoria' => $modelo->categoriaServicio?->categoria,
+                    'precioNormal' => (float) ($modelo->categoriaServicio?->tarifa?->precioNormal ?? 0),
+                    'precioMuySucio' => $modelo->categoriaServicio?->tarifa?->precioMuySucio !== null
+                        ? (float) $modelo->categoriaServicio->tarifa->precioMuySucio
+                        : null,
                 ])->values(),
             ])->values(),
             'categorias' => $categorias,

@@ -46,3 +46,22 @@ SELECT idIntento, correo, ip, exitoso, creadoEn
   FROM intento_login
  ORDER BY idIntento DESC
  FETCH FIRST 10 ROWS ONLY;
+
+PROMPT ============================================================
+PROMPT 6. Tipo y tarifa automaticos por modelo
+PROMPT ============================================================
+SELECT m.marca,
+       x.modelo,
+       t.tipoVehiculo,
+       c.categoria,
+       ts.precioNormal,
+       ts.precioMuySucio
+  FROM modelo x
+  JOIN marca m ON m.idMarca = x.idMarca
+  JOIN tipovehiculo t ON t.idTipoVehiculo = x.idTipoVehiculo
+  JOIN categoria_servicio c ON c.idCategoriaServicio = x.idCategoriaServicio
+  JOIN tarifa_servicio ts ON ts.idCategoriaServicio = c.idCategoriaServicio
+ WHERE (m.marca = 'Citroen' AND x.modelo = 'C3')
+    OR (m.marca = 'Ford' AND x.modelo = 'F-150')
+    OR (m.marca = 'Toyota' AND x.modelo = 'Hilux')
+ ORDER BY m.marca, x.modelo;

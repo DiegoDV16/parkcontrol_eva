@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CobrarIngresoRequest;
 use App\Http\Requests\StoreIngresoRequest;
 use App\Http\Resources\IngresoResource;
-use App\Models\CategoriaServicio;
 use App\Models\Cliente;
 use App\Models\Ingreso;
 use App\Models\IngresoAccesorio;
+use App\Models\Modelo;
 use App\Models\ServicioExtra;
 use App\Models\Vehiculo;
 use App\Services\ObjetosOracleService;
@@ -32,7 +32,7 @@ class IngresoController extends Controller
     public function estimar(Request $request): JsonResponse
     {
         $datos = $request->validate([
-            'idCategoriaServicio' => ['required', 'integer', 'exists:categoria_servicio,idCategoriaServicio'],
+            'idModelo' => ['required', 'integer', 'exists:modelo,idModelo'],
             'muySucio' => ['boolean'],
             'accesorios' => ['nullable', 'array'],
             'accesorios.*.idServicioExtra' => ['required_with:accesorios', 'integer', 'exists:servicioextra,idServicioExtra'],
@@ -43,7 +43,17 @@ class IngresoController extends Controller
             'horaRegreso' => ['nullable', 'date_format:H:i'],
         ]);
 
-        $categoria = CategoriaServicio::with('tarifa')->findOrFail($datos['idCategoriaServicio']);
+        $modelo = Modelo::with(['tipo', 'categoriaServicio.tarifa'])
+            ->findOrFail($datos['idModelo']);
+
+        $categoria = $modelo->categoriaServicio;
+
+        if (! $categoria || ! $categoria->tarifa || ! $modelo->idTipoVehiculo) {
+            throw ValidationException::withMessages([
+                'idModelo' => 'El modelo seleccionado no tiene un tipo y una tarifa configurados.',
+            ]);
+        }
+
         $precioServicio = TarifaService::precioServicio(
             $categoria->tarifa,
             (bool) ($datos['muySucio'] ?? false),
@@ -71,6 +81,12 @@ class IngresoController extends Controller
             'precioServicio' => $precioServicio,
             'accesorios' => $totalAccesorios,
             'monto' => $monto,
+            'tipoVehiculo' => $modelo->tipo?->tipoVehiculo,
+            'categoriaServicio' => $categoria->categoria,
+            'precioNormal' => (float) $categoria->tarifa->precioNormal,
+            'precioMuySucio' => $categoria->tarifa->precioMuySucio !== null
+                ? (float) $categoria->tarifa->precioMuySucio
+                : null,
             'origenTarifa' => 'Oracle fn_calcular_tarifa',
         ]);
     }
@@ -105,14 +121,15 @@ class IngresoController extends Controller
         $datos = $request->validated();
         $usuario = $request->user();
 
-        $categoria = $this->resolverCategoria(
-            $datos['idCategoriaServicio'] ?? null,
-            (int) $datos['idTipoVehiculo'],
-        );
+        $modelo = Modelo::with(['tipo', 'categoriaServicio.tarifa'])
+            ->findOrFail($datos['idModelo']);
 
-        if (! $categoria || ! $categoria->tarifa) {
+        $categoria = $modelo->categoriaServicio;
+        $idTipoVehiculo = $modelo->idTipoVehiculo;
+
+        if (! $categoria || ! $categoria->tarifa || ! $idTipoVehiculo) {
             throw ValidationException::withMessages([
-                'idCategoriaServicio' => 'No existe una tarifa de lavado para esta categoría.',
+                'idModelo' => 'El modelo seleccionado no tiene un tipo y una tarifa configurados.',
             ]);
         }
 
@@ -123,7 +140,7 @@ class IngresoController extends Controller
         // Valida los accesorios antes de abrir la transacción.
         $this->totalAccesorios($accesorios);
 
-        $ingreso = DB::transaction(function () use ($datos, $usuario, $categoria, $muySucio, $precioServicio, $accesorios): Ingreso {
+        $ingreso = DB::transaction(function () use ($datos, $usuario, $categoria, $idTipoVehiculo, $muySucio, $precioServicio, $accesorios): Ingreso {
             $fila = DB::table('fila')
                 ->where('idFila', $datos['idFila'])
                 ->lockForUpdate()
@@ -176,7 +193,7 @@ class IngresoController extends Controller
             $vehiculo->fill([
                 'idCliente' => $cliente->idCliente,
                 'idModelo' => $datos['idModelo'],
-                'idTipoVehiculo' => $datos['idTipoVehiculo'],
+                'idTipoVehiculo' => $idTipoVehiculo,
             ]);
             $vehiculo->save();
 
@@ -375,17 +392,6 @@ class IngresoController extends Controller
         ]);
 
         return (new IngresoResource($ingreso))->response();
-    }
-
-    private function resolverCategoria(?int $idCategoria, int $idTipoVehiculo): ?CategoriaServicio
-    {
-        if ($idCategoria) {
-            return CategoriaServicio::with('tarifa')->find($idCategoria);
-        }
-
-        return CategoriaServicio::with('tarifa')
-            ->whereHas('tiposVehiculo', fn ($query) => $query->where('idTipoVehiculo', $idTipoVehiculo))
-            ->first();
     }
 
     /**
