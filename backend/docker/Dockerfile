@@ -1,5 +1,7 @@
 FROM php:8.2-apache
 
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libaio1t64 libaio-dev libonig-dev libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
     libssl-dev unzip curl build-essential \
@@ -20,5 +22,8 @@ RUN mkdir -p /opt/oracle && cd /opt/oracle \
  && rm -f basic.zip sdk.zip
 
 COPY apache-vhost.conf /etc/apache2/sites-available/000-default.conf
-RUN a2enmod rewrite
+COPY entrypoint.sh /usr/local/bin/parkcontrol-entrypoint
+RUN a2enmod rewrite && chmod +x /usr/local/bin/parkcontrol-entrypoint
 ENV LD_LIBRARY_PATH=/opt/oracle/instantclient
+ENTRYPOINT ["parkcontrol-entrypoint"]
+CMD ["apache2-foreground"]

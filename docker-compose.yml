@@ -40,6 +40,7 @@ services:
       - "8000:80"
     volumes:
       - ./backend:/var/www/html
+      - api_vendor:/var/www/html/vendor
     environment:
       DB_CONNECTION: oracle
       DB_HOST: oracle
@@ -57,6 +58,8 @@ services:
         condition: service_healthy
 
 volumes:
+  api_vendor:
+    name: parkcontrol_api_vendor
   oracle_data:
     name: parkcontrol_oracle_data
   mongo_data:
