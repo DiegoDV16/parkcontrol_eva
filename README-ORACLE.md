@@ -100,6 +100,29 @@ docker exec -e NLS_LANG=AL32UTF8 parkcontrol-oracle `
   bash -lc "sqlplus -s parkcontrol/Parkcontrol2026!@//localhost:1521/XEPDB1 @/tmp/003_modelo_tipo_tarifa.sql"
 ```
 
+### Servicios de lavado y aspirado
+
+El servicio realizado se guarda en `ingreso.idTipoServicioLavado` y se cobra automáticamente junto con la estadía. Catálogo:
+
+| Código | Servicio | Regla de precio |
+|---|---|---|
+| `sin_servicio` | SIN SERVICIO | $0 |
+| `aspirado` | SOLO ASPIRADO | tarifa base − $7.000, mínimo $5.000 |
+| `lavado` | LAVADO | tarifa base de la categoría |
+| `lavado_aspirado` | LAVADO Y ASPIRADO | tarifa base + $7.000 |
+
+La tarifa base es la de `tarifa_servicio` para la categoría del vehículo. Las variantes quedan en `tarifa_servicio_lavado`, por lo que se pueden ajustar sin tocar código. Ejemplo para `SEDAN`: solo aspirado `$8.000`, lavado `$15.000`, lavado y aspirado `$22.000`.
+
+Migración para una base existente:
+
+```powershell
+docker cp backend/database/oracle/migrations/004_servicios_lavado.sql parkcontrol-oracle:/tmp/004_servicios_lavado.sql
+docker exec -e NLS_LANG=AL32UTF8 parkcontrol-oracle `
+  bash -lc "sqlplus -s parkcontrol/Parkcontrol2026!@//localhost:1521/XEPDB1 @/tmp/004_servicios_lavado.sql"
+```
+
+La recepción muestra los cuatro servicios con su precio según la categoría del modelo. El cobro lee el servicio guardado en el ingreso y `pr_cerrar_ingreso` llama a `fn_calcular_tarifa` con ese servicio, por lo que no hay que volver a elegirlo al pagar.
+
 ### Frontend
 
 ```powershell
@@ -123,8 +146,8 @@ Abrir `http://127.0.0.1:4173`. En Windows, si `npm` es bloqueado por la polític
 | Objeto | Tipo | Qué hace | Dónde se usa |
 |---|---|---|---|
 | `trg_intento_login_bloqueo` | Trigger compound | Cuenta fallos desde el último éxito y bloquea al tercero | `AuthController::login` inserta en `intento_login` |
-| `fn_calcular_tarifa` | Función | Calcula estadía + lavado según días, categoría y "muy sucio" | `TarifaService::tarifaBaseOracle`, `IngresoController::estimar`, `preview` y `pr_cerrar_ingreso` |
-| `pr_cerrar_ingreso` | Procedimiento | Cierra el ingreso, calcula el monto, registra `pago` y libera la fila | `ObjetosOracleService::cerrarIngreso` desde `POST /api/ingresos/{id}/cobrar` |
+| `fn_calcular_tarifa` | Función | Calcula estadía + servicio realizado (sin servicio, aspirado, lavado o lavado y aspirado), categoría y "muy sucio" | `TarifaService::tarifaBaseOracle`, `IngresoController::estimar`, `preview` y `pr_cerrar_ingreso` |
+| `pr_cerrar_ingreso` | Procedimiento | Cierra el ingreso, recalcula estadía + servicio guardado + accesorios, registra `pago` y libera la fila | `ObjetosOracleService::cerrarIngreso` desde `POST /api/ingresos/{id}/cobrar` |
 | `pr_ocupacion_filas` | Procedimiento con `SYS_REFCURSOR` | Devuelve fila, capacidad, ocupadas y libres | `GET /api/jefatura/ocupacion` y tabla del panel de Jefatura |
 
 ### Trigger de bloqueo
@@ -151,12 +174,15 @@ SELECT idIntento, correo, exitoso, creadoEn
 ### Función de tarifa
 
 ```sql
-SELECT fn_calcular_tarifa(2, 2, 0) AS normal,
-       fn_calcular_tarifa(2, 2, 1) AS muy_sucio
+-- 4.º parámetro: idTipoServicioLavado
+-- 1 SIN SERVICIO, 2 SOLO ASPIRADO, 3 LAVADO, 4 LAVADO Y ASPIRADO
+SELECT fn_calcular_tarifa(2, 2, 0, 3) AS sedan_lavado,
+       fn_calcular_tarifa(2, 2, 1, 4) AS sedan_full_muy_sucio,
+       fn_calcular_tarifa(2, 1, 0, 2) AS city_solo_aspirado
   FROM dual;
 ```
 
-Con la categoría `SEDAN` (id 2) devuelve `35000` normal y `38000` muy sucio para 2 días.
+Para `SEDAN` (id 2) y 2 días: lavado `35000`, lavado y aspirado muy sucio `45000`. Para `CITY CAR` y 2 días: solo aspirado `25000`. Si se omite el cuarto parámetro, la función usa `LAVADO` para mantener compatibilidad con ingresos antiguos.
 
 ### Procedimiento de cobro
 
@@ -238,12 +264,16 @@ backend/
   app/Http/Controllers/Api/IncidenciaController.php    CRUD MongoDB
   app/Models/IntentoLogin.php                          Intentos de login
   app/Models/Incidencia.php                            Documento MongoDB
+  app/Models/TipoServicioLavado.php                    Servicios de lavado/aspirado
+  app/Models/TarifaServicioLavado.php                  Precios por categoría y servicio
   app/Services/ObjetosOracleService.php                Función, procedimiento y cursor
   app/Services/TarifaService.php                       Invocación de fn_calcular_tarifa
   database/oracle/schema.sql                           Esquema completo + objetos
   database/oracle/migrations/001_objetos_eft.sql       Migración incremental de objetos
+  database/oracle/migrations/004_servicios_lavado.sql  Servicios y tarifas de lavado/aspirado
   database/oracle/migrations/002_catalogo_vehiculos_chile.sql  Catálogo Chile (59 marcas / 489 modelos)
   database/oracle/migrations/003_modelo_tipo_tarifa.sql        Tipo y tarifa por modelo
+  database/oracle/migrations/004_servicios_lavado.sql          Servicios y precios de lavado/aspirado
   database/oracle/demo.sql                             Ingreso DEMO01
   database/seeders/IncidenciaSeeder.php                Incidencias MongoDB
   docker/Dockerfile                                    PHP + OCI8 + MongoDB

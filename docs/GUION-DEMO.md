@@ -74,26 +74,29 @@ SELECT correo, intentosFallidos, bloqueado, bloqueadoEn
 1. Entrar como operador o administrador.
 2. Ir a **Recepción en patio**.
 3. Seleccionar cliente, vehículo, fila A, marca **Citroen** y modelo **C3**.
-4. Mostrar que ya no hay selectores de tipo ni de categoría: aparece automáticamente **HATCHBACK / CITY CAR**, $11.000 normal y $14.000 muy sucio.
-5. Elegir fecha de inicio y fecha de regreso para 2 días. El total debe ser `$31.000` y mostrar la etiqueta **Oracle fn_calcular_tarifa**.
-6. Cambiar la marca a **Ford** y el modelo a **F-150**: ahora aparece **PICKUP FULL SIZE**, $25.000 normal y $28.000 muy sucio; para 2 días el total es `$45.000`.
-7. Marcar “Vehículo muy sucio” y mostrar cómo el total sube a `$48.000`.
-8. Registrar el ingreso.
+4. Mostrar que no hay selectores manuales de tipo ni categoría: aparece **HATCHBACK / CITY CAR**.
+5. Elegir fecha de inicio y fecha de regreso para 2 días. Con **LAVADO** seleccionado, el total es `$31.000` y aparece la etiqueta **Oracle fn_calcular_tarifa**.
+6. Cambiar el servicio a **SOLO ASPIRADO**: el total baja a `$25.000`.
+7. Cambiar a **LAVADO Y ASPIRADO**: el total sube a `$38.000`.
+8. Cambiar la marca a **Ford** y el modelo a **F-150**: aparece **PICKUP FULL SIZE** y los precios de servicio cambian automáticamente. Con **LAVADO** el total es `$45.000`; con **LAVADO Y ASPIRADO**, `$52.000`.
+9. Marcar “Vehículo muy sucio” y mostrar el recargo.
+10. Registrar el ingreso con **LAVADO Y ASPIRADO**.
 
 **Qué explicar**
 
-- El tipo y la tarifa se derivan del modelo en la base (`modelo.idTipoVehiculo` y `modelo.idCategoriaServicio`). No se pueden combinar Citroën C3 con Ford F-150.
-- El backend vuelve a resolver tipo y tarifa desde `idModelo`; no confía en lo que envíe el frontend.
-- La función recibe días, categoría y flag de “muy sucio”; consulta `categoria_servicio` y `tarifa_servicio` y aplica los tramos de estadía.
-- Laravel la invoca en `TarifaService::tarifaBaseOracle()` y en `IngresoController::estimar()`.
-- El monto de la respuesta es el mismo que calculaba la lógica PHP anterior, pero ahora la regla vive en Oracle.
-- Código: `backend/app/Models/Modelo.php`, `backend/app/Http/Controllers/Api/CatalogoController.php`, `backend/app/Services/TarifaService.php`, `backend/app/Http/Controllers/Api/IngresoController.php`.
+- El tipo y la categoría se derivan del modelo (`modelo.idTipoVehiculo` y `modelo.idCategoriaServicio`). No se pueden combinar Citroën C3 con Ford F-150.
+- El servicio realizado se guarda en `ingreso.idTipoServicioLavado`; los precios están en `tarifa_servicio_lavado` por categoría y servicio.
+- El backend vuelve a resolver modelo, tipo, categoría y servicio; no confía en lo que envíe el frontend.
+- La función recibe días, categoría, “muy sucio” e idTipoServicioLavado; consulta `tarifa_servicio_lavado` y aplica los tramos de estadía.
+- Al cobrar, `pr_cerrar_ingreso` lee el servicio guardado y recalcula estadía + servicio + accesorios. No hay que volver a elegir el servicio.
+- Código: `backend/app/Models/Modelo.php`, `backend/app/Models/TipoServicioLavado.php`, `backend/app/Http/Controllers/Api/CatalogoController.php`, `backend/app/Services/TarifaService.php`, `backend/app/Http/Controllers/Api/IngresoController.php`.
 
 **Consulta de respaldo**
 
 ```sql
-SELECT fn_calcular_tarifa(2, 2, 0) AS normal,
-       fn_calcular_tarifa(2, 2, 1) AS muy_sucio
+SELECT fn_calcular_tarifa(2, 1, 0, 3) AS city_lavado,
+       fn_calcular_tarifa(2, 1, 0, 2) AS city_solo_aspirado,
+       fn_calcular_tarifa(2, 1, 0, 4) AS city_lavado_aspirado
   FROM dual;
 ```
 
@@ -113,6 +116,7 @@ SELECT fn_calcular_tarifa(2, 2, 0) AS normal,
 
 - `POST /api/ingresos/{id}/cobrar` llama a `ObjetosOracleService::cerrarIngreso()`.
 - Ese servicio ejecuta `pr_cerrar_ingreso` con parámetros `IN` y `OUT`.
+- El procedimiento lee el servicio guardado en `ingreso.idTipoServicioLavado` y lo pasa a `fn_calcular_tarifa`; no se vuelve a preguntar el servicio al cobrar.
 - El procedimiento bloquea el ingreso con `FOR UPDATE`, valida que esté abierto, calcula minutos/días/monto, actualiza el ingreso, inserta el pago y deja `fechaTermino` para liberar la fila.
 - Laravel conserva la misma respuesta JSON (`data`, `pago`, `dias`, `minutos`, `message`).
 - Código: `backend/app/Services/ObjetosOracleService.php`, `backend/app/Http/Controllers/Api/IngresoController.php`.
@@ -120,7 +124,7 @@ SELECT fn_calcular_tarifa(2, 2, 0) AS normal,
 **Consulta de respaldo**
 
 ```sql
-SELECT idIngreso, estado, montoTotal, fechaTermino
+SELECT idIngreso, idTipoServicioLavado, precioServicio, montoTotal, estado, fechaTermino
   FROM ingreso
  WHERE idIngreso = 1;
 
