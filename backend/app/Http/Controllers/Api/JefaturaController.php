@@ -54,6 +54,7 @@ class JefaturaController extends Controller
             'fila',
             'servicio',
             'categoriaServicio.tarifa',
+            'tipoServicioLavado',
             'accesorios.servicio',
             'fotos',
         ])

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\CategoriaServicio;
 use App\Models\Marca;
 use App\Models\ServicioExtra;
+use App\Models\TarifaServicioLavado;
+use App\Models\TipoServicioLavado;
 use App\Models\TipoVehiculo;
 use Illuminate\Http\JsonResponse;
 
@@ -60,6 +62,29 @@ class CatalogoController extends Controller
                 ])->values(),
             ])->values(),
             'categorias' => $categorias,
+            'serviciosLavado' => TipoServicioLavado::where('activo', 1)
+                ->orderBy('orden')
+                ->get()
+                ->map(fn (TipoServicioLavado $servicio) => [
+                    'idTipoServicioLavado' => (int) $servicio->idTipoServicioLavado,
+                    'codigo' => $servicio->codigo,
+                    'nombre' => $servicio->nombre,
+                    'descripcion' => $servicio->descripcion,
+                ])
+                ->values(),
+            'tarifasLavado' => TarifaServicioLavado::where('activo', 1)
+                ->orderBy('idCategoriaServicio')
+                ->orderBy('idTipoServicioLavado')
+                ->get()
+                ->map(fn (TarifaServicioLavado $tarifa) => [
+                    'idCategoriaServicio' => (int) $tarifa->idCategoriaServicio,
+                    'idTipoServicioLavado' => (int) $tarifa->idTipoServicioLavado,
+                    'precioNormal' => (float) $tarifa->precioNormal,
+                    'precioMuySucio' => $tarifa->precioMuySucio !== null
+                        ? (float) $tarifa->precioMuySucio
+                        : null,
+                ])
+                ->values(),
             'servicios' => ServicioExtra::where('activo', 1)
                 ->orderBy('servicioExtra')
                 ->get()

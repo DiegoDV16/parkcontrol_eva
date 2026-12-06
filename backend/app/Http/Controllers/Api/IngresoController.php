@@ -11,6 +11,8 @@ use App\Models\Ingreso;
 use App\Models\IngresoAccesorio;
 use App\Models\Modelo;
 use App\Models\ServicioExtra;
+use App\Models\TarifaServicioLavado;
+use App\Models\TipoServicioLavado;
 use App\Models\Vehiculo;
 use App\Services\ObjetosOracleService;
 use App\Services\TarifaService;
@@ -33,6 +35,7 @@ class IngresoController extends Controller
     {
         $datos = $request->validate([
             'idModelo' => ['required', 'integer', 'exists:modelo,idModelo'],
+            'idTipoServicioLavado' => ['nullable', 'integer', 'exists:tipo_servicio_lavado,idTipoServicioLavado'],
             'muySucio' => ['boolean'],
             'accesorios' => ['nullable', 'array'],
             'accesorios.*.idServicioExtra' => ['required_with:accesorios', 'integer', 'exists:servicioextra,idServicioExtra'],
@@ -54,10 +57,13 @@ class IngresoController extends Controller
             ]);
         }
 
-        $precioServicio = TarifaService::precioServicio(
-            $categoria->tarifa,
-            (bool) ($datos['muySucio'] ?? false),
+        $muySucio = (bool) ($datos['muySucio'] ?? false);
+        $servicio = $this->resolverServicioLavado(
+            isset($datos['idTipoServicioLavado']) ? (int) $datos['idTipoServicioLavado'] : null,
+            (int) $categoria->idCategoriaServicio,
+            $muySucio,
         );
+        $precioServicio = $servicio['precio'];
         $totalAccesorios = $this->totalAccesorios($datos['accesorios'] ?? []);
 
         $inicio = Carbon::parse($datos['fechaInicio'].' '.$datos['horaInicio']);
@@ -71,8 +77,9 @@ class IngresoController extends Controller
         $monto = TarifaService::totalConFuncionOracle(
             $dias,
             (int) $categoria->idCategoriaServicio,
-            (bool) ($datos['muySucio'] ?? false),
+            $muySucio,
             $totalAccesorios,
+            $servicio['id'],
         );
 
         return response()->json([
@@ -83,10 +90,10 @@ class IngresoController extends Controller
             'monto' => $monto,
             'tipoVehiculo' => $modelo->tipo?->tipoVehiculo,
             'categoriaServicio' => $categoria->categoria,
-            'precioNormal' => (float) $categoria->tarifa->precioNormal,
-            'precioMuySucio' => $categoria->tarifa->precioMuySucio !== null
-                ? (float) $categoria->tarifa->precioMuySucio
-                : null,
+            'idTipoServicioLavado' => $servicio['id'],
+            'servicioLavado' => $servicio['nombre'],
+            'precioNormal' => $servicio['precioNormal'],
+            'precioMuySucio' => $servicio['precioMuySucio'],
             'origenTarifa' => 'Oracle fn_calcular_tarifa',
         ]);
     }
@@ -103,6 +110,7 @@ class IngresoController extends Controller
             'fila',
             'servicio',
             'categoriaServicio.tarifa',
+            'tipoServicioLavado',
             'accesorios.servicio',
             'fotos',
         ])
@@ -134,13 +142,19 @@ class IngresoController extends Controller
         }
 
         $muySucio = (bool) ($datos['muySucio'] ?? false);
-        $precioServicio = TarifaService::precioServicio($categoria->tarifa, $muySucio);
+        $servicio = $this->resolverServicioLavado(
+            isset($datos['idTipoServicioLavado']) ? (int) $datos['idTipoServicioLavado'] : null,
+            (int) $categoria->idCategoriaServicio,
+            $muySucio,
+        );
+        $precioServicio = $servicio['precio'];
+        $idServicioLavado = $servicio['id'];
         $accesorios = $datos['accesorios'] ?? [];
 
         // Valida los accesorios antes de abrir la transacción.
         $this->totalAccesorios($accesorios);
 
-        $ingreso = DB::transaction(function () use ($datos, $usuario, $categoria, $idTipoVehiculo, $muySucio, $precioServicio, $accesorios): Ingreso {
+        $ingreso = DB::transaction(function () use ($datos, $usuario, $categoria, $idTipoVehiculo, $idServicioLavado, $muySucio, $precioServicio, $accesorios): Ingreso {
             $fila = DB::table('fila')
                 ->where('idFila', $datos['idFila'])
                 ->lockForUpdate()
@@ -200,6 +214,7 @@ class IngresoController extends Controller
             $nuevo = Ingreso::create([
                 'idServicioExtra' => null,
                 'idCategoriaServicio' => $categoria->idCategoriaServicio,
+                'idTipoServicioLavado' => $idServicioLavado,
                 'muySucio' => $muySucio,
                 'precioServicio' => $precioServicio,
                 'idUsuario' => $usuario->idUsuario,
@@ -247,6 +262,7 @@ class IngresoController extends Controller
             'fila',
             'servicio',
             'categoriaServicio.tarifa',
+            'tipoServicioLavado',
             'accesorios.servicio',
             'fotos',
         ]);
@@ -333,6 +349,7 @@ class IngresoController extends Controller
             'fila',
             'servicio',
             'categoriaServicio.tarifa',
+            'tipoServicioLavado',
             'accesorios.servicio',
             'fotos',
         ]);
@@ -373,6 +390,7 @@ class IngresoController extends Controller
             $ingreso->idCategoriaServicio ? (int) $ingreso->idCategoriaServicio : null,
             (bool) $ingreso->muySucio,
             (float) $ingreso->accesorios->sum('subtotal'),
+            $ingreso->idTipoServicioLavado ? (int) $ingreso->idTipoServicioLavado : null,
         );
 
         return [$minutos, $dias, $monto];
@@ -387,11 +405,57 @@ class IngresoController extends Controller
             'fila',
             'servicio',
             'categoriaServicio.tarifa',
+            'tipoServicioLavado',
             'accesorios.servicio',
             'fotos',
         ]);
 
         return (new IngresoResource($ingreso))->response();
+    }
+
+    /**
+     * Resuelve el servicio realizado y su precio para la categoría del vehículo.
+     *
+     * @return array{id: int, nombre: string, precio: float, precioNormal: float, precioMuySucio: float|null}
+     */
+    private function resolverServicioLavado(
+        ?int $idServicio,
+        int $idCategoria,
+        bool $muySucio,
+    ): array {
+        $servicio = $idServicio
+            ? TipoServicioLavado::where('activo', 1)->find($idServicio)
+            : TipoServicioLavado::where('activo', 1)->where('codigo', 'lavado')->first();
+
+        if (! $servicio || (int) $servicio->activo !== 1) {
+            throw ValidationException::withMessages([
+                'idTipoServicioLavado' => 'El servicio de lavado seleccionado no está disponible.',
+            ]);
+        }
+
+        $tarifa = TarifaServicioLavado::where('idCategoriaServicio', $idCategoria)
+            ->where('idTipoServicioLavado', $servicio->idTipoServicioLavado)
+            ->where('activo', 1)
+            ->first();
+
+        if (! $tarifa) {
+            throw ValidationException::withMessages([
+                'idTipoServicioLavado' => 'No existe una tarifa para este servicio y categoría.',
+            ]);
+        }
+
+        $precioNormal = (float) $tarifa->precioNormal;
+        $precioMuySucio = $tarifa->precioMuySucio !== null
+            ? (float) $tarifa->precioMuySucio
+            : null;
+
+        return [
+            'id' => (int) $servicio->idTipoServicioLavado,
+            'nombre' => (string) $servicio->nombre,
+            'precio' => $muySucio && $precioMuySucio !== null ? $precioMuySucio : $precioNormal,
+            'precioNormal' => $precioNormal,
+            'precioMuySucio' => $precioMuySucio,
+        ];
     }
 
     /**

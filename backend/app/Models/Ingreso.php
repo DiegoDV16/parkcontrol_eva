@@ -58,6 +58,11 @@ class Ingreso extends Model
         return $this->belongsTo(CategoriaServicio::class, 'idCategoriaServicio', 'idCategoriaServicio');
     }
 
+    public function tipoServicioLavado(): BelongsTo
+    {
+        return $this->belongsTo(TipoServicioLavado::class, 'idTipoServicioLavado', 'idTipoServicioLavado');
+    }
+
     public function accesorios(): HasMany
     {
         return $this->hasMany(IngresoAccesorio::class, 'idIngreso', 'idIngreso');

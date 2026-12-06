@@ -65,3 +65,16 @@ SELECT m.marca,
     OR (m.marca = 'Ford' AND x.modelo = 'F-150')
     OR (m.marca = 'Toyota' AND x.modelo = 'Hilux')
  ORDER BY m.marca, x.modelo;
+
+PROMPT ============================================================
+PROMPT 7. Servicios realizados y precios por categoria
+PROMPT ============================================================
+SELECT c.categoria,
+       tsl.nombre AS servicio,
+       ts.precioNormal,
+       ts.precioMuySucio
+  FROM tarifa_servicio_lavado ts
+  JOIN categoria_servicio c ON c.idCategoriaServicio = ts.idCategoriaServicio
+  JOIN tipo_servicio_lavado tsl ON tsl.idTipoServicioLavado = ts.idTipoServicioLavado
+ WHERE c.categoria IN ('CITY CAR', 'SEDAN', 'PICKUP FULL SIZE')
+ ORDER BY c.idCategoriaServicio, tsl.orden;

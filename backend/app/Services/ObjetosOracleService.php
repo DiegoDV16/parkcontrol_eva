@@ -10,11 +10,15 @@ class ObjetosOracleService
     /**
      * Ejecuta la función PL/SQL que calcula estadía + servicio de lavado.
      */
-    public function calcularTarifa(int $dias, ?int $idCategoria, bool $muySucio): float
-    {
+    public function calcularTarifa(
+        int $dias,
+        ?int $idCategoria,
+        bool $muySucio,
+        ?int $idServicioLavado = null,
+    ): float {
         $fila = DB::connection('oracle')->selectOne(
-            'SELECT fn_calcular_tarifa(?, ?, ?) AS monto FROM dual',
-            [$dias, $idCategoria ?? 0, $muySucio ? 1 : 0],
+            'SELECT fn_calcular_tarifa(?, ?, ?, ?) AS monto FROM dual',
+            [$dias, $idCategoria ?? 0, $muySucio ? 1 : 0, $idServicioLavado],
         );
 
         return round((float) ($fila->monto ?? $fila->MONTO ?? 0), 2);

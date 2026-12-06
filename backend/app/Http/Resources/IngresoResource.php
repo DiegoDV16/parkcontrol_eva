@@ -69,6 +69,13 @@ class IngresoResource extends JsonResource
                 'tipo' => $this->vehiculo?->tipo?->tipoVehiculo,
             ],
             'servicio' => $this->servicio?->servicioExtra,
+            'idTipoServicioLavado' => $this->idTipoServicioLavado !== null
+                ? (int) $this->idTipoServicioLavado
+                : null,
+            'servicioLavado' => $this->whenLoaded(
+                'tipoServicioLavado',
+                fn () => $this->tipoServicioLavado?->nombre,
+            ),
             'categoriaServicio' => $this->whenLoaded(
                 'categoriaServicio',
                 fn () => $this->categoriaServicio?->categoria,

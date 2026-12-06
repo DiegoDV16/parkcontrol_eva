@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\TarifaServicio;
+use App\Models\TarifaServicioLavado;
 use Illuminate\Support\Facades\DB;
 
 class TarifaService
@@ -69,21 +70,35 @@ class TarifaService
 
     /**
      * Tarifa base calculada por la función Oracle fn_calcular_tarifa.
-     * Incluye estadía + lavado, sin accesorios.
+     * Incluye estadía + servicio realizado, sin accesorios.
      */
-    public static function tarifaBaseOracle(int $dias, ?int $idCategoria, bool $muySucio): float
-    {
+    public static function tarifaBaseOracle(
+        int $dias,
+        ?int $idCategoria,
+        bool $muySucio,
+        ?int $idServicioLavado = null,
+    ): float {
         if (DB::connection()->getDriverName() !== 'oracle') {
-            $tarifa = $idCategoria
-                ? TarifaServicio::where('idCategoriaServicio', $idCategoria)->first()
-                : null;
+            if ($idServicioLavado) {
+                $tarifa = TarifaServicioLavado::where('idCategoriaServicio', $idCategoria)
+                    ->where('idTipoServicioLavado', $idServicioLavado)
+                    ->first();
+                $precio = $muySucio && $tarifa?->precioMuySucio !== null
+                    ? (float) $tarifa->precioMuySucio
+                    : (float) ($tarifa?->precioNormal ?? 0);
+            } else {
+                $tarifa = $idCategoria
+                    ? TarifaServicio::where('idCategoriaServicio', $idCategoria)->first()
+                    : null;
+                $precio = self::precioServicio($tarifa, $muySucio);
+            }
 
-            return self::estadia($dias) + self::precioServicio($tarifa, $muySucio);
+            return self::estadia($dias) + $precio;
         }
 
         $fila = DB::connection('oracle')->selectOne(
-            'SELECT fn_calcular_tarifa(?, ?, ?) AS monto FROM dual',
-            [max(1, $dias), $idCategoria ?? 0, $muySucio ? 1 : 0],
+            'SELECT fn_calcular_tarifa(?, ?, ?, ?) AS monto FROM dual',
+            [max(1, $dias), $idCategoria ?? 0, $muySucio ? 1 : 0, $idServicioLavado],
         );
 
         return round((float) ($fila->monto ?? $fila->MONTO ?? 0), 2);
@@ -97,9 +112,10 @@ class TarifaService
         ?int $idCategoria,
         bool $muySucio,
         float $accesorios = 0,
+        ?int $idServicioLavado = null,
     ): float {
         return round(
-            self::tarifaBaseOracle($dias, $idCategoria, $muySucio) + $accesorios,
+            self::tarifaBaseOracle($dias, $idCategoria, $muySucio, $idServicioLavado) + $accesorios,
             0,
         );
     }

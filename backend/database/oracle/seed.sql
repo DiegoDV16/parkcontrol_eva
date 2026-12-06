@@ -49,6 +49,54 @@ SELECT idCategoriaServicio, 24000, 26000, 1 FROM categoria_servicio WHERE catego
 INSERT INTO tarifa_servicio (idCategoriaServicio, precioNormal, precioMuySucio, activo)
 SELECT idCategoriaServicio, 40000, NULL, 1 FROM categoria_servicio WHERE categoria = 'CARROCERIA CAMION';
 
+INSERT INTO tipo_servicio_lavado (codigo, nombre, descripcion, activo, orden) VALUES
+    ('sin_servicio', 'SIN SERVICIO', 'No se realiza lavado ni aspirado', 1, 1);
+INSERT INTO tipo_servicio_lavado (codigo, nombre, descripcion, activo, orden) VALUES
+    ('aspirado', 'SOLO ASPIRADO', 'Aspirado interior sin lavado exterior', 1, 2);
+INSERT INTO tipo_servicio_lavado (codigo, nombre, descripcion, activo, orden) VALUES
+    ('lavado', 'LAVADO', 'Lavado exterior sin aspirado', 1, 3);
+INSERT INTO tipo_servicio_lavado (codigo, nombre, descripcion, activo, orden) VALUES
+    ('lavado_aspirado', 'LAVADO Y ASPIRADO', 'Lavado exterior y aspirado interior', 1, 4);
+
+-- El precio base de tarifa_servicio corresponde a LAVADO.
+-- SOLO ASPIRADO usa la base menos $7.000, con mínimo $5.000.
+-- LAVADO Y ASPIRADO usa la base más $7.000.
+INSERT INTO tarifa_servicio_lavado
+    (idCategoriaServicio, idTipoServicioLavado, precioNormal, precioMuySucio, activo)
+SELECT ts.idCategoriaServicio, tsl.idTipoServicioLavado, 0, 0, 1
+  FROM tarifa_servicio ts
+ CROSS JOIN tipo_servicio_lavado tsl
+ WHERE tsl.codigo = 'sin_servicio';
+
+INSERT INTO tarifa_servicio_lavado
+    (idCategoriaServicio, idTipoServicioLavado, precioNormal, precioMuySucio, activo)
+SELECT ts.idCategoriaServicio, tsl.idTipoServicioLavado,
+       GREATEST(5000, ts.precioNormal - 7000),
+       CASE WHEN ts.precioMuySucio IS NULL THEN NULL
+            ELSE GREATEST(5000, ts.precioMuySucio - 7000) END,
+       1
+  FROM tarifa_servicio ts
+ CROSS JOIN tipo_servicio_lavado tsl
+ WHERE tsl.codigo = 'aspirado';
+
+INSERT INTO tarifa_servicio_lavado
+    (idCategoriaServicio, idTipoServicioLavado, precioNormal, precioMuySucio, activo)
+SELECT ts.idCategoriaServicio, tsl.idTipoServicioLavado,
+       ts.precioNormal, ts.precioMuySucio, 1
+  FROM tarifa_servicio ts
+ CROSS JOIN tipo_servicio_lavado tsl
+ WHERE tsl.codigo = 'lavado';
+
+INSERT INTO tarifa_servicio_lavado
+    (idCategoriaServicio, idTipoServicioLavado, precioNormal, precioMuySucio, activo)
+SELECT ts.idCategoriaServicio, tsl.idTipoServicioLavado,
+       ts.precioNormal + 7000,
+       CASE WHEN ts.precioMuySucio IS NULL THEN NULL ELSE ts.precioMuySucio + 7000 END,
+       1
+  FROM tarifa_servicio ts
+ CROSS JOIN tipo_servicio_lavado tsl
+ WHERE tsl.codigo = 'lavado_aspirado';
+
 INSERT INTO tipovehiculo (tipoVehiculo, idCategoriaServicio)
 SELECT 'SEDAN', idCategoriaServicio FROM categoria_servicio WHERE categoria = 'SEDAN';
 INSERT INTO tipovehiculo (tipoVehiculo, idCategoriaServicio)
