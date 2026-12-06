@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faCar, faKey } from '@fortawesome/free-solid-svg-icons'
+import { faCar, faKey, faPlaneArrival } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -91,6 +91,7 @@ const byPrefixAndName = {
   fas: {
     car: faCar,
     key: faKey,
+    planeArrival: faPlaneArrival,
   },
 }
 
@@ -151,17 +152,21 @@ function SeccionFormulario({
 
 function Subseccion({
   icono,
+  fontAwesomeIcon,
   titulo,
   children,
 }: {
   icono: IconoSeccionNombre
+  fontAwesomeIcon?: IconDefinition
   titulo: string
   children: ReactNode
 }) {
   return (
     <div className="rounded-lg border border-pc-border/80 bg-pc-panel2/20 p-4">
       <div className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-pc-muted">
-        <IconoSeccion nombre={icono} className="h-4 w-4 text-pc-mint" />
+        {fontAwesomeIcon
+          ? <FontAwesomeIcon icon={fontAwesomeIcon} className="h-4 w-4 text-pc-mint" />
+          : <IconoSeccion nombre={icono} className="h-4 w-4 text-pc-mint" />}
         {titulo}
       </div>
       {children}
@@ -671,7 +676,11 @@ export function RecepcionPage() {
               </div>
             </Subseccion>
 
-            <Subseccion icono="vuelo" titulo="Vuelo y entrega">
+            <Subseccion
+              icono="vuelo"
+              fontAwesomeIcon={byPrefixAndName.fas['planeArrival']}
+              titulo="Vuelo y entrega"
+            >
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="rVuelo" className="pc-label">Número de vuelo</label>
