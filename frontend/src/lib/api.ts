@@ -191,6 +191,7 @@ export function listarIngresos(): Promise<Paginated<IngresoResumen>> {
 
 export function estimarIngreso(datos: {
   idModelo: number
+  idTipoServicioLavado?: number
   muySucio: boolean
   accesorios: Array<{ idServicioExtra: number; cantidad: number }>
   fechaInicio: string
@@ -205,6 +206,8 @@ export function estimarIngreso(datos: {
   monto: number
   tipoVehiculo?: string | null
   categoriaServicio?: string | null
+  idTipoServicioLavado?: number
+  servicioLavado?: string
   precioNormal?: number
   precioMuySucio?: number | null
   origenTarifa?: string

@@ -80,6 +80,11 @@ export function CobroModal({ ingreso, onCerrar, onCobrado }: Props) {
           <p className="mt-1 text-xs text-pc-muted">
             Entrada: {ingreso.fechaInicio} {ingreso.horaInicio.slice(0, 5)}
           </p>
+          <p className="mt-1 text-xs text-pc-muted">
+            Servicio: {ingreso.servicioLavado ?? 'LAVADO'}
+            {ingreso.categoriaServicio ? ` · ${ingreso.categoriaServicio}` : ''}
+            {ingreso.muySucio ? ' · muy sucio' : ''}
+          </p>
         </div>
 
         {error && (

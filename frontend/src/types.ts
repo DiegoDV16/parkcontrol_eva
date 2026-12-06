@@ -85,6 +85,20 @@ export interface ServicioCatalogo {
   valor: number | string
 }
 
+export interface TipoServicioLavadoCatalogo {
+  idTipoServicioLavado: number
+  codigo: string
+  nombre: string
+  descripcion: string | null
+}
+
+export interface TarifaServicioLavadoCatalogo {
+  idCategoriaServicio: number
+  idTipoServicioLavado: number
+  precioNormal: number
+  precioMuySucio: number | null
+}
+
 export interface TipoVehiculoCatalogo {
   idTipoVehiculo: number
   tipoVehiculo: string
@@ -94,6 +108,8 @@ export interface TipoVehiculoCatalogo {
 export interface Catalogos {
   marcas: MarcaCatalogo[]
   categorias: CategoriaServicio[]
+  serviciosLavado: TipoServicioLavadoCatalogo[]
+  tarifasLavado: TarifaServicioLavadoCatalogo[]
   servicios: ServicioCatalogo[]
   tipos: TipoVehiculoCatalogo[]
 }
@@ -117,6 +133,8 @@ export interface IngresoResumen {
   vehiculo: { idVehiculo: number; patente: string; marca: string | null; modelo: string | null; tipo: string | null }
   servicio: string | null
   categoriaServicio?: string | null
+  idTipoServicioLavado?: number | null
+  servicioLavado?: string | null
   muySucio?: boolean
   precioServicio?: number
   accesorios?: Array<{
@@ -142,6 +160,7 @@ export interface IngresoPayload {
   patente: string
   idModelo: number
   idFila: number
+  idTipoServicioLavado?: number | null
   muySucio?: boolean
   accesorios?: Array<{ idServicioExtra: number; cantidad: number }>
   idServicioExtra?: number | null

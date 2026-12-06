@@ -54,6 +54,7 @@ function formularioInicial() {
     patente: '',
     idMarca: '',
     idModelo: '',
+    idTipoServicioLavado: '',
     idFila: '',
     muySucio: false,
     accesorios: [] as number[],
@@ -116,7 +117,7 @@ export function RecepcionPage() {
   }, [cargar])
 
   useEffect(() => {
-    if (!form.idModelo || !catalogos) {
+    if (!form.idModelo || !form.idTipoServicioLavado || !catalogos) {
       setEstimacion(null)
       return
     }
@@ -124,6 +125,7 @@ export function RecepcionPage() {
     const temporizador = window.setTimeout(() => {
       estimarIngreso({
         idModelo: Number(form.idModelo),
+        idTipoServicioLavado: Number(form.idTipoServicioLavado),
         muySucio: form.muySucio,
         accesorios: form.accesorios.map((id) => ({ idServicioExtra: id, cantidad: 1 })),
         fechaInicio: form.fechaInicio,
@@ -145,6 +147,7 @@ export function RecepcionPage() {
   }, [
     catalogos,
     form.idModelo,
+    form.idTipoServicioLavado,
     form.muySucio,
     form.accesorios,
     form.fechaInicio,
@@ -163,6 +166,31 @@ export function RecepcionPage() {
   const modelos = catalogos?.marcas.find((marca) => String(marca.idMarca) === form.idMarca)?.modelos ?? []
   const filaSeleccionada = filas.find((fila) => String(fila.idFila) === form.idFila)
   const modeloSeleccionado = modelos.find((modelo) => String(modelo.idModelo) === form.idModelo)
+
+  const tarifasServicio = (catalogos?.tarifasLavado ?? []).filter(
+    (tarifa) => tarifa.idCategoriaServicio === modeloSeleccionado?.idCategoriaServicio,
+  )
+  const serviciosDisponibles = (catalogos?.serviciosLavado ?? []).flatMap((servicio) => {
+    const tarifa = tarifasServicio.find(
+      (item) => item.idTipoServicioLavado === servicio.idTipoServicioLavado,
+    )
+    return tarifa ? [{ ...servicio, ...tarifa }] : []
+  })
+  const servicioSeleccionado = serviciosDisponibles.find(
+    (servicio) => String(servicio.idTipoServicioLavado) === form.idTipoServicioLavado,
+  )
+
+  function seleccionarModelo(valor: string) {
+    const servicioPorDefecto = catalogos?.serviciosLavado.find(
+      (servicio) => servicio.codigo === 'lavado',
+    )
+    setForm((previo) => ({
+      ...previo,
+      idModelo: valor,
+      idTipoServicioLavado: previo.idTipoServicioLavado
+        || (servicioPorDefecto ? String(servicioPorDefecto.idTipoServicioLavado) : ''),
+    }))
+  }
 
   function alternarAccesorio(idServicioExtra: number) {
     setForm((previo) => ({
@@ -214,6 +242,7 @@ export function RecepcionPage() {
         patente: form.patente.trim().toUpperCase(),
         idModelo: Number(form.idModelo),
         idFila: Number(form.idFila),
+        idTipoServicioLavado: Number(form.idTipoServicioLavado),
         muySucio: form.muySucio,
         accesorios: form.accesorios.map((id) => ({ idServicioExtra: id, cantidad: 1 })),
         fechaInicio: form.fechaInicio,
@@ -329,7 +358,12 @@ export function RecepcionPage() {
               <div>
                 <label htmlFor="rMarca" className="pc-label">Marca *</label>
                 <select id="rMarca" className="pc-input" required value={form.idMarca}
-                  onChange={(evento) => { campo('idMarca', evento.target.value); campo('idModelo', '') }}>
+                  onChange={(evento) => setForm((previo) => ({
+                    ...previo,
+                    idMarca: evento.target.value,
+                    idModelo: '',
+                    idTipoServicioLavado: '',
+                  }))}>
                   <option value="">Selecciona</option>
                   {catalogos?.marcas.map((marca) => (
                     <option key={marca.idMarca} value={marca.idMarca}>{marca.marca}</option>
@@ -339,7 +373,7 @@ export function RecepcionPage() {
               <div>
                 <label htmlFor="rModelo" className="pc-label">Modelo *</label>
                 <select id="rModelo" className="pc-input" required value={form.idModelo}
-                  onChange={(evento) => campo('idModelo', evento.target.value)}>
+                  onChange={(evento) => seleccionarModelo(evento.target.value)}>
                   <option value="">Selecciona</option>
                   {modelos.map((modelo) => (
                     <option key={modelo.idModelo} value={modelo.idModelo}>{modelo.modelo}</option>
@@ -370,27 +404,19 @@ export function RecepcionPage() {
                 )}
               </div>
               <div className="sm:col-span-2">
-                <p className="pc-label">Tipo de vehículo y tarifa asignada</p>
+                <p className="pc-label">Tipo de vehículo y categoría de tarifa</p>
                 <div className="rounded-lg border border-pc-border bg-pc-panel2/40 px-4 py-3">
                   {modeloSeleccionado ? (
                     modeloSeleccionado.idCategoriaServicio && modeloSeleccionado.idTipoVehiculo ? (
-                      <>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                          <span className="font-semibold text-pc-text">
-                            {modeloSeleccionado.tipoVehiculo}
-                          </span>
-                          <span className="text-pc-muted">·</span>
-                          <span className="font-semibold text-pc-mint">
-                            {modeloSeleccionado.categoria}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-pc-muted">
-                          Lavado normal ${modeloSeleccionado.precioNormal.toLocaleString('es-CL')}
-                          {modeloSeleccionado.precioMuySucio !== null
-                            ? ` · muy sucio $${modeloSeleccionado.precioMuySucio.toLocaleString('es-CL')}`
-                            : ' · sin recargo por muy sucio'}
-                        </p>
-                      </>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                        <span className="font-semibold text-pc-text">
+                          {modeloSeleccionado.tipoVehiculo}
+                        </span>
+                        <span className="text-pc-muted">·</span>
+                        <span className="font-semibold text-pc-mint">
+                          {modeloSeleccionado.categoria}
+                        </span>
+                      </div>
                     ) : (
                       <p className="text-sm text-pc-danger">
                         Este modelo aún no tiene tipo y tarifa configurados. Avisa a administración.
@@ -398,10 +424,61 @@ export function RecepcionPage() {
                     )
                   ) : (
                     <p className="text-sm text-pc-muted">
-                      Selecciona marca y modelo. El tipo y la tarifa se asignan automáticamente.
+                      Selecciona marca y modelo. El tipo y la categoría se asignan automáticamente.
                     </p>
                   )}
                 </div>
+
+                {modeloSeleccionado && (
+                  <div className="mt-3">
+                    <p className="pc-label">Servicio realizado *</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {serviciosDisponibles.map((servicio) => {
+                        const seleccionado = String(servicio.idTipoServicioLavado) === form.idTipoServicioLavado
+                        const precio = form.muySucio && servicio.precioMuySucio !== null
+                          ? servicio.precioMuySucio
+                          : servicio.precioNormal
+                        return (
+                          <label
+                            key={servicio.idTipoServicioLavado}
+                            className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2 text-sm transition ${
+                              seleccionado
+                                ? 'border-pc-mint bg-pc-mint/10'
+                                : 'border-pc-border bg-pc-panel2/30 hover:border-pc-muted'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="servicioLavado"
+                              className="mt-1"
+                              value={servicio.idTipoServicioLavado}
+                              checked={seleccionado}
+                              onChange={() => campo('idTipoServicioLavado', String(servicio.idTipoServicioLavado))}
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="block font-semibold">{servicio.nombre}</span>
+                              <span className="block text-xs text-pc-muted">{servicio.descripcion}</span>
+                            </span>
+                            <span className="shrink-0 text-right">
+                              <span className="block font-semibold text-pc-mint">
+                                ${precio.toLocaleString('es-CL')}
+                              </span>
+                              {form.muySucio && servicio.precioMuySucio !== null && (
+                                <span className="text-[10px] text-pc-muted">muy sucio</span>
+                              )}
+                            </span>
+                          </label>
+                        )
+                      })}
+                    </div>
+                    {serviciosDisponibles.length === 0 && (
+                      <p className="text-xs text-pc-danger">
+                        No hay tarifas de servicio configuradas para esta categoría.
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 <label className="mt-2 flex min-h-[40px] cursor-pointer items-center gap-2 text-sm">
                   <input type="checkbox" checked={form.muySucio}
                     onChange={(evento) => campo('muySucio', evento.target.checked)} />
@@ -464,8 +541,9 @@ export function RecepcionPage() {
             </div>
             {modeloSeleccionado && (
               <p className="mt-2 text-xs text-pc-muted">
-                Tipo: {modeloSeleccionado.tipoVehiculo ?? 'sin configurar'} · Servicio:{' '}
-                {modeloSeleccionado.categoria ?? 'sin tarifa'}
+                Tipo: {modeloSeleccionado.tipoVehiculo ?? 'sin configurar'} · Categoría:{' '}
+                {modeloSeleccionado.categoria ?? 'sin tarifa'} · Servicio:{' '}
+                {servicioSeleccionado?.nombre ?? 'sin seleccionar'}
                 {form.accesorios.length > 0 ? ` · ${form.accesorios.length} accesorio(s)` : ''}.
               </p>
             )}
@@ -484,7 +562,7 @@ export function RecepcionPage() {
           <div className="text-sm">
             {estimacion ? (
               <>
-                Estimación: <strong>{estimacion.dias} día(s)</strong> · lavado{' '}
+                Estimación: <strong>{estimacion.dias} día(s)</strong> · servicio{' '}
                 <strong>${estimacion.precioServicio.toLocaleString('es-CL')}</strong>
                 {estimacion.accesorios > 0 && (
                   <> + accesorios <strong>${estimacion.accesorios.toLocaleString('es-CL')}</strong></>
@@ -562,8 +640,11 @@ export function RecepcionPage() {
                     {ingreso.fechaInicio} {ingreso.horaInicio.slice(0, 5)}
                   </td>
                   <td className="px-4 py-3 text-xs">
-                    {ingreso.categoriaServicio ?? 'Sin tarifa'}
-                    {ingreso.muySucio ? ' · muy sucio' : ''}
+                    <div>{ingreso.servicioLavado ?? 'Sin servicio'}</div>
+                    <div className="text-pc-muted">
+                      {ingreso.categoriaServicio ?? 'Sin tarifa'}
+                      {ingreso.muySucio ? ' · muy sucio' : ''}
+                    </div>
                   </td>
                   <td className="px-4 py-3">{ingreso.dias}</td>
                   <td className="px-4 py-3 text-right font-semibold">
