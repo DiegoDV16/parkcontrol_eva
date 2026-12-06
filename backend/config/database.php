@@ -76,6 +76,14 @@ return [
             'prefix' => '',
             'prefix_schema' => env('DB_SCHEMA', ''),
         ],
+
+        'mongodb' => [
+            'driver' => 'mongodb',
+            'dsn' => env('MONGODB_URI', 'mongodb://127.0.0.1:27017'),
+            'database' => env('MONGODB_DATABASE', 'parkcontrol'),
+            'options' => [],
+            'prefix' => '',
+        ],
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),

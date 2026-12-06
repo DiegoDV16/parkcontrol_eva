@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogoController;
 use App\Http\Controllers\Api\FilaController;
 use App\Http\Controllers\Api\FotoInspeccionController;
+use App\Http\Controllers\Api\IncidenciaController;
 use App\Http\Controllers\Api\IngresoController;
 use App\Http\Controllers\Api\JefaturaController;
 use App\Http\Controllers\Api\PerfilController;
@@ -32,6 +33,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/ingresos/{ingreso}/preview', [IngresoController::class, 'preview']);
     Route::get('/ingresos/{ingreso}/fotos', [FotoInspeccionController::class, 'index']);
     Route::get('/ingresos/{ingreso}', [IngresoController::class, 'show']);
+
+    // CRUD en MongoDB: incidencias operativas del patio.
+    Route::get('/incidencias', [IncidenciaController::class, 'index']);
+    Route::post('/incidencias', [IncidenciaController::class, 'store']);
+    Route::put('/incidencias/{id}', [IncidenciaController::class, 'update']);
+    Route::delete('/incidencias/{id}', [IncidenciaController::class, 'destroy']);
 });
 
 Route::middleware(['auth:sanctum', 'role:ADMINISTRADOR,OPERADOR'])->group(function (): void {
