@@ -6,6 +6,7 @@ import {
   ApiError,
   cambiarEstadoUsuario,
   crearUsuario,
+  desbloquearUsuario,
   eliminarUsuario,
   listarRoles,
   listarUsuarios,
@@ -141,7 +142,7 @@ export function UsuariosPage() {
   const [pagina, setPagina] = useState(1)
 
   const [modal, setModal] = useState<{ modo: 'crear' | 'editar'; usuario: Usuario | null } | null>(null)
-  const [confirmar, setConfirmar] = useState<{ tipo: 'eliminar' | 'estado'; usuario: Usuario } | null>(null)
+  const [confirmar, setConfirmar] = useState<{ tipo: 'eliminar' | 'estado' | 'desbloquear'; usuario: Usuario } | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [errorModal, setErrorModal] = useState<string | null>(null)
 
@@ -211,6 +212,8 @@ export function UsuariosPage() {
     try {
       if (confirmar.tipo === 'eliminar') {
         await eliminarUsuario(confirmar.usuario.idUsuario, true)
+      } else if (confirmar.tipo === 'desbloquear') {
+        await desbloquearUsuario(confirmar.usuario.idUsuario)
       } else {
         await cambiarEstadoUsuario(
           confirmar.usuario.idUsuario,
@@ -325,6 +328,13 @@ export function UsuariosPage() {
                     <span className={fila.estado === 1 ? 'text-pc-mint' : 'text-pc-muted'}>
                       {fila.estado === 1 ? 'Activo' : 'Inactivo'}
                     </span>
+                    {fila.bloqueado === 1 && (
+                      <div className="mt-1">
+                        <span className="rounded-full border border-pc-danger/40 bg-pc-danger/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-pc-danger">
+                          Bloqueado · {fila.intentosFallidos ?? 3} intentos
+                        </span>
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-xs text-pc-muted">
                     {fila.ultimoAcceso ? new Date(fila.ultimoAcceso).toLocaleString('es-CL') : 'Nunca'}
@@ -335,6 +345,12 @@ export function UsuariosPage() {
                         onClick={() => { setErrorModal(null); setModal({ modo: 'editar', usuario: fila }) }}>
                         Editar
                       </button>
+                      {fila.bloqueado === 1 && (
+                        <button type="button" className="pc-btn-ghost px-3 text-pc-warn" title="Desbloquear cuenta"
+                          onClick={() => { setErrorModal(null); setConfirmar({ tipo: 'desbloquear', usuario: fila }) }}>
+                          Desbloquear
+                        </button>
+                      )}
                       <button type="button" className="pc-btn-ghost px-3" title="Activar o desactivar"
                         disabled={fila.idUsuario === sesion?.idUsuario}
                         onClick={() => { setErrorModal(null); setConfirmar({ tipo: 'estado', usuario: fila }) }}>
@@ -392,7 +408,11 @@ export function UsuariosPage() {
 
       <Modal
         abierto={confirmar !== null}
-        titulo={confirmar?.tipo === 'eliminar' ? 'Eliminar usuario' : 'Cambiar estado'}
+        titulo={confirmar?.tipo === 'eliminar'
+          ? 'Eliminar usuario'
+          : confirmar?.tipo === 'desbloquear'
+            ? 'Desbloquear cuenta'
+            : 'Cambiar estado'}
         onCerrar={() => setConfirmar(null)}
         ancho="max-w-md"
       >
@@ -406,7 +426,9 @@ export function UsuariosPage() {
             <p className="text-sm text-pc-muted">
               {confirmar.tipo === 'eliminar'
                 ? `Se eliminará permanentemente a ${confirmar.usuario.nombres} ${confirmar.usuario.apellidoPaterno}. Sus ingresos y pagos se conservarán en el historial sin usuario asociado. Esta acción no se puede deshacer.`
-                : `Se ${confirmar.usuario.estado === 1 ? 'desactivará' : 'activará'} la cuenta de ${confirmar.usuario.nombres} ${confirmar.usuario.apellidoPaterno}.`}
+                : confirmar.tipo === 'desbloquear'
+                  ? `Se limpiarán los intentos fallidos y el bloqueo de ${confirmar.usuario.nombres} ${confirmar.usuario.apellidoPaterno}. Podrá volver a iniciar sesión.`
+                  : `Se ${confirmar.usuario.estado === 1 ? 'desactivará' : 'activará'} la cuenta de ${confirmar.usuario.nombres} ${confirmar.usuario.apellidoPaterno}.`}
             </p>
             <div className="flex justify-end gap-2">
               <button type="button" className="pc-btn-ghost" onClick={() => setConfirmar(null)} disabled={guardando}>

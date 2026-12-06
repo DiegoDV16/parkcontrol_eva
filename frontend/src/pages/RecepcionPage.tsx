@@ -87,6 +87,7 @@ export function RecepcionPage() {
     monto: number
     precioServicio: number
     accesorios: number
+    origenTarifa: string
   } | null>(null)
   const [cobro, setCobro] = useState<IngresoResumen | null>(null)
   const [fotos, setFotos] = useState<FotoPendiente[]>([])
@@ -137,6 +138,7 @@ export function RecepcionPage() {
           monto: respuesta.monto,
           precioServicio: respuesta.precioServicio,
           accesorios: respuesta.accesorios,
+          origenTarifa: respuesta.origenTarifa ?? '',
         }))
         .catch(() => setEstimacion(null))
     }, 350)
@@ -498,6 +500,11 @@ export function RecepcionPage() {
                   <> + accesorios <strong>${estimacion.accesorios.toLocaleString('es-CL')}</strong></>
                 )}{' '}
                 · total <strong className="text-pc-mint">${estimacion.monto.toLocaleString('es-CL')}</strong>
+                {estimacion.origenTarifa && (
+                  <span className="ml-2 rounded-full border border-pc-mint/40 bg-pc-mint/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-pc-mint">
+                    {estimacion.origenTarifa}
+                  </span>
+                )}
               </>
             ) : (
               <span className="text-pc-muted">Selecciona categoría de lavado y fechas para estimar.</span>

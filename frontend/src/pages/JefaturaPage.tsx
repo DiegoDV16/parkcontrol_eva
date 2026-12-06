@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ApiError, obtenerResumenJefatura } from '../lib/api'
-import type { JefaturaResumen } from '../types'
+import { ApiError, obtenerOcupacionCursor, obtenerResumenJefatura } from '../lib/api'
+import type { JefaturaResumen, OcupacionCursor } from '../types'
 
 function clp(valor: number): string {
   return `$${Math.round(valor).toLocaleString('es-CL')}`
@@ -22,6 +22,8 @@ const COLOR_ESTADO: Record<string, string> = {
 
 export function JefaturaPage() {
   const [resumen, setResumen] = useState<JefaturaResumen | null>(null)
+  const [ocupacionCursor, setOcupacionCursor] = useState<OcupacionCursor[]>([])
+  const [origenCursor, setOrigenCursor] = useState('')
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [actualizado, setActualizado] = useState<string>('')
@@ -31,8 +33,13 @@ export function JefaturaPage() {
     setError(null)
 
     try {
-      const datos = await obtenerResumenJefatura()
+      const [datos, ocupacion] = await Promise.all([
+        obtenerResumenJefatura(),
+        obtenerOcupacionCursor(),
+      ])
       setResumen(datos)
+      setOcupacionCursor(ocupacion.data)
+      setOrigenCursor(ocupacion.origen)
       setActualizado(new Date().toLocaleTimeString('es-CL'))
     } catch (fallo) {
       setError(fallo instanceof ApiError ? fallo.message : 'No se pudo cargar el panel.')
@@ -172,6 +179,64 @@ export function JefaturaPage() {
               )}
             </section>
           </div>
+
+          <section className="pc-card overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-pc-border px-4 py-3">
+              <div>
+                <h2 className="text-sm font-semibold">Ocupación desde cursor Oracle</h2>
+                <p className="text-xs text-pc-muted">
+                  Datos entregados por <code>pr_ocupacion_filas</code> mediante <code>SYS_REFCURSOR</code>.
+                </p>
+              </div>
+              <span className="rounded-full border border-pc-mint/40 bg-pc-mint/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-pc-mint">
+                Cursor Oracle
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[620px] text-left text-sm">
+                <thead className="border-b border-pc-border text-[11px] uppercase tracking-wide text-pc-muted">
+                  <tr>
+                    <th className="px-4 py-3">Fila</th>
+                    <th className="px-4 py-3 text-right">Capacidad</th>
+                    <th className="px-4 py-3 text-right">Ocupadas</th>
+                    <th className="px-4 py-3 text-right">Libres</th>
+                    <th className="px-4 py-3">Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ocupacionCursor.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-pc-muted">
+                        El cursor no devolvió filas.
+                      </td>
+                    </tr>
+                  )}
+                  {ocupacionCursor.map((fila) => (
+                    <tr key={fila.idFila} className="border-b border-pc-border/60 last:border-0">
+                      <td className="px-4 py-3 font-semibold">{fila.fila}</td>
+                      <td className="px-4 py-3 text-right">{fila.capacidad}</td>
+                      <td className="px-4 py-3 text-right">{fila.ocupadas}</td>
+                      <td className="px-4 py-3 text-right font-semibold text-pc-mint">{fila.libres}</td>
+                      <td className="px-4 py-3">
+                        {fila.libres === 0 ? (
+                          <span className="rounded-full border border-pc-danger/40 bg-pc-danger/10 px-2 py-1 text-[10px] font-semibold uppercase text-pc-danger">
+                            Completa
+                          </span>
+                        ) : (
+                          <span className="rounded-full border border-pc-mint/40 bg-pc-mint/10 px-2 py-1 text-[10px] font-semibold uppercase text-pc-mint">
+                            Disponible
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="border-t border-pc-border px-4 py-3 text-xs text-pc-muted">
+              Origen: {origenCursor || 'pr_ocupacion_filas (SYS_REFCURSOR)'}
+            </p>
+          </section>
 
           <section className="pc-card overflow-hidden">
             <div className="flex items-center justify-between border-b border-pc-border px-4 py-3">

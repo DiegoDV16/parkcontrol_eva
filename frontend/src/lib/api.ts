@@ -3,10 +3,13 @@ import type {
   CobroPayload,
   Fila,
   FotoInspeccion,
+  Incidencia,
+  IncidenciaPayload,
   IngresoPayload,
   IngresoResumen,
   JefaturaResumen,
   LoginResponse,
+  OcupacionCursor,
   Paginated,
   PerfilPayload,
   PerfilResponse,
@@ -139,6 +142,13 @@ export function cambiarEstadoUsuario(id: number, estado: number): Promise<{ data
   })
 }
 
+export function desbloquearUsuario(id: number): Promise<{ data: Usuario; message: string }> {
+  return request<{ data: Usuario; message: string }>(`/usuarios/${id}/desbloquear`, {
+    method: 'PATCH',
+    body: JSON.stringify({}),
+  })
+}
+
 export function actualizarPerfil(datos: PerfilPayload): Promise<{ usuario: Usuario; message: string }> {
   return request<{ usuario: Usuario; message: string }>('/perfil', {
     method: 'PUT',
@@ -193,6 +203,7 @@ export function estimarIngreso(datos: {
   precioServicio: number
   accesorios: number
   monto: number
+  origenTarifa?: string
 }> {
   return request('/ingresos/estimar', {
     method: 'POST',
@@ -272,6 +283,35 @@ export function eliminarFotoInspeccion(idFoto: number): Promise<{ message: strin
 
 export function obtenerResumenJefatura(): Promise<JefaturaResumen> {
   return request<JefaturaResumen>('/jefatura/resumen')
+}
+
+export function obtenerOcupacionCursor(): Promise<{ data: OcupacionCursor[]; origen: string }> {
+  return request<{ data: OcupacionCursor[]; origen: string }>('/jefatura/ocupacion')
+}
+
+export function listarIncidencias(): Promise<{ data: Incidencia[]; origen: string }> {
+  return request<{ data: Incidencia[]; origen: string }>('/incidencias')
+}
+
+export function crearIncidencia(datos: IncidenciaPayload): Promise<{ data: Incidencia; message: string }> {
+  return request<{ data: Incidencia; message: string }>('/incidencias', {
+    method: 'POST',
+    body: JSON.stringify(datos),
+  })
+}
+
+export function actualizarIncidencia(
+  id: string,
+  datos: IncidenciaPayload,
+): Promise<{ data: Incidencia; message: string }> {
+  return request<{ data: Incidencia; message: string }>(`/incidencias/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(datos),
+  })
+}
+
+export function eliminarIncidencia(id: string): Promise<{ message: string }> {
+  return request<{ message: string }>(`/incidencias/${id}`, { method: 'DELETE' })
 }
 
 export function eliminarUsuario(id: number, forzar = false): Promise<{ message: string }> {

@@ -115,7 +115,8 @@ export function LoginPage() {
         </form>
 
         <p className="mt-6 text-center text-xs text-pc-muted">
-          El rol se valida en el servidor. Si tu cuenta está inactiva, el acceso será rechazado.
+          El rol se valida en el servidor. Tres intentos fallidos bloquean la cuenta y el trigger
+          Oracle registra el bloqueo.
         </p>
       </div>
 
@@ -123,8 +124,8 @@ export function LoginPage() {
         <span className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-pc-mint" /> API Laravel · Sanctum
         </span>
-        <span>MySQL · parkcontrol</span>
-        <span>Fase 1</span>
+        <span>Oracle XE 21c · MongoDB</span>
+        <span>EFT</span>
       </div>
     </div>
   )

@@ -10,6 +10,9 @@ export interface Usuario {
   estado: number
   ultimoAcceso?: string | null
   creadoEn?: string | null
+  intentosFallidos?: number
+  bloqueado?: number
+  bloqueadoEn?: string | null
 }
 
 export interface Rol {
@@ -192,6 +195,42 @@ export interface JefaturaResumen {
     mes: number
     porMetodo: Array<{ metodo: string; total: number }>
   }
+}
+
+export interface OcupacionCursor {
+  idFila: number
+  fila: string
+  capacidad: number
+  ocupadas: number
+  libres: number
+}
+
+export type TipoIncidencia = 'danio' | 'limpieza' | 'seguridad' | 'vehiculo' | 'otro'
+export type GravedadIncidencia = 'baja' | 'media' | 'alta'
+export type EstadoIncidencia = 'abierta' | 'en_revision' | 'resuelta'
+
+export interface Incidencia {
+  id: string
+  tipo: TipoIncidencia
+  gravedad: GravedadIncidencia
+  estado: EstadoIncidencia
+  patente: string | null
+  fila: string | null
+  fechaEvento: string
+  descripcion: string
+  reportadoPor: { idUsuario: number; nombre: string }
+  creadoEn: string | null
+  actualizadoEn: string | null
+}
+
+export interface IncidenciaPayload {
+  tipo: TipoIncidencia
+  gravedad: GravedadIncidencia
+  estado: EstadoIncidencia
+  patente?: string | null
+  fila?: string | null
+  fechaEvento: string
+  descripcion: string
 }
 
 export interface UsuarioPayload {

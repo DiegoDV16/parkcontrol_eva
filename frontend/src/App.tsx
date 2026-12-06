@@ -4,6 +4,7 @@ import { AppLayout } from './layouts/AppLayout'
 import { DashboardPage } from './pages/DashboardPage'
 import { FilasPage } from './pages/FilasPage'
 import { ForbiddenPage } from './pages/ForbiddenPage'
+import { IncidenciasPage } from './pages/IncidenciasPage'
 import { InspeccionPage } from './pages/InspeccionPage'
 import { JefaturaPage } from './pages/JefaturaPage'
 import { LoginPage } from './pages/LoginPage'
@@ -21,6 +22,7 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="perfil" element={<PerfilPage />} />
           <Route path="filas" element={<FilasPage />} />
+          <Route path="incidencias" element={<IncidenciasPage />} />
 
           <Route element={<ProtectedRoute roles={[1, 2]} />}>
             <Route path="recepcion" element={<RecepcionPage />} />

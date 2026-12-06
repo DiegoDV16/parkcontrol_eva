@@ -9,6 +9,7 @@ const iconos: Record<string, string> = {
   inspeccion: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2',
   recepcion: 'M3 13h18M5 13V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6M7 13v7m10-7v7',
   filas: 'M4 5h16M4 12h16M4 19h16',
+  incidencias: 'M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z',
   clientes: 'M16 21v-2a4 4 0 0 0-8 0v2M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8',
   reportes: 'M4 19V5m0 14h16M8 15v-4m4 4V9m4 6v-7',
   config: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.8 3h-4l-.4 2.6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.7.1-1Z',
@@ -20,6 +21,7 @@ const menu = [
   { clave: 'recepcion', texto: 'Recepción en patio', ruta: '/recepcion', disponible: true },
   { clave: 'inspeccion', texto: 'Inspección vehicular', ruta: '/inspeccion', disponible: true },
   { clave: 'filas', texto: 'Filas y ocupación', ruta: '/filas', disponible: true },
+  { clave: 'incidencias', texto: 'Incidencias', ruta: '/incidencias', disponible: true },
   { clave: 'clientes', texto: 'Clientes', ruta: '/clientes', disponible: false },
   { clave: 'reportes', texto: 'Supervisión & KPIs', ruta: '/jefatura', disponible: true },
   { clave: 'perfil', texto: 'Mi perfil', ruta: '/perfil', disponible: true },
@@ -149,7 +151,7 @@ export function AppLayout() {
 
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">Panel de control</p>
-            <p className="text-[11px] uppercase tracking-[0.16em] text-pc-muted">Fase 1 · base y acceso</p>
+            <p className="text-[11px] uppercase tracking-[0.16em] text-pc-muted">EFT · Oracle XE + MongoDB</p>
           </div>
 
           <div className="ml-auto flex items-center gap-3">
