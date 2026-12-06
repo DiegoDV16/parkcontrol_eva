@@ -513,72 +513,105 @@ export function RecepcionPage() {
 
           <SeccionFormulario
             icono="servicio"
-            titulo="Servicio de lavado"
-            descripcion="Elige lo que se realizó y el recargo por vehículo muy sucio"
+            titulo="Servicios extras"
+            descripcion="Servicio de lavado, aspirado y accesorios adicionales"
           >
-            {modeloSeleccionado ? (
-              <>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {serviciosDisponibles.map((servicio) => {
-                    const seleccionado = String(servicio.idTipoServicioLavado) === form.idTipoServicioLavado
-                    const precio = form.muySucio && servicio.precioMuySucio !== null
-                      ? servicio.precioMuySucio
-                      : servicio.precioNormal
-                    return (
-                      <label
-                        key={servicio.idTipoServicioLavado}
-                        className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 text-sm transition ${
-                          seleccionado
-                            ? 'border-pc-mint bg-pc-mint/10'
-                            : 'border-pc-border bg-pc-panel2/30 hover:border-pc-muted'
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="servicioLavado"
-                          className="mt-1"
-                          value={servicio.idTipoServicioLavado}
-                          checked={seleccionado}
-                          onChange={() => campo('idTipoServicioLavado', String(servicio.idTipoServicioLavado))}
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-semibold">{servicio.nombre}</span>
-                          <span className="block text-xs text-pc-muted">{servicio.descripcion}</span>
-                        </span>
-                        <span className="shrink-0 text-right">
-                          <span className="block font-semibold text-pc-mint">
-                            ${precio.toLocaleString('es-CL')}
+            <Subseccion icono="servicio" titulo="Servicio realizado">
+              {modeloSeleccionado ? (
+                <>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {serviciosDisponibles.map((servicio) => {
+                      const seleccionado = String(servicio.idTipoServicioLavado) === form.idTipoServicioLavado
+                      const precio = form.muySucio && servicio.precioMuySucio !== null
+                        ? servicio.precioMuySucio
+                        : servicio.precioNormal
+                      return (
+                        <label
+                          key={servicio.idTipoServicioLavado}
+                          className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 text-sm transition ${
+                            seleccionado
+                              ? 'border-pc-mint bg-pc-mint/10'
+                              : 'border-pc-border bg-pc-panel2/30 hover:border-pc-muted'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="servicioLavado"
+                            className="mt-1"
+                            value={servicio.idTipoServicioLavado}
+                            checked={seleccionado}
+                            onChange={() => campo('idTipoServicioLavado', String(servicio.idTipoServicioLavado))}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-semibold">{servicio.nombre}</span>
+                            <span className="block text-xs text-pc-muted">{servicio.descripcion}</span>
                           </span>
-                          {form.muySucio && servicio.precioMuySucio !== null && (
-                            <span className="text-[10px] text-pc-muted">muy sucio</span>
-                          )}
-                        </span>
-                      </label>
-                    )
-                  })}
-                </div>
-                {serviciosDisponibles.length === 0 && (
-                  <p className="text-sm text-pc-danger">
-                    No hay tarifas de servicio configuradas para esta categoría.
-                  </p>
+                          <span className="shrink-0 text-right">
+                            <span className="block font-semibold text-pc-mint">
+                              ${precio.toLocaleString('es-CL')}
+                            </span>
+                            {form.muySucio && servicio.precioMuySucio !== null && (
+                              <span className="text-[10px] text-pc-muted">muy sucio</span>
+                            )}
+                          </span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                  {serviciosDisponibles.length === 0 && (
+                    <p className="text-sm text-pc-danger">
+                      No hay tarifas de servicio configuradas para esta categoría.
+                    </p>
+                  )}
+                  <label className="mt-3 flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-pc-border bg-pc-panel2/20 px-4 py-2 text-sm">
+                    <input type="checkbox" checked={form.muySucio}
+                      onChange={(evento) => campo('muySucio', evento.target.checked)} />
+                    Vehículo muy sucio: aplica el recargo del servicio seleccionado
+                  </label>
+                </>
+              ) : (
+                <p className="text-sm text-pc-muted">
+                  Primero selecciona marca y modelo para cargar los servicios y sus precios.
+                </p>
+              )}
+            </Subseccion>
+
+            <Subseccion icono="accesorios" titulo="Accesorios adicionales">
+              <div className="grid gap-2 sm:grid-cols-2">
+                {catalogos?.servicios.map((servicio) => {
+                  const seleccionado = form.accesorios.includes(servicio.idServicioExtra)
+                  return (
+                    <label
+                      key={servicio.idServicioExtra}
+                      className={`flex min-h-[48px] cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm transition ${
+                        seleccionado
+                          ? 'border-pc-mint bg-pc-mint/10'
+                          : 'border-pc-border bg-pc-panel2/30 hover:border-pc-muted'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={seleccionado}
+                        onChange={() => alternarAccesorio(servicio.idServicioExtra)}
+                      />
+                      <span className="flex-1">{servicio.servicioExtra}</span>
+                      <span className="font-semibold text-pc-mint">
+                        ${Number(servicio.valor).toLocaleString('es-CL')}
+                      </span>
+                    </label>
+                  )
+                })}
+                {(catalogos?.servicios.length ?? 0) === 0 && (
+                  <span className="text-xs text-pc-muted">Sin accesorios disponibles.</span>
                 )}
-                <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-pc-border bg-pc-panel2/20 px-4 py-2 text-sm">
-                  <input type="checkbox" checked={form.muySucio}
-                    onChange={(evento) => campo('muySucio', evento.target.checked)} />
-                  Vehículo muy sucio: aplica el recargo del servicio seleccionado
-                </label>
-              </>
-            ) : (
-              <p className="text-sm text-pc-muted">
-                Primero selecciona marca y modelo para cargar los servicios y sus precios.
-              </p>
-            )}
+              </div>
+            </Subseccion>
           </SeccionFormulario>
 
           <SeccionFormulario
             icono="estadia"
             titulo="Estadía y ubicación"
-            descripcion="Fila, fechas, vuelo, llaves y accesorios"
+            descripcion="Fila, fechas, vuelo y entrega de llaves"
           >
             <Subseccion icono="ubicacion" titulo="Fila y fechas">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -639,22 +672,6 @@ export function RecepcionPage() {
                     </span>
                   </label>
                 </div>
-              </div>
-            </Subseccion>
-
-            <Subseccion icono="accesorios" titulo="Accesorios adicionales">
-              <div className="flex flex-wrap gap-x-5 gap-y-3">
-                {catalogos?.servicios.map((servicio) => (
-                  <label key={servicio.idServicioExtra} className="flex min-h-[40px] cursor-pointer items-center gap-2 text-sm">
-                    <input type="checkbox"
-                      checked={form.accesorios.includes(servicio.idServicioExtra)}
-                      onChange={() => alternarAccesorio(servicio.idServicioExtra)} />
-                    {servicio.servicioExtra} · ${Number(servicio.valor).toLocaleString('es-CL')}
-                  </label>
-                ))}
-                {(catalogos?.servicios.length ?? 0) === 0 && (
-                  <span className="text-xs text-pc-muted">Sin accesorios disponibles.</span>
-                )}
               </div>
             </Subseccion>
 
