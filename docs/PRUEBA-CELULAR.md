@@ -68,7 +68,9 @@ Laravel en Docker lo consume con `ML_SERVICE_URL=http://host.docker.internal:900
 
 ## 6. Cámara en el celular
 
-En una URL HTTP de red local, algunos navegadores bloquean la cámara en vivo (`getUserMedia`). Para probar desde el celular usa **Subir archivo**, que abre la cámara o la galería del teléfono. Si necesitas cámara en vivo, hay que servir el frontend por HTTPS.
+En una URL HTTP de red local, algunos navegadores bloquean la cámara en vivo (`getUserMedia`). Por eso **Tomar foto** detecta si la cámara web está disponible; si no, abre directamente la **cámara nativa del teléfono** mediante un input con `capture="environment"`.
+
+También puedes usar **Subir archivo** para elegir la cámara o la galería. Si necesitas la cámara web en vivo dentro de la página, hay que servir el frontend por HTTPS.
 
 ## 7. Si no carga
 

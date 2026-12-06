@@ -33,14 +33,28 @@ export function FotosVehiculo({
   nota,
 }: Props) {
   const entrada = useRef<HTMLInputElement>(null)
+  const captura = useRef<HTMLInputElement>(null)
   const [camaraAbierta, setCamaraAbierta] = useState(false)
   const [detectandoId, setDetectandoId] = useState<number | null>(null)
   const [errorDeteccion, setErrorDeteccion] = useState<string | null>(null)
+  const puedeUsarCamaraWeb = typeof window !== 'undefined'
+    && window.isSecureContext
+    && Boolean(navigator.mediaDevices?.getUserMedia)
   const [deteccion, setDeteccion] = useState<{
     foto: FotoInspeccion
     resultado: DeteccionDaniosResponse
   } | null>(null)
   const total = fotos.length + pendientes.length
+
+  function abrirCamara() {
+    if (puedeUsarCamaraWeb) {
+      setCamaraAbierta(true)
+      return
+    }
+
+    // En HTTP/LAN la cámara web está bloqueada; se usa la cámara nativa.
+    captura.current?.click()
+  }
 
   async function detectar(foto: FotoInspeccion) {
     if (!onDetectar) return
@@ -82,11 +96,23 @@ export function FotosVehiculo({
                 evento.target.value = ''
               }}
             />
+            <input
+              ref={captura}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(evento) => {
+                const archivo = evento.target.files?.[0]
+                if (archivo) onAgregar([archivo])
+                evento.target.value = ''
+              }}
+            />
             <button
               type="button"
               className="pc-btn-primary"
               disabled={guardando}
-              onClick={() => setCamaraAbierta(true)}
+              onClick={abrirCamara}
             >
               Tomar foto
             </button>
@@ -103,6 +129,11 @@ export function FotosVehiculo({
       </div>
 
       {nota && <p className="mt-2 text-xs text-pc-muted">{nota}</p>}
+      {!soloLectura && !puedeUsarCamaraWeb && (
+        <p className="mt-1 text-xs text-pc-muted">
+          En este dispositivo se abrirá la cámara nativa. La cámara web en vivo requiere HTTPS.
+        </p>
+      )}
 
       {total === 0 ? (
         <div className="mt-4 rounded-xl border border-dashed border-pc-border px-4 py-10 text-center text-sm text-pc-muted">
