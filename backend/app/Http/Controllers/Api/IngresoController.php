@@ -108,11 +108,9 @@ class IngresoController extends Controller
             'vehiculo.modelo.marca',
             'vehiculo.tipo',
             'fila',
-            'servicio',
-            'categoriaServicio.tarifa',
+            'categoriaServicio',
             'tipoServicioLavado',
-            'accesorios.servicio',
-            'fotos',
+            'accesorios',
         ])
             ->whereNull('fechaTermino')
             ->orderByDesc('idIngreso')

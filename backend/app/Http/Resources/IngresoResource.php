@@ -68,7 +68,9 @@ class IngresoResource extends JsonResource
                 'modelo' => $this->vehiculo?->modelo?->modelo,
                 'tipo' => $this->vehiculo?->tipo?->tipoVehiculo,
             ],
-            'servicio' => $this->servicio?->servicioExtra,
+            'servicio' => $this->relationLoaded('servicio')
+                ? $this->servicio?->servicioExtra
+                : null,
             'idTipoServicioLavado' => $this->idTipoServicioLavado !== null
                 ? (int) $this->idTipoServicioLavado
                 : null,
@@ -84,7 +86,9 @@ class IngresoResource extends JsonResource
             'precioServicio' => $precioServicio,
             'accesorios' => $this->whenLoaded('accesorios', fn () => $this->accesorios->map(fn ($accesorio) => [
                 'idServicioExtra' => (int) $accesorio->idServicioExtra,
-                'nombre' => $accesorio->servicio?->servicioExtra,
+                'nombre' => $accesorio->relationLoaded('servicio')
+                    ? $accesorio->servicio?->servicioExtra
+                    : null,
                 'cantidad' => (int) $accesorio->cantidad,
                 'precioUnitario' => (float) $accesorio->precioUnitario,
                 'subtotal' => (float) $accesorio->subtotal,

@@ -6,20 +6,36 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateFilaRequest;
 use App\Http\Resources\FilaResource;
 use App\Models\Fila;
+use App\Services\ObjetosOracleService;
 use Illuminate\Http\JsonResponse;
 
 class FilaController extends Controller
 {
+    public function __construct(private readonly ObjetosOracleService $objetosOracle)
+    {
+    }
+
     /**
-     * Filas con su ocupación actual (ingresos sin fecha de término).
+     * Filas con su ocupación actual desde el cursor Oracle.
      */
     public function index(): JsonResponse
     {
-        $filas = Fila::withCount(['ingresosActivos as ocupadas'])
-            ->orderBy('fila')
-            ->get();
+        $filas = array_map(function (object $fila): array {
+            $capacidad = (int) ($fila->capacidadtotal ?? $fila->capacidadTotal ?? 0);
+            $ocupadas = (int) ($fila->ocupadas ?? 0);
+            $libres = max(0, (int) ($fila->libres ?? ($capacidad - $ocupadas)));
 
-        return FilaResource::collection($filas)->response();
+            return [
+                'idFila' => (int) ($fila->idfila ?? $fila->idFila ?? 0),
+                'fila' => $fila->fila ?? '',
+                'capacidadTotal' => $capacidad,
+                'estado' => $libres > 0 ? 1 : 0,
+                'ocupadas' => $ocupadas,
+                'libres' => $libres,
+            ];
+        }, $this->objetosOracle->ocupacionFilas());
+
+        return response()->json(['data' => array_values($filas)]);
     }
 
     /**
