@@ -94,6 +94,40 @@ def main() -> None:
         vistos.add(clave)
         por_imagen[ruta_relativa].append((INDICE[clase], cx, cy, bw, bh))
 
+    # Los daños no detectados que el operador dibujó también son datos de detección.
+    for correccion in no_detectados:
+        ruta_relativa = correccion.get("ruta")
+        bbox = correccion.get("bbox")
+        clase = correccion.get("claseCorregida")
+        if not ruta_relativa or not bbox or clase not in INDICE:
+            continue
+
+        imagen = STORAGE / ruta_relativa
+        if not imagen.is_file():
+            continue
+
+        try:
+            with Image.open(imagen) as foto:
+                ancho, alto = foto.size
+        except OSError:
+            continue
+
+        x1, y1, x2, y2 = [float(valor) for valor in bbox]
+        x1, x2 = sorted((max(0.0, x1), min(float(ancho), x2)))
+        y1, y2 = sorted((max(0.0, y1), min(float(alto), y2)))
+        if x2 <= x1 or y2 <= y1:
+            continue
+
+        cx = ((x1 + x2) / 2) / ancho
+        cy = ((y1 + y2) / 2) / alto
+        bw = (x2 - x1) / ancho
+        bh = (y2 - y1) / alto
+        clave = (ruta_relativa, INDICE[clase], round(cx, 5), round(cy, 5), round(bw, 5), round(bh, 5))
+        if clave in vistos:
+            continue
+        vistos.add(clave)
+        por_imagen[ruta_relativa].append((INDICE[clase], cx, cy, bw, bh))
+
     imagenes_exportadas = 0
     for ruta_relativa, etiquetas in por_imagen.items():
         origen = STORAGE / ruta_relativa
@@ -111,7 +145,12 @@ def main() -> None:
                 archivo.write(f"{clase_id} {cx:.6f} {cy:.6f} {bw:.6f} {bh:.6f}\n")
         imagenes_exportadas += 1
 
-    for correccion in no_detectados:
+    sin_caja = [
+        correccion for correccion in no_detectados
+        if not correccion.get("bbox") or correccion.get("claseCorregida") not in INDICE
+    ]
+
+    for correccion in sin_caja:
         ruta_relativa = correccion.get("ruta")
         if not ruta_relativa:
             continue
@@ -151,7 +190,7 @@ def main() -> None:
             "parte": correccion.get("parte"),
             "nota": correccion.get("nota"),
         }
-        for correccion in no_detectados
+        for correccion in sin_caja
     ]
     (DATASET / "inbox" / "manifest.json").write_text(
         json.dumps(manifiesto, ensure_ascii=False, indent=2),
@@ -167,7 +206,8 @@ def main() -> None:
 
     print(f"Imágenes exportadas: {imagenes_exportadas}")
     print(f"Correcciones con caja: {len(correcciones)}")
-    print(f"Daños no detectados para etiquetar: {len(no_detectados)}")
+    print(f"Daños no detectados con caja: {len(no_detectados) - len(sin_caja)}")
+    print(f"Daños no detectados para etiquetar a mano: {len(sin_caja)}")
     print(f"Falsos positivos recortados: {len(falsos_positivos)}")
     print(f"Dataset: {DATASET}")
 

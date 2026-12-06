@@ -116,6 +116,8 @@ class FotoInspeccionController extends Controller
             'noDetectados.*.clase' => ['required', 'string', 'max:60'],
             'noDetectados.*.parte' => ['nullable', 'string', 'max:40'],
             'noDetectados.*.nota' => ['nullable', 'string', 'max:300'],
+            'noDetectados.*.bbox' => ['nullable', 'array', 'size:4'],
+            'noDetectados.*.bbox.*' => ['numeric'],
             'modelo' => ['nullable', 'string', 'max:80'],
         ], [
             'correcciones.*.accion.in' => 'La acción de la corrección no es válida.',
@@ -169,7 +171,7 @@ class FotoInspeccionController extends Controller
                 'claseOriginal' => null,
                 'claseCorregida' => $noDetectado['clase'],
                 'parte' => $noDetectado['parte'] ?? null,
-                'bbox' => null,
+                'bbox' => $noDetectado['bbox'] ?? null,
                 'confianza' => null,
                 'nota' => $noDetectado['nota'] ?? null,
             ]);

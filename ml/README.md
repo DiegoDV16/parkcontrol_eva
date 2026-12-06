@@ -53,7 +53,7 @@ La aplicación guarda en MongoDB las correcciones del operador en `correcciones_
 - `correcto`: la caja y la clase eran correctas.
 - `otro_tipo`: la caja era correcta, pero el tipo de daño no.
 - `falso_positivo`: no había daño en esa caja.
-- `no_detectado`: había un daño que el modelo no vio.
+- `no_detectado`: había un daño que el modelo no vio. Si el operador dibuja la caja, se exporta como etiqueta de detección; si no, queda en `dataset/inbox` para etiquetarlo a mano.
 
 Exportar el dataset:
 

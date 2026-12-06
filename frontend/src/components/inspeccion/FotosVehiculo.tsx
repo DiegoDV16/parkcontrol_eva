@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Modal } from '../Modal'
 import { guardarCorrecciones } from '../../lib/api'
 import type { DeteccionDanio, DeteccionDaniosResponse, FotoInspeccion } from '../../types'
@@ -82,15 +82,15 @@ function VistaDeteccion({
           return (
             <div
               key={`${item.clase}-${indice}`}
-              className={item.corregido
+              className={item.corregido || item.manual
                 ? 'absolute border-2 border-pc-mint bg-pc-mint/10'
                 : posible
                   ? 'absolute border-2 border-pc-border bg-pc-border/10'
                   : 'absolute border-2 border-pc-warn bg-pc-warn/10'}
               style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }}
             >
-              <span className={`absolute -top-5 left-0 whitespace-nowrap rounded bg-black/85 px-1.5 py-0.5 text-[10px] font-semibold ${item.corregido ? 'text-pc-mint' : posible ? 'text-pc-muted' : 'text-pc-warn'}`}>
-                {item.claseEs} · {Math.round(item.confianza * 100)}%{item.corregido ? ' · corregido' : posible ? ' · posible' : ''}
+              <span className={`absolute -top-5 left-0 whitespace-nowrap rounded bg-black/85 px-1.5 py-0.5 text-[10px] font-semibold ${item.corregido || item.manual ? 'text-pc-mint' : posible ? 'text-pc-muted' : 'text-pc-warn'}`}>
+                {item.claseEs} · {Math.round(item.confianza * 100)}%{item.manual ? ' · registrado' : item.corregido ? ' · corregido' : posible ? ' · posible' : ''}
               </span>
             </div>
           )
@@ -110,10 +110,13 @@ function VistaDeteccion({
             >
               <span>
                 {item.claseEs}
-                {item.corregido && (
+                {item.manual && (
+                  <span className="ml-2 text-[10px] font-bold uppercase text-pc-mint">registrado</span>
+                )}
+                {!item.manual && item.corregido && (
                   <span className="ml-2 text-[10px] font-bold uppercase text-pc-mint">corregido</span>
                 )}
-                {!item.corregido && item.confianza < 0.5 && (
+                {!item.manual && !item.corregido && item.confianza < 0.5 && (
                   <span className="ml-2 text-[10px] font-bold uppercase text-pc-muted">posible</span>
                 )}
               </span>
@@ -140,10 +143,12 @@ function CorrectorDeteccion({
   foto,
   resultado,
   onActualizar,
+  onNoDetectado,
 }: {
   foto: FotoInspeccion
   resultado: DeteccionDaniosResponse
   onActualizar: (indice: number, cambios: Partial<DeteccionDanio>) => void
+  onNoDetectado: (deteccion: DeteccionDanio) => void
 }) {
   const [clases, setClases] = useState<Record<number, string>>(() => (
     resultado.detecciones.reduce<Record<number, string>>((acumulado, item, indice) => {
@@ -161,6 +166,10 @@ function CorrectorDeteccion({
     parte: 'espejo',
     nota: '',
   })
+  const [caja, setCaja] = useState<[number, number, number, number] | null>(null)
+  const imagenRef = useRef<HTMLDivElement>(null)
+  const inicioRef = useRef<{ x: number; y: number } | null>(null)
+  const dibujandoRef = useRef(false)
 
   async function guardar(
     indice: number,
@@ -201,10 +210,85 @@ function CorrectorDeteccion({
     }
   }
 
+  function punto(evento: ReactPointerEvent<HTMLDivElement>) {
+    const rect = imagenRef.current?.getBoundingClientRect()
+    if (!rect) return { x: 0, y: 0 }
+
+    return {
+      x: Math.max(0, Math.min(resultado.ancho, ((evento.clientX - rect.left) / rect.width) * resultado.ancho)),
+      y: Math.max(0, Math.min(resultado.alto, ((evento.clientY - rect.top) / rect.height) * resultado.alto)),
+    }
+  }
+
+  function iniciarCaja(evento: ReactPointerEvent<HTMLDivElement>) {
+    if (evento.pointerType === 'mouse' && evento.button !== 0) return
+    evento.preventDefault()
+
+    const inicio = punto(evento)
+    inicioRef.current = inicio
+    dibujandoRef.current = true
+    setCaja([inicio.x, inicio.y, inicio.x, inicio.y])
+    try {
+      evento.currentTarget.setPointerCapture(evento.pointerId)
+    } catch {
+      // Algunos navegadores no permiten capturar el puntero sintético.
+    }
+    setError(null)
+  }
+
+  function moverCaja(evento: ReactPointerEvent<HTMLDivElement>) {
+    if (!dibujandoRef.current || !inicioRef.current) return
+    evento.preventDefault()
+
+    const puntoActual = punto(evento)
+    const inicio = inicioRef.current
+    setCaja([
+      Math.min(inicio.x, puntoActual.x),
+      Math.min(inicio.y, puntoActual.y),
+      Math.max(inicio.x, puntoActual.x),
+      Math.max(inicio.y, puntoActual.y),
+    ])
+  }
+
+  function terminarCaja(evento: ReactPointerEvent<HTMLDivElement>) {
+    if (!dibujandoRef.current || !inicioRef.current) return
+    evento.preventDefault()
+
+    const puntoFinal = punto(evento)
+    const inicio = inicioRef.current
+    const cajaFinal: [number, number, number, number] = [
+      Math.min(inicio.x, puntoFinal.x),
+      Math.min(inicio.y, puntoFinal.y),
+      Math.max(inicio.x, puntoFinal.x),
+      Math.max(inicio.y, puntoFinal.y),
+    ]
+
+    dibujandoRef.current = false
+    inicioRef.current = null
+    if (evento.currentTarget.hasPointerCapture(evento.pointerId)) {
+      evento.currentTarget.releasePointerCapture(evento.pointerId)
+    }
+
+    if (cajaFinal[2] - cajaFinal[0] < 8 || cajaFinal[3] - cajaFinal[1] < 8) {
+      setCaja(null)
+      setError('Arrastra un rectángulo un poco más grande sobre el daño.')
+      return
+    }
+
+    setCaja(cajaFinal)
+  }
+
   async function guardarNoDetectado() {
+    if (!caja) {
+      setError('Primero marca con el dedo o el mouse la zona del daño no detectado.')
+      return
+    }
+
     setGuardando('no-detectado')
     setMensaje(null)
     setError(null)
+    const claseEs = CLASES_CORRECCION.find((item) => item.value === noDetectado.clase)?.label
+      ?? noDetectado.clase
 
     try {
       await guardarCorrecciones(foto.idFoto, {
@@ -212,18 +296,37 @@ function CorrectorDeteccion({
           clase: noDetectado.clase,
           parte: noDetectado.parte || null,
           nota: noDetectado.nota || null,
+          bbox: caja,
         }],
         modelo: resultado.modelo,
       })
-      setMensaje('Daño no detectado registrado. Quedará para etiquetado y reentrenamiento.')
+      onNoDetectado({
+        clase: noDetectado.clase,
+        claseEs,
+        bbox: caja,
+        confianza: 1,
+        corregido: true,
+        manual: true,
+      })
+      setMensaje('Daño marcado, agregado a la vista y guardado para reentrenamiento.')
       setMostrarNoDetectado(false)
       setNoDetectado({ clase: 'rayon_plastico', parte: 'espejo', nota: '' })
+      setCaja(null)
     } catch (fallo) {
       setError(fallo instanceof Error ? fallo.message : 'No se pudo registrar el daño.')
     } finally {
       setGuardando(null)
     }
   }
+
+  const cajaEstilo = caja
+    ? {
+        left: `${(caja[0] / resultado.ancho) * 100}%`,
+        top: `${(caja[1] / resultado.alto) * 100}%`,
+        width: `${((caja[2] - caja[0]) / resultado.ancho) * 100}%`,
+        height: `${((caja[3] - caja[1]) / resultado.alto) * 100}%`,
+      }
+    : undefined
 
   return (
     <div className="mt-4 rounded-xl border border-pc-border bg-pc-panel2/25 p-3">
@@ -318,6 +421,36 @@ function CorrectorDeteccion({
       {mostrarNoDetectado && (
         <div className="mt-2 rounded-lg border border-pc-mint/30 bg-pc-mint/5 p-3">
           <p className="text-xs font-semibold">Daño que el modelo no vio</p>
+          <p className="mt-1 text-xs text-pc-muted">
+            Arrastra con el dedo o el mouse un rectángulo sobre la zona dañada.
+          </p>
+          <div
+            ref={imagenRef}
+            className="relative mt-2 w-full cursor-crosshair touch-none select-none overflow-hidden rounded-lg border border-pc-border bg-black"
+            style={{ aspectRatio: `${resultado.ancho} / ${resultado.alto}` }}
+            onPointerDown={iniciarCaja}
+            onPointerMove={moverCaja}
+            onPointerUp={terminarCaja}
+            onPointerCancel={terminarCaja}
+          >
+            <img
+              src={foto.url}
+              alt="Marca el daño no detectado"
+              draggable={false}
+              className="pointer-events-none h-full w-full object-contain select-none"
+            />
+            {cajaEstilo && (
+              <div
+                className="pointer-events-none absolute border-2 border-pc-mint bg-pc-mint/15"
+                style={cajaEstilo}
+              >
+                <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-black/85 px-1.5 py-0.5 text-[10px] font-semibold text-pc-mint">
+                  Daño marcado
+                </span>
+              </div>
+            )}
+          </div>
+
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
             <select
               className="pc-input"
@@ -486,6 +619,23 @@ export function FotosVehiculo({
     )) ?? previos)
   }
 
+  function agregarDeteccionManual(idFoto: number, deteccion: DeteccionDanio) {
+    function conDeteccion(resultado: DeteccionDaniosResponse): DeteccionDaniosResponse {
+      return { ...resultado, detecciones: [...resultado.detecciones, deteccion] }
+    }
+
+    setDeteccion((previo) => (
+      previo && previo.foto.idFoto === idFoto
+        ? { ...previo, resultado: conDeteccion(previo.resultado) }
+        : previo
+    ))
+    setResultados((previos) => previos?.map((item) => (
+      item.foto.idFoto === idFoto
+        ? { ...item, resultado: conDeteccion(item.resultado) }
+        : item
+    )) ?? previos)
+  }
+
   return (
     <div className="pc-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -647,6 +797,7 @@ export function FotosVehiculo({
               foto={deteccion.foto}
               resultado={deteccion.resultado}
               onActualizar={(indice, cambios) => actualizarDeteccion(deteccion.foto.idFoto, indice, cambios)}
+              onNoDetectado={(nueva) => agregarDeteccionManual(deteccion.foto.idFoto, nueva)}
             />
           </>
         )}

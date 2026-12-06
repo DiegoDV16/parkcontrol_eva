@@ -126,6 +126,7 @@ export interface DeteccionDanio {
   bbox: [number, number, number, number]
   corregido?: boolean
   descartado?: boolean
+  manual?: boolean
 }
 
 export interface DeteccionDaniosResponse {
@@ -153,6 +154,7 @@ export interface NoDetectadoEntrada {
   clase: string
   parte?: string | null
   nota?: string | null
+  bbox?: [number, number, number, number] | null
 }
 
 export interface CorreccionesDanioPayload {
