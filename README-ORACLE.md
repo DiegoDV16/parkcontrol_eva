@@ -10,8 +10,9 @@ Versión del proyecto ParkControl para la Evaluación Final Transversal de Talle
 | API | Laravel 12 + OCI8 + extensión MongoDB (Docker) | 8000 |
 | Frontend | React 19 + Vite + TypeScript | 4173 |
 | Base documental | MongoDB 7 (Docker) | 27017 |
+| Detección de daños (PoC) | FastAPI + YOLO entrenado con CarDD | 9000 |
 
-Contenedores: `parkcontrol-oracle`, `parkcontrol-api` y `parkcontrol-mongo`.
+Contenedores: `parkcontrol-oracle`, `parkcontrol-api` y `parkcontrol-mongo`. El servicio ML del PoC corre en el host, en el puerto 9000.
 
 ## Dependencias PHP
 
@@ -248,6 +249,36 @@ PRINT c
 
 La API lo consume con `DB::connection('oracle')->executeProcedureWithCursor('pr_ocupacion_filas')` y el panel de Jefatura muestra la tabla con la etiqueta **Cursor Oracle**.
 
+## Detección de daños con CarDD (PoC)
+
+El servicio `ml/` usa un modelo YOLO ya entrenado sobre [CarDD](https://cardd-ustc.github.io/) (AUTOPS V3) y detecta seis clases:
+
+- Abolladura
+- Rayón
+- Trizadura
+- Vidrio roto
+- Foco roto
+- Neumático bajo
+
+El resultado se muestra sobre la foto en **Inspección vehicular** y se guarda en MongoDB (`inferencias_danio`). Es una **detección asistida**: el operador debe confirmar el daño.
+
+```powershell
+cd ml
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python download_model.py
+uvicorn serve:app --host 0.0.0.0 --port 9000
+```
+
+Laravel usa `ML_SERVICE_URL=http://host.docker.internal:9000`. Endpoint autenticado:
+
+```text
+POST /api/inspeccion-fotos/{idFoto}/detectar
+```
+
+El modelo está publicado con AGPL-3.0 y CarDD es un dataset de investigación; revisa sus licencias antes de un uso comercial.
+
 ## MongoDB: incidencias operativas
 
 - Base: `parkcontrol`; colección: `incidencias`.
@@ -311,12 +342,15 @@ backend/
   database/oracle/migrations/005_station_wagon.sql             Tipo station wagon / rural
   database/oracle/demo.sql                             Ingreso DEMO01
   database/seeders/IncidenciaSeeder.php                Incidencias MongoDB
+  app/Models/InferenciaDanio.php                       Log de inferencias ML en MongoDB
   docker/Dockerfile                                    PHP + OCI8 + MongoDB + Composer
   docker/entrypoint.sh                                 Vendor en volumen + config cache
+ml/                                                    FastAPI + YOLO CarDD (PoC)
 docker-compose.yml                                     Oracle + API + MongoDB + volúmenes
 docs/GUION-DEMO.md                                     Guion de 10 minutos
+docs/PRUEBA-CELULAR.md                                 Acceso desde el teléfono
 ```
 
 ## Guion de defensa
 
-Ver [docs/GUION-DEMO.md](docs/GUION-DEMO.md): secuencia cronometrada, pasos de interfaz, consultas de respaldo y explicación de cada objeto.
+Ver [docs/GUION-DEMO.md](docs/GUION-DEMO.md): secuencia cronometrada, pasos de interfaz, consultas de respaldo y explicación de cada objeto. Para probar desde el celular, ver [docs/PRUEBA-CELULAR.md](docs/PRUEBA-CELULAR.md).
