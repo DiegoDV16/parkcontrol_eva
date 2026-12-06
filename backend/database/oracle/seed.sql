@@ -113,6 +113,8 @@ INSERT INTO tipovehiculo (tipoVehiculo, idCategoriaServicio)
 SELECT 'VAN', idCategoriaServicio FROM categoria_servicio WHERE categoria = 'VAN';
 INSERT INTO tipovehiculo (tipoVehiculo, idCategoriaServicio)
 SELECT 'CARROCERIA CAMION', idCategoriaServicio FROM categoria_servicio WHERE categoria = 'CARROCERIA CAMION';
+INSERT INTO tipovehiculo (tipoVehiculo, idCategoriaServicio)
+SELECT 'STATION WAGON', idCategoriaServicio FROM categoria_servicio WHERE categoria = 'SUV / CAMIONETA 2 CORRIDAS';
 
 INSERT INTO fila (fila, capacidadTotal, estado) VALUES ('A', 20, 1);
 INSERT INTO fila (fila, capacidadTotal, estado) VALUES ('E', 16, 1);
@@ -1167,5 +1169,13 @@ UPDATE modelo SET idTipoVehiculo = 1, idCategoriaServicio = 2 WHERE modelo = 'Gh
 UPDATE modelo SET idTipoVehiculo = 4, idCategoriaServicio = 3 WHERE modelo = 'Pik-Up' AND idMarca = (SELECT idMarca FROM marca WHERE marca = 'Mahindra');
 UPDATE modelo SET idTipoVehiculo = 5, idCategoriaServicio = 4 WHERE modelo = 'Scorpio' AND idMarca = (SELECT idMarca FROM marca WHERE marca = 'Mahindra');
 UPDATE modelo SET idTipoVehiculo = 5, idCategoriaServicio = 4 WHERE modelo = 'XUV700' AND idMarca = (SELECT idMarca FROM marca WHERE marca = 'Mahindra');
+
+-- Station wagon / rural: misma tarifa que SUV-CAMIONETA 2 corridas ($18.000/$20.000).
+UPDATE modelo
+   SET idTipoVehiculo = (SELECT idTipoVehiculo FROM tipovehiculo WHERE tipoVehiculo = 'STATION WAGON'),
+       idCategoriaServicio = (SELECT idCategoriaServicio FROM categoria_servicio WHERE categoria = 'SUV / CAMIONETA 2 CORRIDAS')
+ WHERE (modelo = 'V60' AND idMarca = (SELECT idMarca FROM marca WHERE marca = 'Volvo'))
+    OR (modelo = 'V90' AND idMarca = (SELECT idMarca FROM marca WHERE marca = 'Volvo'))
+    OR (modelo = 'Outback' AND idMarca = (SELECT idMarca FROM marca WHERE marca = 'Subaru'));
 
 COMMIT;

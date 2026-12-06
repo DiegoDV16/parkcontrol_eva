@@ -121,6 +121,24 @@ El servicio realizado se guarda en `ingreso.idTipoServicioLavado` y se cobra aut
 
 La tarifa base es la de `tarifa_servicio` para la categoría del vehículo. Las variantes quedan en `tarifa_servicio_lavado`, por lo que se pueden ajustar sin tocar código. Ejemplo para `SEDAN`: solo aspirado `$8.000`, lavado `$15.000`, lavado y aspirado `$22.000`.
 
+### Tabla oficial de tarifas base
+
+Estos son los valores de la tabla física usados como base para `LAVADO`:
+
+| Categoría | Normal | Muy sucio |
+|---|---:|---:|
+| CITY CAR | $11.000 | $14.000 |
+| SEDAN | $15.000 | $18.000 |
+| SUV / CAMIONETA 2 CORRIDAS | $18.000 | $20.000 |
+| SUV 3 CORRIDAS | $20.000 | $23.000 |
+| PICKUP FULL SIZE (Ford F-150) | $25.000 | $28.000 |
+| VAN | $24.000 | $26.000 |
+| CARROCERÍA CAMIÓN | $40.000 | — |
+
+Los accesorios se cobran aparte: silla de bebé `$13.000`, alzadores `$8.000`.
+
+**STATION WAGON** es el auto familiar/rural de cinco puertas, con maletero extendido y techo más largo que un sedán. No es un SUV: se clasifica como `STATION WAGON` y usa la tarifa de `SUV, CAMIONETA Y JEEP 2 CORRIDAS`, es decir `$18.000` normal y `$20.000` muy sucio. En el catálogo actual están mapeados Volvo V60, Volvo V90 y Subaru Outback.
+
 Migración para una base existente:
 
 ```powershell
@@ -130,6 +148,14 @@ docker exec -e NLS_LANG=AL32UTF8 parkcontrol-oracle `
 ```
 
 La recepción muestra los cuatro servicios con su precio según la categoría del modelo. El cobro lee el servicio guardado en el ingreso y `pr_cerrar_ingreso` llama a `fn_calcular_tarifa` con ese servicio, por lo que no hay que volver a elegirlo al pagar.
+
+Si la base ya tenía el catálogo y los servicios, agrega el tipo station wagon:
+
+```powershell
+docker cp backend/database/oracle/migrations/005_station_wagon.sql parkcontrol-oracle:/tmp/005_station_wagon.sql
+docker exec -e NLS_LANG=AL32UTF8 parkcontrol-oracle `
+  bash -lc "sqlplus -s parkcontrol/Parkcontrol2026!@//localhost:1521/XEPDB1 @/tmp/005_station_wagon.sql"
+```
 
 ### Frontend
 
@@ -282,6 +308,7 @@ backend/
   database/oracle/migrations/002_catalogo_vehiculos_chile.sql  Catálogo Chile (59 marcas / 489 modelos)
   database/oracle/migrations/003_modelo_tipo_tarifa.sql        Tipo y tarifa por modelo
   database/oracle/migrations/004_servicios_lavado.sql          Servicios y precios de lavado/aspirado
+  database/oracle/migrations/005_station_wagon.sql             Tipo station wagon / rural
   database/oracle/demo.sql                             Ingreso DEMO01
   database/seeders/IncidenciaSeeder.php                Incidencias MongoDB
   docker/Dockerfile                                    PHP + OCI8 + MongoDB + Composer

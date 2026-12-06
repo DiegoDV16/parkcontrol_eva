@@ -79,8 +79,9 @@ SELECT correo, intentosFallidos, bloqueado, bloqueadoEn
 6. Cambiar el servicio a **SOLO ASPIRADO**: el total baja a `$25.000`.
 7. Cambiar a **LAVADO Y ASPIRADO**: el total sube a `$38.000`.
 8. Cambiar la marca a **Ford** y el modelo a **F-150**: aparece **PICKUP FULL SIZE** y los precios de servicio cambian automáticamente. Con **LAVADO** el total es `$45.000`; con **LAVADO Y ASPIRADO**, `$52.000`.
-9. Marcar “Vehículo muy sucio” y mostrar el recargo.
-10. Registrar el ingreso con **LAVADO Y ASPIRADO**.
+9. Si preguntan por **STATION WAGON**: es un familiar/rural, no un SUV. Está mapeado a la tarifa de SUV/CAMIONETA 2 corridas: `$18.000` normal y `$20.000` muy sucio. Ejemplo: Volvo V60, V90 o Subaru Outback.
+10. Marcar “Vehículo muy sucio” y mostrar el recargo.
+11. Registrar el ingreso con **LAVADO Y ASPIRADO**.
 
 **Qué explicar**
 

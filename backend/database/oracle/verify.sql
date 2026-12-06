@@ -64,6 +64,7 @@ SELECT m.marca,
  WHERE (m.marca = 'Citroen' AND x.modelo = 'C3')
     OR (m.marca = 'Ford' AND x.modelo = 'F-150')
     OR (m.marca = 'Toyota' AND x.modelo = 'Hilux')
+    OR (m.marca = 'Volvo' AND x.modelo = 'V60')
  ORDER BY m.marca, x.modelo;
 
 PROMPT ============================================================
