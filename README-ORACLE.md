@@ -70,6 +70,18 @@ docker exec -e NLS_LANG=AL32UTF8 parkcontrol-oracle `
 docker exec parkcontrol-api php artisan db:seed --class=IncidenciaSeeder --force
 ```
 
+### Catálogo ampliado de vehículos (Chile)
+
+`seed.sql` ya incluye **59 marcas y 489 modelos** representativos del mercado chileno: autos urbanos, SUV, pickups, vans, marcas chinas y de lujo. Para una base existente, aplica la migración idempotente:
+
+```powershell
+docker cp backend/database/oracle/migrations/002_catalogo_vehiculos_chile.sql parkcontrol-oracle:/tmp/002_catalogo_vehiculos_chile.sql
+docker exec -e NLS_LANG=AL32UTF8 parkcontrol-oracle `
+  bash -lc "sqlplus -s parkcontrol/Parkcontrol2026!@//localhost:1521/XEPDB1 @/tmp/002_catalogo_vehiculos_chile.sql"
+```
+
+La migración amplía `marca` y `modelo` a `VARCHAR2(40 CHAR)` y agrega solo lo que no existe. Incluye, entre otras: Toyota, Nissan, Hyundai, Kia, Ford, Chevrolet, Suzuki, Mazda, Honda, Mitsubishi, Subaru, Volkswagen, Peugeot, Renault, Citroen, Fiat, Jeep, Ram, BMW, Audi, Mercedes-Benz, Volvo, Lexus, Porsche, Tesla, BYD, MG, Chery, Great Wall, Haval, Changan, JAC, Maxus, Isuzu, Land Rover, Jaguar, Cupra, Skoda, Opel y Rolls-Royce.
+
 ### Frontend
 
 ```powershell
@@ -211,7 +223,8 @@ backend/
   app/Services/ObjetosOracleService.php                Función, procedimiento y cursor
   app/Services/TarifaService.php                       Invocación de fn_calcular_tarifa
   database/oracle/schema.sql                           Esquema completo + objetos
-  database/oracle/migrations/001_objetos_eft.sql       Migración incremental
+  database/oracle/migrations/001_objetos_eft.sql       Migración incremental de objetos
+  database/oracle/migrations/002_catalogo_vehiculos_chile.sql  Catálogo Chile (59 marcas / 489 modelos)
   database/oracle/demo.sql                             Ingreso DEMO01
   database/seeders/IncidenciaSeeder.php                Incidencias MongoDB
   docker/Dockerfile                                    PHP + OCI8 + MongoDB
