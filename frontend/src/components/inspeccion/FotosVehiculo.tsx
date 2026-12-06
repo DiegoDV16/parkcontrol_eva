@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Modal } from '../Modal'
 import { guardarCorrecciones } from '../../lib/api'
-import type { DeteccionDaniosResponse, FotoInspeccion } from '../../types'
+import type { DeteccionDanio, DeteccionDaniosResponse, FotoInspeccion } from '../../types'
 import { CamaraFoto } from './CamaraFoto'
 
 const CLASES_CORRECCION = [
@@ -58,6 +58,8 @@ function VistaDeteccion({
   resultado: DeteccionDaniosResponse
   mostrarModelo?: boolean
 }) {
+  const visibles = resultado.detecciones.filter((item) => !item.descartado)
+
   return (
     <div className="space-y-3">
       <div
@@ -69,7 +71,7 @@ function VistaDeteccion({
           alt="Fotografía analizada"
           className="h-full w-full object-contain"
         />
-        {resultado.detecciones.map((item, indice) => {
+        {visibles.map((item, indice) => {
           const [x1, y1, x2, y2] = item.bbox
           const left = (x1 / resultado.ancho) * 100
           const top = (y1 / resultado.alto) * 100
@@ -80,13 +82,15 @@ function VistaDeteccion({
           return (
             <div
               key={`${item.clase}-${indice}`}
-              className={posible
-                ? 'absolute border-2 border-pc-border bg-pc-border/10'
-                : 'absolute border-2 border-pc-warn bg-pc-warn/10'}
+              className={item.corregido
+                ? 'absolute border-2 border-pc-mint bg-pc-mint/10'
+                : posible
+                  ? 'absolute border-2 border-pc-border bg-pc-border/10'
+                  : 'absolute border-2 border-pc-warn bg-pc-warn/10'}
               style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }}
             >
-              <span className={`absolute -top-5 left-0 whitespace-nowrap rounded bg-black/85 px-1.5 py-0.5 text-[10px] font-semibold ${posible ? 'text-pc-muted' : 'text-pc-warn'}`}>
-                {item.claseEs} · {Math.round(item.confianza * 100)}%{posible ? ' · posible' : ''}
+              <span className={`absolute -top-5 left-0 whitespace-nowrap rounded bg-black/85 px-1.5 py-0.5 text-[10px] font-semibold ${item.corregido ? 'text-pc-mint' : posible ? 'text-pc-muted' : 'text-pc-warn'}`}>
+                {item.claseEs} · {Math.round(item.confianza * 100)}%{item.corregido ? ' · corregido' : posible ? ' · posible' : ''}
               </span>
             </div>
           )
@@ -94,24 +98,26 @@ function VistaDeteccion({
       </div>
 
       <div className="space-y-2">
-        {resultado.detecciones.length === 0 ? (
+        {visibles.length === 0 ? (
           <p className="text-sm text-pc-muted">
-            No se detectaron daños con la confianza mínima configurada. La foto puede estar borrosa,
-            muy oscura o el daño puede ser demasiado pequeño.
+            No quedan daños visibles. Si ves uno, regístralo como “daño no detectado”.
           </p>
         ) : (
-          resultado.detecciones.map((item, indice) => (
+          visibles.map((item, indice) => (
             <div
               key={`${item.clase}-detalle-${indice}`}
               className="flex items-center justify-between gap-3 rounded-lg border border-pc-border px-3 py-2 text-sm"
             >
               <span>
                 {item.claseEs}
-                {item.confianza < 0.5 && (
+                {item.corregido && (
+                  <span className="ml-2 text-[10px] font-bold uppercase text-pc-mint">corregido</span>
+                )}
+                {!item.corregido && item.confianza < 0.5 && (
                   <span className="ml-2 text-[10px] font-bold uppercase text-pc-muted">posible</span>
                 )}
               </span>
-              <span className={`font-semibold ${item.confianza < 0.5 ? 'text-pc-muted' : 'text-pc-warn'}`}>
+              <span className={`font-semibold ${item.corregido ? 'text-pc-mint' : item.confianza < 0.5 ? 'text-pc-muted' : 'text-pc-warn'}`}>
                 {Math.round(item.confianza * 100)}% de confianza
               </span>
             </div>
@@ -133,9 +139,11 @@ function VistaDeteccion({
 function CorrectorDeteccion({
   foto,
   resultado,
+  onActualizar,
 }: {
   foto: FotoInspeccion
   resultado: DeteccionDaniosResponse
+  onActualizar: (indice: number, cambios: Partial<DeteccionDanio>) => void
 }) {
   const [clases, setClases] = useState<Record<number, string>>(() => (
     resultado.detecciones.reduce<Record<number, string>>((acumulado, item, indice) => {
@@ -164,18 +172,28 @@ function CorrectorDeteccion({
     setError(null)
 
     try {
+      const clase = clases[indice] ?? deteccion.clase
+      const claseEs = CLASES_CORRECCION.find((item) => item.value === clase)?.label ?? clase
+
       await guardarCorrecciones(foto.idFoto, {
         correcciones: [{
           accion,
           claseOriginal: deteccion.clase,
-          claseCorregida: accion === 'falso_positivo' ? null : (clases[indice] ?? deteccion.clase),
+          claseCorregida: accion === 'falso_positivo' ? null : clase,
           parte: partes[indice] || null,
           bbox: deteccion.bbox,
           confianza: deteccion.confianza,
         }],
         modelo: resultado.modelo,
       })
-      setMensaje('Corrección guardada. Ya forma parte del dataset de mejora.')
+
+      if (accion === 'falso_positivo') {
+        onActualizar(indice, { descartado: true, corregido: false })
+        setMensaje('Falso positivo descartado de la vista y guardado para reentrenamiento.')
+      } else {
+        onActualizar(indice, { clase, claseEs, descartado: false, corregido: true })
+        setMensaje('Corrección aplicada a la vista y guardada para reentrenamiento.')
+      }
     } catch (fallo) {
       setError(fallo instanceof Error ? fallo.message : 'No se pudo guardar la corrección.')
     } finally {
@@ -442,6 +460,32 @@ export function FotosVehiculo({
     }
   }
 
+  function actualizarDeteccion(
+    idFoto: number,
+    indice: number,
+    cambios: Partial<DeteccionDanio>,
+  ) {
+    function conCambio(resultado: DeteccionDaniosResponse): DeteccionDaniosResponse {
+      return {
+        ...resultado,
+        detecciones: resultado.detecciones.map((item, posicion) => (
+          posicion === indice ? { ...item, ...cambios } : item
+        )),
+      }
+    }
+
+    setDeteccion((previo) => (
+      previo && previo.foto.idFoto === idFoto
+        ? { ...previo, resultado: conCambio(previo.resultado) }
+        : previo
+    ))
+    setResultados((previos) => previos?.map((item) => (
+      item.foto.idFoto === idFoto
+        ? { ...item, resultado: conCambio(item.resultado) }
+        : item
+    )) ?? previos)
+  }
+
   return (
     <div className="pc-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -602,6 +646,7 @@ export function FotosVehiculo({
               key={`corrector-${deteccion.foto.idFoto}`}
               foto={deteccion.foto}
               resultado={deteccion.resultado}
+              onActualizar={(indice, cambios) => actualizarDeteccion(deteccion.foto.idFoto, indice, cambios)}
             />
           </>
         )}
@@ -634,7 +679,7 @@ export function FotosVehiculo({
                     <p className="text-sm font-bold">Foto {indice + 1} · #{item.foto.idFoto}</p>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-pc-muted">
-                        {item.resultado.detecciones.length} daño(s) detectado(s)
+                        {item.resultado.detecciones.filter((deteccion) => !deteccion.descartado).length} daño(s) detectado(s)
                       </span>
                       <button
                         type="button"

@@ -124,6 +124,8 @@ export interface DeteccionDanio {
   claseEs: string
   confianza: number
   bbox: [number, number, number, number]
+  corregido?: boolean
+  descartado?: boolean
 }
 
 export interface DeteccionDaniosResponse {
