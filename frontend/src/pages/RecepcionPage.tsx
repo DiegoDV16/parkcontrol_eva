@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faCar } from '@fortawesome/free-solid-svg-icons'
+import { faCar, faKey } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -90,6 +90,7 @@ type IconoSeccionNombre =
 const byPrefixAndName = {
   fas: {
     car: faCar,
+    key: faKey,
   },
 }
 
@@ -682,7 +683,7 @@ export function RecepcionPage() {
                     <input type="checkbox" checked={form.llaves}
                       onChange={(evento) => campo('llaves', evento.target.checked)} />
                     <span className="flex items-center gap-2">
-                      <IconoSeccion nombre="llaves" className="h-4 w-4 text-pc-mint" />
+                      <FontAwesomeIcon icon={byPrefixAndName.fas['key']} className="h-4 w-4 text-pc-mint" />
                       Se retienen las llaves
                     </span>
                   </label>
