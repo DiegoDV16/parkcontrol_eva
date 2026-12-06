@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { FotosVehiculo } from '../components/inspeccion/FotosVehiculo'
 import {
   ApiError,
+  detectarDanios,
   eliminarFotoInspeccion,
   listarIngresos,
   subirFotoInspeccion,
@@ -138,8 +139,9 @@ export function InspeccionPage() {
           fotos={fotos}
           onAgregar={(archivos) => void agregar(archivos)}
           onEliminar={(idFoto) => void eliminar(idFoto)}
+          onDetectar={(foto) => detectarDanios(foto.idFoto)}
           guardando={guardando}
-          nota="Las fotografías se guardan de inmediato en el servidor."
+          nota="Las fotografías se guardan de inmediato. Detecta daños con IA y confirma el resultado."
         />
       ) : null}
     </div>

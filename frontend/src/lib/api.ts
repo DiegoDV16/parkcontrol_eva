@@ -2,6 +2,7 @@ import type {
   Catalogos,
   CobroPayload,
   Fila,
+  DeteccionDaniosResponse,
   FotoInspeccion,
   Incidencia,
   IncidenciaPayload,
@@ -19,7 +20,7 @@ import type {
   UsuarioPayload,
 } from '../types'
 
-const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://127.0.0.1:8000/api'
+const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api'
 const TOKEN_KEY = 'pc_token'
 
 export class ApiError extends Error {
@@ -286,6 +287,12 @@ export async function subirFotoInspeccion(
 
 export function eliminarFotoInspeccion(idFoto: number): Promise<{ message: string }> {
   return request<{ message: string }>(`/inspeccion-fotos/${idFoto}`, { method: 'DELETE' })
+}
+
+export function detectarDanios(idFoto: number): Promise<DeteccionDaniosResponse> {
+  return request<DeteccionDaniosResponse>(`/inspeccion-fotos/${idFoto}/detectar`, {
+    method: 'POST',
+  })
 }
 
 export function obtenerResumenJefatura(): Promise<JefaturaResumen> {

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import type { FotoInspeccion } from '../../types'
+import { Modal } from '../Modal'
+import type { DeteccionDaniosResponse, FotoInspeccion } from '../../types'
 import { CamaraFoto } from './CamaraFoto'
 
 export interface FotoPendiente {
@@ -14,6 +15,7 @@ interface Props {
   onAgregar: (archivos: File[]) => void
   onEliminar?: (idFoto: number) => void
   onQuitarPendiente?: (id: string) => void
+  onDetectar?: (foto: FotoInspeccion) => Promise<DeteccionDaniosResponse>
   soloLectura?: boolean
   guardando?: boolean
   nota?: string
@@ -25,13 +27,36 @@ export function FotosVehiculo({
   onAgregar,
   onEliminar,
   onQuitarPendiente,
+  onDetectar,
   soloLectura = false,
   guardando = false,
   nota,
 }: Props) {
   const entrada = useRef<HTMLInputElement>(null)
   const [camaraAbierta, setCamaraAbierta] = useState(false)
+  const [detectandoId, setDetectandoId] = useState<number | null>(null)
+  const [errorDeteccion, setErrorDeteccion] = useState<string | null>(null)
+  const [deteccion, setDeteccion] = useState<{
+    foto: FotoInspeccion
+    resultado: DeteccionDaniosResponse
+  } | null>(null)
   const total = fotos.length + pendientes.length
+
+  async function detectar(foto: FotoInspeccion) {
+    if (!onDetectar) return
+
+    setDetectandoId(foto.idFoto)
+    setErrorDeteccion(null)
+
+    try {
+      const resultado = await onDetectar(foto)
+      setDeteccion({ foto, resultado })
+    } catch (fallo) {
+      setErrorDeteccion(fallo instanceof Error ? fallo.message : 'No se pudieron analizar los daños.')
+    } finally {
+      setDetectandoId(null)
+    }
+  }
 
   return (
     <div className="pc-card p-4">
@@ -97,6 +122,16 @@ export function FotosVehiculo({
                   Eliminar
                 </button>
               )}
+              {!soloLectura && onDetectar && (
+                <button
+                  type="button"
+                  className="absolute bottom-2 left-2 rounded-md bg-pc-mint/95 px-2 py-1 text-[11px] font-bold text-[#04121d] hover:brightness-110 disabled:opacity-60"
+                  disabled={detectandoId !== null}
+                  onClick={() => void detectar(foto)}
+                >
+                  {detectandoId === foto.idFoto ? 'Analizando…' : 'Detectar daños'}
+                </button>
+              )}
             </div>
           ))}
 
@@ -120,6 +155,12 @@ export function FotosVehiculo({
         </div>
       )}
 
+      {errorDeteccion && (
+        <p className="mt-3 rounded-lg border border-pc-danger/40 bg-pc-danger/10 px-3 py-2 text-sm text-pc-danger">
+          {errorDeteccion}
+        </p>
+      )}
+
       <CamaraFoto
         abierto={camaraAbierta}
         onCerrar={() => setCamaraAbierta(false)}
@@ -128,6 +169,74 @@ export function FotosVehiculo({
           setCamaraAbierta(false)
         }}
       />
+
+      <Modal
+        abierto={deteccion !== null}
+        titulo="Detección asistida de daños"
+        onCerrar={() => setDeteccion(null)}
+        ancho="max-w-4xl"
+      >
+        {deteccion && (
+          <div className="space-y-4">
+            <div
+              className="relative mx-auto w-full overflow-hidden rounded-lg border border-pc-border bg-black"
+              style={{ aspectRatio: `${deteccion.resultado.ancho} / ${deteccion.resultado.alto}` }}
+            >
+              <img
+                src={deteccion.foto.url}
+                alt="Fotografía analizada"
+                className="h-full w-full object-contain"
+              />
+              {deteccion.resultado.detecciones.map((item, indice) => {
+                const [x1, y1, x2, y2] = item.bbox
+                const left = (x1 / deteccion.resultado.ancho) * 100
+                const top = (y1 / deteccion.resultado.alto) * 100
+                const width = ((x2 - x1) / deteccion.resultado.ancho) * 100
+                const height = ((y2 - y1) / deteccion.resultado.alto) * 100
+
+                return (
+                  <div
+                    key={`${item.clase}-${indice}`}
+                    className="absolute border-2 border-pc-warn bg-pc-warn/10"
+                    style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }}
+                  >
+                    <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-black/85 px-1.5 py-0.5 text-[10px] font-semibold text-pc-warn">
+                      {item.claseEs} · {Math.round(item.confianza * 100)}%
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+
+            <div className="space-y-2">
+              {deteccion.resultado.detecciones.length === 0 ? (
+                <p className="text-sm text-pc-muted">
+                  No se detectaron daños con la confianza mínima configurada. La foto puede estar borrosa,
+                  muy oscura o el daño puede ser demasiado pequeño.
+                </p>
+              ) : (
+                deteccion.resultado.detecciones.map((item, indice) => (
+                  <div
+                    key={`${item.clase}-detalle-${indice}`}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-pc-border px-3 py-2 text-sm"
+                  >
+                    <span>{item.claseEs}</span>
+                    <span className="font-semibold text-pc-warn">
+                      {Math.round(item.confianza * 100)}% de confianza
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <p className="text-xs text-pc-muted">
+              Modelo: {deteccion.resultado.modelo}
+              {deteccion.resultado.ms !== undefined ? ` · ${deteccion.resultado.ms} ms` : ''}.
+              {' '}Detección asistida: el operador debe confirmar cada daño.
+            </p>
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }

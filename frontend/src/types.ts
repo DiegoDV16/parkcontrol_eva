@@ -119,6 +119,24 @@ export interface FotoInspeccion {
   url: string
 }
 
+export interface DeteccionDanio {
+  clase: string
+  claseEs: string
+  confianza: number
+  bbox: [number, number, number, number]
+}
+
+export interface DeteccionDaniosResponse {
+  idFoto: number
+  modelo: string
+  archivo?: string
+  ancho: number
+  alto: number
+  detecciones: DeteccionDanio[]
+  ms?: number
+  nota?: string
+}
+
 export interface IngresoResumen {
   idIngreso: number
   estado: string
