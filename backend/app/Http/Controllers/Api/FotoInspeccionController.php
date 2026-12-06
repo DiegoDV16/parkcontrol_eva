@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\CorreccionDanio;
 use App\Models\InferenciaDanio;
 use App\Models\Ingreso;
 use App\Models\InspeccionFoto;
@@ -11,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class FotoInspeccionController extends Controller
 {
@@ -93,6 +95,91 @@ class FotoInspeccionController extends Controller
         }
 
         return response()->json($resultado);
+    }
+
+    /**
+     * Guarda las correcciones del operador para construir el dataset de reentrenamiento.
+     */
+    public function corregir(Request $request, InspeccionFoto $foto): JsonResponse
+    {
+        $datos = $request->validate([
+            'correcciones' => ['array', 'max:50'],
+            'correcciones.*.accion' => ['required', 'in:correcto,falso_positivo,otro_tipo'],
+            'correcciones.*.claseOriginal' => ['nullable', 'string', 'max:60'],
+            'correcciones.*.claseCorregida' => ['nullable', 'string', 'max:60'],
+            'correcciones.*.parte' => ['nullable', 'string', 'max:40'],
+            'correcciones.*.bbox' => ['nullable', 'array', 'size:4'],
+            'correcciones.*.bbox.*' => ['numeric'],
+            'correcciones.*.confianza' => ['nullable', 'numeric', 'between:0,1'],
+            'correcciones.*.nota' => ['nullable', 'string', 'max:300'],
+            'noDetectados' => ['array', 'max:20'],
+            'noDetectados.*.clase' => ['required', 'string', 'max:60'],
+            'noDetectados.*.parte' => ['nullable', 'string', 'max:40'],
+            'noDetectados.*.nota' => ['nullable', 'string', 'max:300'],
+            'modelo' => ['nullable', 'string', 'max:80'],
+        ], [
+            'correcciones.*.accion.in' => 'La acción de la corrección no es válida.',
+            'noDetectados.*.clase.required' => 'Selecciona el tipo de daño no detectado.',
+        ]);
+
+        $correcciones = $request->input('correcciones', []);
+        $noDetectados = $request->input('noDetectados', []);
+
+        if ($correcciones === [] && $noDetectados === []) {
+            throw ValidationException::withMessages([
+                'correcciones' => 'Registra al menos una corrección o un daño no detectado.',
+            ]);
+        }
+
+        $modelo = $request->input('modelo');
+        $creadas = 0;
+
+        foreach ($correcciones as $correccion) {
+            if ($correccion['accion'] === 'otro_tipo' && empty($correccion['claseCorregida'])) {
+                throw ValidationException::withMessages([
+                    'correcciones' => 'Selecciona el tipo correcto para la detección.',
+                ]);
+            }
+
+            CorreccionDanio::create([
+                'idFoto' => (int) $foto->idFoto,
+                'idIngreso' => (int) $foto->idIngreso,
+                'idUsuario' => (int) $request->user()->idUsuario,
+                'modelo' => $modelo,
+                'ruta' => $foto->ruta,
+                'accion' => $correccion['accion'],
+                'claseOriginal' => $correccion['claseOriginal'] ?? null,
+                'claseCorregida' => $correccion['claseCorregida'] ?? null,
+                'parte' => $correccion['parte'] ?? null,
+                'bbox' => $correccion['bbox'] ?? null,
+                'confianza' => $correccion['confianza'] ?? null,
+                'nota' => $correccion['nota'] ?? null,
+            ]);
+            $creadas++;
+        }
+
+        foreach ($noDetectados as $noDetectado) {
+            CorreccionDanio::create([
+                'idFoto' => (int) $foto->idFoto,
+                'idIngreso' => (int) $foto->idIngreso,
+                'idUsuario' => (int) $request->user()->idUsuario,
+                'modelo' => $modelo,
+                'ruta' => $foto->ruta,
+                'accion' => 'no_detectado',
+                'claseOriginal' => null,
+                'claseCorregida' => $noDetectado['clase'],
+                'parte' => $noDetectado['parte'] ?? null,
+                'bbox' => null,
+                'confianza' => null,
+                'nota' => $noDetectado['nota'] ?? null,
+            ]);
+            $creadas++;
+        }
+
+        return response()->json([
+            'message' => 'Corrección guardada. Gracias, ayuda a entrenar la próxima versión.',
+            'total' => $creadas,
+        ], 201);
     }
 
     public function destroy(InspeccionFoto $foto): JsonResponse

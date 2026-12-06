@@ -46,6 +46,7 @@ Route::middleware(['auth:sanctum', 'role:ADMINISTRADOR,OPERADOR'])->group(functi
     Route::post('/ingresos/{ingreso}/cobrar', [IngresoController::class, 'cobrar']);
     Route::post('/ingresos/{ingreso}/fotos', [FotoInspeccionController::class, 'store']);
     Route::post('/inspeccion-fotos/{foto}/detectar', [FotoInspeccionController::class, 'detectar']);
+    Route::post('/inspeccion-fotos/{foto}/correcciones', [FotoInspeccionController::class, 'corregir']);
     Route::delete('/inspeccion-fotos/{foto}', [FotoInspeccionController::class, 'destroy']);
 });
 

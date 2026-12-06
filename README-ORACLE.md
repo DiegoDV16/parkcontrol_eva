@@ -262,6 +262,8 @@ El servicio `ml/` usa un modelo YOLO ya entrenado sobre [CarDD](https://cardd-us
 
 El resultado se muestra sobre la foto en **Inspección vehicular**. El botón **Analizar todas** procesa todas las fotos del ingreso y muestra un resumen; cada inferencia se guarda en MongoDB (`inferencias_danio`). Es una **detección asistida**: el operador debe confirmar el daño.
 
+El modal permite **confirmar**, **cambiar el tipo**, marcar **falso positivo** y registrar un **daño no detectado**. Esas correcciones se guardan en `correcciones_danio` y `ml/export_corrections.py` las transforma en un dataset YOLO; `ml/train.py` reentrena el modelo. Las detecciones bajo 50 % se muestran como “posible”, no como daño confirmado.
+
 ```powershell
 cd ml
 python -m venv .venv
@@ -342,10 +344,14 @@ backend/
   database/oracle/migrations/005_station_wagon.sql             Tipo station wagon / rural
   database/oracle/demo.sql                             Ingreso DEMO01
   database/seeders/IncidenciaSeeder.php                Incidencias MongoDB
+  database/mongodb/indexes.js                          Índices de inferencias y correcciones
   app/Models/InferenciaDanio.php                       Log de inferencias ML en MongoDB
+  app/Models/CorreccionDanio.php                       Correcciones para reentrenamiento
   docker/Dockerfile                                    PHP + OCI8 + MongoDB + Composer
   docker/entrypoint.sh                                 Vendor en volumen + config cache
 ml/                                                    FastAPI + YOLO CarDD (PoC)
+ml/export_corrections.py                               Correcciones MongoDB → dataset YOLO
+ml/train.py                                            Reentrenamiento del modelo
 docker-compose.yml                                     Oracle + API + MongoDB + volúmenes
 docs/GUION-DEMO.md                                     Guion de 10 minutos
 docs/PRUEBA-CELULAR.md                                 Acceso desde el teléfono
