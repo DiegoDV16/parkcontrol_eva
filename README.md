@@ -10,6 +10,8 @@ vehículos). El proyecto migra por fases hacia una arquitectura desacoplada:
 
 La interfaz está en español.
 
+> **Evaluación Final Transversal:** la versión con Oracle XE 21c, objetos PL/SQL y MongoDB está documentada en [README-ORACLE.md](README-ORACLE.md). Este README conserva la referencia de la versión MySQL/MariaDB original.
+
 ## Fase 1 (actual)
 
 | Parte | Ruta | Ejecución |

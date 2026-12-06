@@ -1,23 +1,27 @@
-# ParkControl EVA (Oracle)
+# ParkControl EVA (Oracle + MongoDB)
 
-Versión del proyecto ParkControl para la Evaluación Final Transversal, usando **Oracle Database XE 21c** en lugar de MySQL.
+Versión del proyecto ParkControl para la Evaluación Final Transversal de Taller de Base de Datos. La operación principal vive en **Oracle Database XE 21c** y las incidencias operativas en **MongoDB 7**.
 
 ## Arquitectura
 
 | Componente | Tecnología | Puerto |
 |---|---|---|
-| Base de datos | Oracle XE 21c (Docker) | 1521 |
-| API | Laravel 12 + OCI8 (Docker) | 8000 |
-| Frontend | React + Vite | 4173 |
+| Base transaccional | Oracle XE 21c (Docker) | 1521 |
+| API | Laravel 12 + OCI8 + extensión MongoDB (Docker) | 8000 |
+| Frontend | React 19 + Vite + TypeScript | 4173 |
+| Base documental | MongoDB 7 (Docker) | 27017 |
 
-El contenedor de la API incluye PHP 8.2, OCI8 y Oracle Instant Client 21.24.
+Contenedores: `parkcontrol-oracle`, `parkcontrol-api` y `parkcontrol-mongo`.
 
-## Requisitos
+## Dependencias PHP
 
-- Docker Desktop iniciado
-- Node.js
-- Composer (solo para desarrollo local)
-- PHP 8.2 con OCI8 solo si se ejecuta Laravel fuera de Docker
+El contenedor monta `backend/` como volumen y usa el `vendor/` del host. En un clon nuevo, instala primero las dependencias (sin OCI8 ni MongoDB en el PHP de XAMPP):
+
+```powershell
+cd backend
+php ..\composer.phar install --ignore-platform-req=ext-oci8 --ignore-platform-req=ext-mongodb
+cd ..
+```
 
 ## Arranque
 
@@ -25,11 +29,11 @@ El contenedor de la API incluye PHP 8.2, OCI8 y Oracle Instant Client 21.24.
 docker compose up -d --build
 ```
 
-La primera vez, Oracle tarda uno o dos minutos en quedar disponible.
+La primera vez Oracle tarda uno o dos minutos. El volumen de datos se llama `parkcontrol_oracle_data` y el de MongoDB `parkcontrol_mongo_data`; ambos sobreviven a `docker compose down` (sin `-v`).
 
-### Crear el esquema y cargar datos
+### Esquema y datos base
 
-Con los contenedores arriba:
+Solo para una base nueva:
 
 ```powershell
 docker cp backend/database/oracle/schema.sql parkcontrol-oracle:/tmp/schema.sql
@@ -42,17 +46,39 @@ docker exec -e NLS_LANG=AL32UTF8 parkcontrol-oracle `
   bash -lc "sqlplus -s parkcontrol/Parkcontrol2026!@//localhost:1521/XEPDB1 @/tmp/seed.sql"
 ```
 
-Esto solo se ejecuta una vez. Los datos quedan en el volumen `oracle_data`.
+### Migración de una base existente
+
+Si la base ya tiene las 18 tablas de la entrega anterior, no vuelvas a ejecutar `schema.sql`. Aplica solo la migración incremental:
+
+```powershell
+docker cp backend/database/oracle/migrations/001_objetos_eft.sql parkcontrol-oracle:/tmp/001_objetos_eft.sql
+docker exec -e NLS_LANG=AL32UTF8 parkcontrol-oracle `
+  bash -lc "sqlplus -s parkcontrol/Parkcontrol2026!@//localhost:1521/XEPDB1 @/tmp/001_objetos_eft.sql"
+```
+
+La migración agrega las columnas de bloqueo, crea `intento_login` y reemplaza la función, los procedimientos y el trigger. Es idempotente para las columnas, la tabla y los índices.
+
+### Datos de demostración
+
+```powershell
+# Un ingreso activo DEMO01 para Recepción, Cobro y Jefatura
+docker cp backend/database/oracle/demo.sql parkcontrol-oracle:/tmp/demo.sql
+docker exec -e NLS_LANG=AL32UTF8 parkcontrol-oracle `
+  bash -lc "sqlplus -s parkcontrol/Parkcontrol2026!@//localhost:1521/XEPDB1 @/tmp/demo.sql"
+
+# Tres incidencias de ejemplo en MongoDB
+docker exec parkcontrol-api php artisan db:seed --class=IncidenciaSeeder --force
+```
 
 ### Frontend
 
 ```powershell
 cd frontend
-npm install
-npm run dev
+npm.cmd install
+npm.cmd run dev
 ```
 
-Abrir `http://127.0.0.1:4173`.
+Abrir `http://127.0.0.1:4173`. En Windows, si `npm` es bloqueado por la política de scripts, usa `npm.cmd`.
 
 ## Credenciales
 
@@ -62,28 +88,137 @@ Abrir `http://127.0.0.1:4173`.
 | Operador | `operador@parkcontrol.cl` | `Operador2026!` |
 | Jefatura | `jefatura@parkcontrol.cl` | `Jefatura2026!` |
 
+## Objetos Oracle de la EFT
+
+| Objeto | Tipo | Qué hace | Dónde se usa |
+|---|---|---|---|
+| `trg_intento_login_bloqueo` | Trigger compound | Cuenta fallos desde el último éxito y bloquea al tercero | `AuthController::login` inserta en `intento_login` |
+| `fn_calcular_tarifa` | Función | Calcula estadía + lavado según días, categoría y "muy sucio" | `TarifaService::tarifaBaseOracle`, `IngresoController::estimar`, `preview` y `pr_cerrar_ingreso` |
+| `pr_cerrar_ingreso` | Procedimiento | Cierra el ingreso, calcula el monto, registra `pago` y libera la fila | `ObjetosOracleService::cerrarIngreso` desde `POST /api/ingresos/{id}/cobrar` |
+| `pr_ocupacion_filas` | Procedimiento con `SYS_REFCURSOR` | Devuelve fila, capacidad, ocupadas y libres | `GET /api/jefatura/ocupacion` y tabla del panel de Jefatura |
+
+### Trigger de bloqueo
+
+- Tabla: `intento_login` (`idIntento`, `idUsuario`, `correo`, `ip`, `exitoso`, `creadoEn`).
+- Columnas nuevas en `usuario`: `intentosFallidos`, `bloqueado`, `bloqueadoEn`.
+- Es un **compound trigger**: acumula las filas insertadas en `AFTER EACH ROW` y consulta la tabla en `AFTER STATEMENT`. Así se evita `ORA-04091` (tabla mutante).
+- Un login exitoso inserta `exitoso = 1`; el trigger limpia contador y bloqueo.
+- El cuarto intento se rechaza con HTTP `423` antes de validar la contraseña.
+
+Prueba directa:
+
+```sql
+SELECT idUsuario, correo, intentosFallidos, bloqueado, bloqueadoEn
+  FROM usuario
+ WHERE correo = 'operador@parkcontrol.cl';
+
+SELECT idIntento, correo, exitoso, creadoEn
+  FROM intento_login
+ ORDER BY idIntento DESC
+ FETCH FIRST 10 ROWS ONLY;
+```
+
+### Función de tarifa
+
+```sql
+SELECT fn_calcular_tarifa(2, 2, 0) AS normal,
+       fn_calcular_tarifa(2, 2, 1) AS muy_sucio
+  FROM dual;
+```
+
+Con la categoría `SEDAN` (id 2) devuelve `35000` normal y `38000` muy sucio para 2 días.
+
+### Procedimiento de cobro
+
+```sql
+VARIABLE v_monto NUMBER
+VARIABLE v_minutos NUMBER
+VARIABLE v_dias NUMBER
+
+BEGIN
+  pr_cerrar_ingreso(
+    21, DATE '2026-12-03', '10:00', 'debito', 1, 'DEMO',
+    :v_monto, :v_minutos, :v_dias
+  );
+END;
+/
+
+PRINT v_monto v_minutos v_dias
+```
+
+El procedimiento actualiza `ingreso.estado = 'cerrado'`, `fechaTermino`, `montoTotal`, inserta en `pago` y deja la fila disponible para el cursor.
+
+### Cursor de ocupación
+
+```sql
+VARIABLE c REFCURSOR
+EXEC pr_ocupacion_filas(:c)
+PRINT c
+```
+
+La API lo consume con `DB::connection('oracle')->executeProcedureWithCursor('pr_ocupacion_filas')` y el panel de Jefatura muestra la tabla con la etiqueta **Cursor Oracle**.
+
+## MongoDB: incidencias operativas
+
+- Base: `parkcontrol`; colección: `incidencias`.
+- Modelo: `backend/app/Models/Incidencia.php` con conexión `mongodb`.
+- Endpoints autenticados:
+  - `GET /api/incidencias`
+  - `POST /api/incidencias`
+  - `PUT /api/incidencias/{id}`
+  - `DELETE /api/incidencias/{id}`
+- Pantalla: **Incidencias** en el menú lateral. Permite crear, listar, editar y eliminar.
+
+Comprobar directamente en MongoDB:
+
+```powershell
+docker exec parkcontrol-mongo mongosh parkcontrol --quiet --eval "db.incidencias.countDocuments()"
+docker exec parkcontrol-mongo mongosh parkcontrol --quiet --eval "db.incidencias.find().limit(3).toArray()"
+```
+
+## Verificación rápida
+
+```powershell
+# Estado de los contenedores
+docker compose ps
+
+# Verificación Oracle: objetos, función, cursor e intentos
+docker cp backend/database/oracle/verify.sql parkcontrol-oracle:/tmp/verify.sql
+docker exec -e NLS_LANG=AL32UTF8 parkcontrol-oracle `
+  bash -lc "sqlplus -s parkcontrol/Parkcontrol2026!@//localhost:1521/XEPDB1 @/tmp/verify.sql"
+
+# Objetos Oracle válidos
+docker exec parkcontrol-oracle bash -lc "echo \"select object_name, object_type, status from user_objects where object_name in ('FN_CALCULAR_TARIFA','PR_CERRAR_INGRESO','PR_OCUPACION_FILAS','TRG_INTENTO_LOGIN_BLOQUEO');\" | sqlplus -s parkcontrol/Parkcontrol2026!@//localhost:1521/XEPDB1"
+
+# PHP y extensiones dentro de la API
+docker exec parkcontrol-api php -m
+
+# Build del frontend
+cd frontend
+npm.cmd run build
+```
+
 ## Estructura relevante
 
 ```text
 backend/
-  app/Models/Concerns/AtributosOracle.php   Compatibilidad de nombres Oracle
-  app/Http/Controllers/Api/                 API
-  database/oracle/schema.sql                Esquema Oracle
-  database/oracle/seed.sql                  Roles, usuarios, tarifas y catálogos
-  docker/Dockerfile                         PHP + OCI8 + Instant Client
-docker-compose.yml
+  app/Http/Controllers/Api/AuthController.php          Login, intentos y bloqueo
+  app/Http/Controllers/Api/IngresoController.php       Tarifa y cobro
+  app/Http/Controllers/Api/JefaturaController.php      Resumen y cursor
+  app/Http/Controllers/Api/IncidenciaController.php    CRUD MongoDB
+  app/Models/IntentoLogin.php                          Intentos de login
+  app/Models/Incidencia.php                            Documento MongoDB
+  app/Services/ObjetosOracleService.php                Función, procedimiento y cursor
+  app/Services/TarifaService.php                       Invocación de fn_calcular_tarifa
+  database/oracle/schema.sql                           Esquema completo + objetos
+  database/oracle/migrations/001_objetos_eft.sql       Migración incremental
+  database/oracle/demo.sql                             Ingreso DEMO01
+  database/seeders/IncidenciaSeeder.php                Incidencias MongoDB
+  docker/Dockerfile                                    PHP + OCI8 + MongoDB
+docker-compose.yml                                     Oracle + API + MongoDB
+docs/GUION-DEMO.md                                     Guion de 10 minutos
 ```
 
-## Notas
+## Guion de defensa
 
-- El esquema usa `NUMBER`, `VARCHAR2`, `CLOB`, `TIMESTAMP` e identidad (`GENERATED BY DEFAULT AS IDENTITY`).
-- Los nombres de columnas se crean sin comillas (Oracle los guarda en mayúsculas) y Laravel los consulta con su gramática Oracle.
-- El trait `AtributosOracle` permite que Eloquent acceda a los atributos camelCase aunque el driver devuelva las claves en minúsculas.
-- El frontend usa `http://127.0.0.1:8000/api` por defecto.
-
-## Pendiente para la EFT
-
-- Trigger de bloqueo tras 3 intentos fallidos.
-- Función, procedimiento y cursor usados por la aplicación.
-- Integración de MongoDB con CRUD.
-- Guion de demostración de 10 minutos.
+Ver [docs/GUION-DEMO.md](docs/GUION-DEMO.md): secuencia cronometrada, pasos de interfaz, consultas de respaldo y explicación de cada objeto.
