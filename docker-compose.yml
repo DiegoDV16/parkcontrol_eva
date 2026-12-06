@@ -51,6 +51,9 @@ services:
       DB_PASSWORD: "Parkcontrol2026!"
       MONGODB_URI: mongodb://mongo:27017
       MONGODB_DATABASE: parkcontrol
+      ML_SERVICE_URL: http://host.docker.internal:9000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       oracle:
         condition: service_healthy

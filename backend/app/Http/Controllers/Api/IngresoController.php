@@ -111,6 +111,7 @@ class IngresoController extends Controller
             'categoriaServicio',
             'tipoServicioLavado',
             'accesorios',
+            'fotos',
         ])
             ->whereNull('fechaTermino')
             ->orderByDesc('idIngreso')

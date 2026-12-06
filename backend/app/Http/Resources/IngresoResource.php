@@ -99,7 +99,7 @@ class IngresoResource extends JsonResource
             'montoProyectado' => $monto,
             'inspeccionFotos' => $this->whenLoaded('fotos', fn () => $this->fotos->map(fn ($foto) => [
                 'idFoto' => (int) $foto->idFoto,
-                'url' => $request->getSchemeAndHttpHost().'/storage/'.$foto->ruta,
+                'url' => '/storage/'.$foto->ruta,
             ])->values()),
         ];
     }

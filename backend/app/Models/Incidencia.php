@@ -8,7 +8,7 @@ class Incidencia extends Model
 {
     protected $connection = 'mongodb';
 
-    protected $collection = 'incidencias';
+    protected $table = 'incidencias';
 
     protected $fillable = [
         'tipo',
