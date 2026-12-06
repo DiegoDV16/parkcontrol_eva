@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faCar, faKey, faPlaneArrival, faUserPen } from '@fortawesome/free-solid-svg-icons'
+import { faCar, faKey, faPlaneArrival, faUser, faUserPen } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -92,6 +92,7 @@ const byPrefixAndName = {
     car: faCar,
     key: faKey,
     planeArrival: faPlaneArrival,
+    user: faUser,
     userPen: faUserPen,
   },
 }
@@ -423,7 +424,11 @@ export function RecepcionPage() {
             titulo="Datos del cliente"
             descripcion="Identificación y datos de contacto"
           >
-            <Subseccion icono="cliente" titulo="Identificación">
+            <Subseccion
+              icono="cliente"
+              fontAwesomeIcon={byPrefixAndName.fas['user']}
+              titulo="Identificación"
+            >
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <label htmlFor="rRut" className="pc-label">RUT *</label>
@@ -471,7 +476,11 @@ export function RecepcionPage() {
             titulo="Vehículo"
             descripcion="Patente, marca y modelo. El tipo y la tarifa se asignan automáticamente"
           >
-            <Subseccion icono="auto" titulo="Identificación del vehículo">
+            <Subseccion
+              icono="auto"
+              fontAwesomeIcon={byPrefixAndName.fas['car']}
+              titulo="Identificación del vehículo"
+            >
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
                   <label htmlFor="rPatente" className="pc-label">Patente *</label>

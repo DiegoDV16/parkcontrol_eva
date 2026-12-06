@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faUsers } from '@fortawesome/free-solid-svg-icons'
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 
@@ -28,7 +31,17 @@ const menu = [
   { clave: 'config', texto: 'Configuración', ruta: '/configuracion', disponible: false },
 ]
 
+const iconosFontAwesome: Record<string, IconDefinition> = {
+  usuarios: faUsers,
+}
+
 function Icono({ nombre }: { nombre: string }) {
+  const fontAwesome = iconosFontAwesome[nombre]
+
+  if (fontAwesome) {
+    return <FontAwesomeIcon icon={fontAwesome} className="h-5 w-5" />
+  }
+
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-5 w-5">
       <path d={iconos[nombre] ?? iconos.inicio} strokeLinecap="round" strokeLinejoin="round" />
