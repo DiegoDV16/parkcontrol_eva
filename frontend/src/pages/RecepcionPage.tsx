@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faCar, faKey, faPlaneArrival } from '@fortawesome/free-solid-svg-icons'
+import { faCar, faKey, faPlaneArrival, faUserPen } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -92,6 +92,7 @@ const byPrefixAndName = {
     car: faCar,
     key: faKey,
     planeArrival: faPlaneArrival,
+    userPen: faUserPen,
   },
 }
 
@@ -418,6 +419,7 @@ export function RecepcionPage() {
                 <form onSubmit={enviar} className="space-y-4" noValidate>
           <SeccionFormulario
             icono="cliente"
+            fontAwesomeIcon={byPrefixAndName.fas['userPen']}
             titulo="Datos del cliente"
             descripcion="Identificación y datos de contacto"
           >
