@@ -73,18 +73,21 @@ SELECT correo, intentosFallidos, bloqueado, bloqueadoEn
 
 1. Entrar como operador o administrador.
 2. Ir a **Recepción en patio**.
-3. Seleccionar cliente, vehículo, fila A y categoría **SEDAN**.
-4. Elegir fecha de inicio y fecha de regreso para 2 días.
-5. Mostrar la estimación: 2 días, lavado `$15.000`, total `$35.000` y la etiqueta **Oracle fn_calcular_tarifa**.
-6. Marcar “Vehículo muy sucio” y mostrar cómo cambia el total a `$38.000`.
-7. Registrar el ingreso.
+3. Seleccionar cliente, vehículo, fila A, marca **Citroen** y modelo **C3**.
+4. Mostrar que ya no hay selectores de tipo ni de categoría: aparece automáticamente **HATCHBACK / CITY CAR**, $11.000 normal y $14.000 muy sucio.
+5. Elegir fecha de inicio y fecha de regreso para 2 días. El total debe ser `$31.000` y mostrar la etiqueta **Oracle fn_calcular_tarifa**.
+6. Cambiar la marca a **Ford** y el modelo a **F-150**: ahora aparece **PICKUP FULL SIZE**, $25.000 normal y $28.000 muy sucio; para 2 días el total es `$45.000`.
+7. Marcar “Vehículo muy sucio” y mostrar cómo el total sube a `$48.000`.
+8. Registrar el ingreso.
 
 **Qué explicar**
 
+- El tipo y la tarifa se derivan del modelo en la base (`modelo.idTipoVehiculo` y `modelo.idCategoriaServicio`). No se pueden combinar Citroën C3 con Ford F-150.
+- El backend vuelve a resolver tipo y tarifa desde `idModelo`; no confía en lo que envíe el frontend.
 - La función recibe días, categoría y flag de “muy sucio”; consulta `categoria_servicio` y `tarifa_servicio` y aplica los tramos de estadía.
 - Laravel la invoca en `TarifaService::tarifaBaseOracle()` y en `IngresoController::estimar()`.
 - El monto de la respuesta es el mismo que calculaba la lógica PHP anterior, pero ahora la regla vive en Oracle.
-- Código: `backend/app/Services/TarifaService.php`, `backend/app/Http/Controllers/Api/IngresoController.php`.
+- Código: `backend/app/Models/Modelo.php`, `backend/app/Http/Controllers/Api/CatalogoController.php`, `backend/app/Services/TarifaService.php`, `backend/app/Http/Controllers/Api/IngresoController.php`.
 
 **Consulta de respaldo**
 

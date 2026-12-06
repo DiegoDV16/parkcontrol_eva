@@ -82,6 +82,24 @@ docker exec -e NLS_LANG=AL32UTF8 parkcontrol-oracle `
 
 La migración amplía `marca` y `modelo` a `VARCHAR2(40 CHAR)` y agrega solo lo que no existe. Incluye, entre otras: Toyota, Nissan, Hyundai, Kia, Ford, Chevrolet, Suzuki, Mazda, Honda, Mitsubishi, Subaru, Volkswagen, Peugeot, Renault, Citroen, Fiat, Jeep, Ram, BMW, Audi, Mercedes-Benz, Volvo, Lexus, Porsche, Tesla, BYD, MG, Chery, Great Wall, Haval, Changan, JAC, Maxus, Isuzu, Land Rover, Jaguar, Cupra, Skoda, Opel y Rolls-Royce.
 
+### Tarifa automática por modelo
+
+El tipo de vehículo y la tarifa **no se eligen manualmente**. Cada fila de `modelo` tiene `idTipoVehiculo` e `idCategoriaServicio`, y la API los deriva del `idModelo`:
+
+- Citroën C3 → `HATCHBACK` / `CITY CAR` → $11.000 normal, $14.000 muy sucio.
+- Ford F-150 → `PICKUP FULL SIZE` / `PICKUP FULL SIZE` → $25.000 normal, $28.000 muy sucio.
+- Toyota Hilux → `CAMIONETA` / `SUV / CAMIONETA 2 CORRIDAS` → $18.000 normal, $20.000 muy sucio.
+
+El formulario de Recepción solo pide marca y modelo; muestra como texto el tipo y la tarifa asignados y el checkbox de “muy sucio”. El backend ignora cualquier `idTipoVehiculo` o `idCategoriaServicio` enviado por el cliente y vuelve a resolverlos desde el modelo. Los servicios se renombraron para no usar modelos: `PICKUP FULL SIZE`, `SUV 3 CORRIDAS`, `SUV / CAMIONETA 2 CORRIDAS`, etc.
+
+Para una base existente, aplica la clasificación:
+
+```powershell
+docker cp backend/database/oracle/migrations/003_modelo_tipo_tarifa.sql parkcontrol-oracle:/tmp/003_modelo_tipo_tarifa.sql
+docker exec -e NLS_LANG=AL32UTF8 parkcontrol-oracle `
+  bash -lc "sqlplus -s parkcontrol/Parkcontrol2026!@//localhost:1521/XEPDB1 @/tmp/003_modelo_tipo_tarifa.sql"
+```
+
 ### Frontend
 
 ```powershell
@@ -225,6 +243,7 @@ backend/
   database/oracle/schema.sql                           Esquema completo + objetos
   database/oracle/migrations/001_objetos_eft.sql       Migración incremental de objetos
   database/oracle/migrations/002_catalogo_vehiculos_chile.sql  Catálogo Chile (59 marcas / 489 modelos)
+  database/oracle/migrations/003_modelo_tipo_tarifa.sql        Tipo y tarifa por modelo
   database/oracle/demo.sql                             Ingreso DEMO01
   database/seeders/IncidenciaSeeder.php                Incidencias MongoDB
   docker/Dockerfile                                    PHP + OCI8 + MongoDB
