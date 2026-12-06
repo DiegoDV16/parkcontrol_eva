@@ -52,8 +52,8 @@ Admin2026!
 
 1. Ir a **Inspección vehicular**.
 2. Seleccionar el ingreso activo.
-3. En una fotografía, presionar **Detectar daños**.
-4. Revisar los rectángulos y porcentajes de confianza.
+3. Presionar **Analizar todas** para procesar todas las fotos del ingreso, o **Detectar daños** en una foto específica.
+4. Revisar el resumen con los rectángulos y porcentajes de confianza de cada imagen.
 
 El servicio ML debe estar corriendo en el PC:
 

@@ -21,6 +21,79 @@ interface Props {
   nota?: string
 }
 
+function VistaDeteccion({
+  foto,
+  resultado,
+  mostrarModelo = true,
+}: {
+  foto: FotoInspeccion
+  resultado: DeteccionDaniosResponse
+  mostrarModelo?: boolean
+}) {
+  return (
+    <div className="space-y-3">
+      <div
+        className="relative mx-auto w-full overflow-hidden rounded-lg border border-pc-border bg-black"
+        style={{ aspectRatio: `${resultado.ancho} / ${resultado.alto}` }}
+      >
+        <img
+          src={foto.url}
+          alt="Fotografía analizada"
+          className="h-full w-full object-contain"
+        />
+        {resultado.detecciones.map((item, indice) => {
+          const [x1, y1, x2, y2] = item.bbox
+          const left = (x1 / resultado.ancho) * 100
+          const top = (y1 / resultado.alto) * 100
+          const width = ((x2 - x1) / resultado.ancho) * 100
+          const height = ((y2 - y1) / resultado.alto) * 100
+
+          return (
+            <div
+              key={`${item.clase}-${indice}`}
+              className="absolute border-2 border-pc-warn bg-pc-warn/10"
+              style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }}
+            >
+              <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-black/85 px-1.5 py-0.5 text-[10px] font-semibold text-pc-warn">
+                {item.claseEs} · {Math.round(item.confianza * 100)}%
+              </span>
+            </div>
+          )
+        })}
+      </div>
+
+      <div className="space-y-2">
+        {resultado.detecciones.length === 0 ? (
+          <p className="text-sm text-pc-muted">
+            No se detectaron daños con la confianza mínima configurada. La foto puede estar borrosa,
+            muy oscura o el daño puede ser demasiado pequeño.
+          </p>
+        ) : (
+          resultado.detecciones.map((item, indice) => (
+            <div
+              key={`${item.clase}-detalle-${indice}`}
+              className="flex items-center justify-between gap-3 rounded-lg border border-pc-border px-3 py-2 text-sm"
+            >
+              <span>{item.claseEs}</span>
+              <span className="font-semibold text-pc-warn">
+                {Math.round(item.confianza * 100)}% de confianza
+              </span>
+            </div>
+          ))
+        )}
+      </div>
+
+      {mostrarModelo && (
+        <p className="text-xs text-pc-muted">
+          Modelo: {resultado.modelo}
+          {resultado.ms !== undefined ? ` · ${resultado.ms} ms` : ''}.
+          {' '}Detección asistida: el operador debe confirmar cada daño.
+        </p>
+      )}
+    </div>
+  )
+}
+
 export function FotosVehiculo({
   fotos,
   pendientes = [],
@@ -44,7 +117,17 @@ export function FotosVehiculo({
     foto: FotoInspeccion
     resultado: DeteccionDaniosResponse
   } | null>(null)
+  const [analizandoTodas, setAnalizandoTodas] = useState(false)
+  const [progreso, setProgreso] = useState<{ actual: number; total: number } | null>(null)
+  const [resultados, setResultados] = useState<Array<{
+    foto: FotoInspeccion
+    resultado: DeteccionDaniosResponse
+  }> | null>(null)
   const total = fotos.length + pendientes.length
+  const totalDanios = resultados?.reduce(
+    (suma, item) => suma + item.resultado.detecciones.length,
+    0,
+  ) ?? 0
 
   function abrirCamara() {
     if (puedeUsarCamaraWeb) {
@@ -69,6 +152,41 @@ export function FotosVehiculo({
       setErrorDeteccion(fallo instanceof Error ? fallo.message : 'No se pudieron analizar los daños.')
     } finally {
       setDetectandoId(null)
+    }
+  }
+
+  async function detectarTodas() {
+    if (!onDetectar || fotos.length === 0) return
+
+    setAnalizandoTodas(true)
+    setErrorDeteccion(null)
+    setResultados(null)
+
+    const acumulados: Array<{ foto: FotoInspeccion; resultado: DeteccionDaniosResponse }> = []
+    let fallos = 0
+
+    for (let indice = 0; indice < fotos.length; indice += 1) {
+      setProgreso({ actual: indice + 1, total: fotos.length })
+
+      try {
+        const resultado = await onDetectar(fotos[indice])
+        acumulados.push({ foto: fotos[indice], resultado })
+      } catch {
+        fallos += 1
+      }
+    }
+
+    setProgreso(null)
+    setAnalizandoTodas(false)
+
+    if (acumulados.length > 0) {
+      setResultados(acumulados)
+    }
+
+    if (fallos > 0) {
+      setErrorDeteccion(
+        `No se pudieron analizar ${fallos} de ${fotos.length} fotografía(s). Revisa el servicio ML e inténtalo nuevamente.`,
+      )
     }
   }
 
@@ -128,6 +246,24 @@ export function FotosVehiculo({
         )}
       </div>
 
+      {!soloLectura && onDetectar && fotos.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="pc-btn-primary"
+            disabled={analizandoTodas || detectandoId !== null || guardando}
+            onClick={() => void detectarTodas()}
+          >
+            {analizandoTodas
+              ? `Analizando ${progreso?.actual ?? 0}/${progreso?.total ?? fotos.length}…`
+              : `Analizar todas (${fotos.length})`}
+          </button>
+          <span className="text-xs text-pc-muted">
+            Recorre todas las fotos guardadas y muestra los daños detectados.
+          </span>
+        </div>
+      )}
+
       {nota && <p className="mt-2 text-xs text-pc-muted">{nota}</p>}
       {!soloLectura && !puedeUsarCamaraWeb && (
         <p className="mt-1 text-xs text-pc-muted">
@@ -157,7 +293,7 @@ export function FotosVehiculo({
                 <button
                   type="button"
                   className="absolute bottom-2 left-2 rounded-md bg-pc-mint/95 px-2 py-1 text-[11px] font-bold text-[#04121d] hover:brightness-110 disabled:opacity-60"
-                  disabled={detectandoId !== null}
+                  disabled={detectandoId !== null || analizandoTodas}
                   onClick={() => void detectar(foto)}
                 >
                   {detectandoId === foto.idFoto ? 'Analizando…' : 'Detectar daños'}
@@ -208,62 +344,50 @@ export function FotosVehiculo({
         ancho="max-w-4xl"
       >
         {deteccion && (
-          <div className="space-y-4">
-            <div
-              className="relative mx-auto w-full overflow-hidden rounded-lg border border-pc-border bg-black"
-              style={{ aspectRatio: `${deteccion.resultado.ancho} / ${deteccion.resultado.alto}` }}
-            >
-              <img
-                src={deteccion.foto.url}
-                alt="Fotografía analizada"
-                className="h-full w-full object-contain"
-              />
-              {deteccion.resultado.detecciones.map((item, indice) => {
-                const [x1, y1, x2, y2] = item.bbox
-                const left = (x1 / deteccion.resultado.ancho) * 100
-                const top = (y1 / deteccion.resultado.alto) * 100
-                const width = ((x2 - x1) / deteccion.resultado.ancho) * 100
-                const height = ((y2 - y1) / deteccion.resultado.alto) * 100
+          <VistaDeteccion foto={deteccion.foto} resultado={deteccion.resultado} />
+        )}
+      </Modal>
 
-                return (
-                  <div
-                    key={`${item.clase}-${indice}`}
-                    className="absolute border-2 border-pc-warn bg-pc-warn/10"
-                    style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }}
-                  >
-                    <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-black/85 px-1.5 py-0.5 text-[10px] font-semibold text-pc-warn">
-                      {item.claseEs} · {Math.round(item.confianza * 100)}%
-                    </span>
-                  </div>
-                )
-              })}
+      <Modal
+        abierto={resultados !== null}
+        titulo={`Análisis de ${resultados?.length ?? 0} fotografía(s)`}
+        onCerrar={() => setResultados(null)}
+        ancho="max-w-5xl"
+      >
+        {resultados && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <span className="rounded-full bg-pc-mint/10 px-3 py-1 text-pc-mint">
+                {resultados.length} foto(s) analizada(s)
+              </span>
+              <span className="rounded-full bg-pc-warn/10 px-3 py-1 text-pc-warn">
+                {totalDanios} detección(es)
+              </span>
             </div>
 
-            <div className="space-y-2">
-              {deteccion.resultado.detecciones.length === 0 ? (
-                <p className="text-sm text-pc-muted">
-                  No se detectaron daños con la confianza mínima configurada. La foto puede estar borrosa,
-                  muy oscura o el daño puede ser demasiado pequeño.
-                </p>
-              ) : (
-                deteccion.resultado.detecciones.map((item, indice) => (
-                  <div
-                    key={`${item.clase}-detalle-${indice}`}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-pc-border px-3 py-2 text-sm"
-                  >
-                    <span>{item.claseEs}</span>
-                    <span className="font-semibold text-pc-warn">
-                      {Math.round(item.confianza * 100)}% de confianza
+            <div className="max-h-[72vh] space-y-4 overflow-y-auto pr-1">
+              {resultados.map((item, indice) => (
+                <div
+                  key={`resultado-${item.foto.idFoto}`}
+                  className="rounded-xl border border-pc-border bg-pc-panel2/25 p-3"
+                >
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-bold">Foto {indice + 1} · #{item.foto.idFoto}</p>
+                    <span className="text-xs text-pc-muted">
+                      {item.resultado.detecciones.length} daño(s) detectado(s)
                     </span>
                   </div>
-                ))
-              )}
+                  <VistaDeteccion
+                    foto={item.foto}
+                    resultado={item.resultado}
+                    mostrarModelo={false}
+                  />
+                </div>
+              ))}
             </div>
 
             <p className="text-xs text-pc-muted">
-              Modelo: {deteccion.resultado.modelo}
-              {deteccion.resultado.ms !== undefined ? ` · ${deteccion.resultado.ms} ms` : ''}.
-              {' '}Detección asistida: el operador debe confirmar cada daño.
+              Detección asistida: el operador debe confirmar cada daño antes de registrar un cobro.
             </p>
           </div>
         )}

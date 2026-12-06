@@ -260,7 +260,7 @@ El servicio `ml/` usa un modelo YOLO ya entrenado sobre [CarDD](https://cardd-us
 - Foco roto
 - Neumático bajo
 
-El resultado se muestra sobre la foto en **Inspección vehicular** y se guarda en MongoDB (`inferencias_danio`). Es una **detección asistida**: el operador debe confirmar el daño.
+El resultado se muestra sobre la foto en **Inspección vehicular**. El botón **Analizar todas** procesa todas las fotos del ingreso y muestra un resumen; cada inferencia se guarda en MongoDB (`inferencias_danio`). Es una **detección asistida**: el operador debe confirmar el daño.
 
 ```powershell
 cd ml
