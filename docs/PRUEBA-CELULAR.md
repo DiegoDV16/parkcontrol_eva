@@ -52,6 +52,8 @@ Admin2026!
 
 1. Ir a **Inspección vehicular**.
 2. Seleccionar el ingreso activo.
+Las fotos se aceptan hasta **25 MB** cada una. Si una falla, la aplicación muestra el nombre del archivo y el motivo, sin descartar las demás.
+
 3. Presionar **Analizar todas** para procesar todas las fotos del ingreso, o **Detectar daños** en una foto específica.
 4. Revisar el resumen con los rectángulos y porcentajes de confianza de cada imagen.
 

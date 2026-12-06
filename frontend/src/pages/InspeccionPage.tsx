@@ -46,26 +46,46 @@ export function InspeccionPage() {
     )))
   }
 
+  function agregarFotos(idIngreso: number, nuevas: FotoInspeccion[]) {
+    setIngresos((previos) => previos.map((ingreso) => (
+      ingreso.idIngreso === idIngreso
+        ? { ...ingreso, inspeccionFotos: [...(ingreso.inspeccionFotos ?? []), ...nuevas] }
+        : ingreso
+    )))
+  }
+
   async function agregar(archivos: File[]) {
     if (!seleccionado) return
 
+    const idIngreso = seleccionado.idIngreso
     setGuardando(true)
     setMensaje(null)
     setError(null)
 
-    try {
-      const subidas: FotoInspeccion[] = []
-      for (const archivo of archivos) {
-        const respuesta = await subirFotoInspeccion(seleccionado.idIngreso, archivo)
-        subidas.push(respuesta.data)
+    let subidas = 0
+    const errores: string[] = []
+
+    for (const archivo of archivos) {
+      try {
+        const respuesta = await subirFotoInspeccion(idIngreso, archivo)
+        // Se agrega de inmediato para no perder fotos si otra falla.
+        agregarFotos(idIngreso, [respuesta.data])
+        subidas += 1
+      } catch (fallo) {
+        const detalle = fallo instanceof ApiError ? fallo.message : 'no se pudo subir'
+        errores.push(`${archivo.name}: ${detalle}`)
       }
-      actualizarFotos(seleccionado.idIngreso, [...fotos, ...subidas])
-      setMensaje(`${subidas.length} fotografía(s) guardada(s).`)
-    } catch (fallo) {
-      setError(fallo instanceof ApiError ? fallo.message : 'No se pudieron subir las fotografías.')
-    } finally {
-      setGuardando(false)
     }
+
+    if (subidas > 0) {
+      setMensaje(`${subidas} fotografía(s) guardada(s).`)
+    }
+
+    if (errores.length > 0) {
+      setError(errores.join(' '))
+    }
+
+    setGuardando(false)
   }
 
   async function eliminar(idFoto: number) {

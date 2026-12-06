@@ -26,7 +26,12 @@ class FotoInspeccionController extends Controller
     public function store(Request $request, Ingreso $ingreso): JsonResponse
     {
         $request->validate([
-            'imagen' => ['required', 'file', 'mimes:jpeg,jpg,png,webp', 'max:8192'],
+            'imagen' => ['required', 'file', 'mimes:jpeg,jpg,png,webp', 'max:25600'],
+        ], [
+            'imagen.required' => 'No se recibió la fotografía. Si es muy pesada, intenta con una imagen menor a 25 MB.',
+            'imagen.file' => 'La fotografía no se subió correctamente.',
+            'imagen.mimes' => 'La fotografía debe ser JPG, PNG o WebP.',
+            'imagen.max' => 'La fotografía no puede superar los 25 MB.',
         ]);
 
         $ruta = $request->file('imagen')->store('inspecciones', 'public');

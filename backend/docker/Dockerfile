@@ -22,6 +22,7 @@ RUN mkdir -p /opt/oracle && cd /opt/oracle \
  && rm -f basic.zip sdk.zip
 
 COPY apache-vhost.conf /etc/apache2/sites-available/000-default.conf
+COPY php-uploads.ini /usr/local/etc/php/conf.d/zz-parkcontrol-uploads.ini
 COPY entrypoint.sh /usr/local/bin/parkcontrol-entrypoint
 RUN a2enmod rewrite && chmod +x /usr/local/bin/parkcontrol-entrypoint
 ENV LD_LIBRARY_PATH=/opt/oracle/instantclient
