@@ -27,4 +27,24 @@ class StoreUsuarioRequest extends FormRequest
             'contrasena' => ['required', 'string', 'min:8', 'max:255'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'idRol.required' => 'Selecciona un rol para el usuario.',
+            'idRol.exists' => 'El rol seleccionado no es válido.',
+            'rut.required' => 'Ingresa el RUT del usuario.',
+            'rut.unique' => 'Ya existe un usuario con ese RUT.',
+            'nombres.required' => 'Ingresa el nombre del usuario.',
+            'apellidoPaterno.required' => 'Ingresa el apellido paterno del usuario.',
+            'correo.required' => 'Ingresa el correo del usuario.',
+            'correo.email' => 'Ingresa un correo electrónico válido.',
+            'correo.unique' => 'Ya existe un usuario con ese correo.',
+            'contrasena.required' => 'Ingresa una contraseña inicial.',
+            'contrasena.min' => 'La contraseña debe tener al menos 8 caracteres.',
+        ];
+    }
 }

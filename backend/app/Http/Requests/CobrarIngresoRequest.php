@@ -23,4 +23,20 @@ class CobrarIngresoRequest extends FormRequest
             'referencia' => ['nullable', 'string', 'max:50'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'fechaRegreso.required' => 'Indica la fecha de llegada del vehículo.',
+            'fechaRegreso.date' => 'La fecha de llegada no es válida.',
+            'horaRegreso.required' => 'Indica la hora de llegada del vehículo.',
+            'horaRegreso.date_format' => 'La hora de llegada debe tener el formato HH:MM.',
+            'metodo.required' => 'Selecciona el método de pago.',
+            'metodo.in' => 'Selecciona un método de pago válido.',
+            'referencia.max' => 'La referencia no puede superar los 50 caracteres.',
+        ];
+    }
 }

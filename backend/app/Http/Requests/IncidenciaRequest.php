@@ -26,4 +26,22 @@ class IncidenciaRequest extends FormRequest
             'descripcion' => ['required', 'string', 'max:1000'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'tipo.required' => 'Selecciona el tipo de incidencia.',
+            'tipo.in' => 'Selecciona un tipo de incidencia válido.',
+            'gravedad.required' => 'Selecciona la gravedad de la incidencia.',
+            'gravedad.in' => 'Selecciona una gravedad válida.',
+            'estado.in' => 'Selecciona un estado válido.',
+            'fechaEvento.required' => 'Indica la fecha del evento.',
+            'fechaEvento.date' => 'La fecha del evento no es válida.',
+            'descripcion.required' => 'Describe brevemente lo que ocurrió.',
+            'descripcion.max' => 'La descripción no puede superar los 1000 caracteres.',
+        ];
+    }
 }

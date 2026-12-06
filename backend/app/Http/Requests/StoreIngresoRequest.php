@@ -66,6 +66,34 @@ class StoreIngresoRequest extends FormRequest
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'rut.required' => 'Ingresa el RUT del cliente.',
+            'nombres.required' => 'Ingresa el nombre del cliente.',
+            'apellidoPaterno.required' => 'Ingresa el apellido paterno del cliente.',
+            'correo.email' => 'Ingresa un correo electrónico válido.',
+            'patente.required' => 'Ingresa la patente del vehículo.',
+            'idModelo.required' => 'Selecciona la marca y el modelo del vehículo.',
+            'idModelo.exists' => 'El modelo seleccionado no está disponible.',
+            'idFila.required' => 'Selecciona una fila para el vehículo.',
+            'idFila.exists' => 'La fila seleccionada no está disponible.',
+            'idTipoServicioLavado.exists' => 'Selecciona un servicio de lavado válido.',
+            'fechaInicio.required' => 'Indica la fecha de ingreso.',
+            'horaInicio.required' => 'Indica la hora de ingreso.',
+            'fechaRegreso.after_or_equal' => 'La fecha de regreso no puede ser anterior a la fecha de ingreso.',
+            'horaRegreso.date_format' => 'La hora de regreso debe tener el formato HH:MM.',
+            'numeroVuelo.max' => 'El número de vuelo no puede superar los 12 caracteres.',
+            'observacion.max' => 'Las observaciones no pueden superar los 500 caracteres.',
+            'accesorios.*.cantidad.min' => 'La cantidad de cada accesorio debe ser al menos 1.',
+            'accesorios.*.cantidad.max' => 'La cantidad de cada accesorio no puede superar 10.',
+            'accesorios.*.idServicioExtra.exists' => 'Uno de los accesorios seleccionados no está disponible.',
+        ];
+    }
+
     protected function prepareForValidation(): void
     {
         $this->merge([

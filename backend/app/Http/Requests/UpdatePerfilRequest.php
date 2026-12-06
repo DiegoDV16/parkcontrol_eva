@@ -24,4 +24,15 @@ class UpdatePerfilRequest extends FormRequest
             'apellidoMaterno' => ['nullable', 'string', 'max:30'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'nombres.required' => 'Ingresa tu nombre.',
+            'apellidoPaterno.required' => 'Ingresa tu apellido paterno.',
+        ];
+    }
 }
