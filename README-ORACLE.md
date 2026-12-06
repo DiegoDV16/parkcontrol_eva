@@ -29,7 +29,15 @@ cd ..
 docker compose up -d --build
 ```
 
-La primera vez Oracle tarda uno o dos minutos. El volumen de datos se llama `parkcontrol_oracle_data` y el de MongoDB `parkcontrol_mongo_data`; ambos sobreviven a `docker compose down` (sin `-v`).
+La primera vez Oracle tarda uno o dos minutos. El volumen de datos se llama `parkcontrol_oracle_data`, el de MongoDB `parkcontrol_mongo_data` y el de dependencias PHP `parkcontrol_api_vendor`; sobreviven a `docker compose down` (sin `-v`).
+
+### Rendimiento local
+
+El código se monta desde Windows, pero `vendor/` vive en el volumen Linux `parkcontrol_api_vendor`. Así Laravel no lee cientos de archivos PHP desde el disco compartido de Docker Desktop. Si el volumen está vacío, el entrypoint ejecuta `composer install` una sola vez.
+
+- Si actualizas dependencias con Composer en el host, sincroniza el volumen: `docker exec parkcontrol-api composer install`.
+- El catálogo de 59 marcas / 489 modelos se cachea 10 minutos. Si cambias precios o catálogos directamente en Oracle, ejecuta `docker exec parkcontrol-api php artisan cache:clear`.
+- `docker compose down -v` elimina también `parkcontrol_api_vendor`; la siguiente ejecución reinstala Composer.
 
 ### Esquema y datos base
 
@@ -276,8 +284,9 @@ backend/
   database/oracle/migrations/004_servicios_lavado.sql          Servicios y precios de lavado/aspirado
   database/oracle/demo.sql                             Ingreso DEMO01
   database/seeders/IncidenciaSeeder.php                Incidencias MongoDB
-  docker/Dockerfile                                    PHP + OCI8 + MongoDB
-docker-compose.yml                                     Oracle + API + MongoDB
+  docker/Dockerfile                                    PHP + OCI8 + MongoDB + Composer
+  docker/entrypoint.sh                                 Vendor en volumen + config cache
+docker-compose.yml                                     Oracle + API + MongoDB + volúmenes
 docs/GUION-DEMO.md                                     Guion de 10 minutos
 ```
 
