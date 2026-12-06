@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faCar } from '@fortawesome/free-solid-svg-icons'
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { CobroModal } from '../components/CobroModal'
@@ -83,6 +86,13 @@ type IconoSeccionNombre =
   | 'camara'
   | 'resumen'
 
+// Adaptador para usar la sintaxis de Font Awesome Kit: byPrefixAndName.fas['car'].
+const byPrefixAndName = {
+  fas: {
+    car: faCar,
+  },
+}
+
 const ICONOS_SECCION: Record<IconoSeccionNombre, string> = {
   cliente: 'M16 21v-2a4 4 0 0 0-8 0v2M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8',
   contacto: 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.8.3 1.6.5 2.4a2 2 0 0 1-.4 2.1L8 9.5a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.8.2 1.6.4 2.4.5a2 2 0 0 1 2 2z',
@@ -109,11 +119,13 @@ function IconoSeccion({ nombre, className = 'h-5 w-5' }: { nombre: IconoSeccionN
 
 function SeccionFormulario({
   icono,
+  fontAwesomeIcon,
   titulo,
   descripcion,
   children,
 }: {
   icono: IconoSeccionNombre
+  fontAwesomeIcon?: IconDefinition
   titulo: string
   descripcion: string
   children: ReactNode
@@ -122,7 +134,9 @@ function SeccionFormulario({
     <section className="pc-card overflow-hidden">
       <div className="flex items-start gap-3 border-b border-pc-border bg-pc-panel2/25 px-4 py-3.5 sm:px-5">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-pc-mint/30 bg-pc-mint/10 text-pc-mint">
-          <IconoSeccion nombre={icono} />
+          {fontAwesomeIcon
+            ? <FontAwesomeIcon icon={fontAwesomeIcon} className="h-5 w-5" />
+            : <IconoSeccion nombre={icono} />}
         </span>
         <div className="min-w-0">
           <h2 className="text-sm font-semibold">{titulo}</h2>
@@ -445,6 +459,7 @@ export function RecepcionPage() {
 
           <SeccionFormulario
             icono="auto"
+            fontAwesomeIcon={byPrefixAndName.fas['car']}
             titulo="Vehículo"
             descripcion="Patente, marca y modelo. El tipo y la tarifa se asignan automáticamente"
           >
