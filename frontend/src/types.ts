@@ -58,6 +58,12 @@ export interface Fila {
 export interface ModeloCatalogo {
   idModelo: number
   modelo: string
+  idTipoVehiculo: number | null
+  tipoVehiculo: string | null
+  idCategoriaServicio: number | null
+  categoria: string | null
+  precioNormal: number
+  precioMuySucio: number | null
 }
 
 export interface MarcaCatalogo {
@@ -135,9 +141,7 @@ export interface IngresoPayload {
   correo?: string | null
   patente: string
   idModelo: number
-  idTipoVehiculo: number
   idFila: number
-  idCategoriaServicio?: number | null
   muySucio?: boolean
   accesorios?: Array<{ idServicioExtra: number; cantidad: number }>
   idServicioExtra?: number | null
