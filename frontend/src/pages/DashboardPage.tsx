@@ -36,11 +36,15 @@ function duracion(minutos: number): string {
   return restoHoras > 0 ? `${dias} d ${restoHoras} h` : `${dias} d`
 }
 
-function textoLlegada(fecha: string | null, hora: string | null): { texto: string; atrasado: boolean } {
+function textoLlegada(
+  fecha: string | null,
+  hora: string | null,
+  ahora: number,
+): { texto: string; atrasado: boolean } {
   if (!fecha || !hora) return { texto: 'Sin programar', atrasado: false }
 
   const destino = new Date(`${fecha}T${hora}:00`).getTime()
-  const minutos = Math.round((destino - Date.now()) / 60000)
+  const minutos = Math.round((destino - ahora) / 60000)
 
   if (minutos < 0) {
     return { texto: `Atrasado ${duracion(minutos)}`, atrasado: true }
@@ -59,6 +63,12 @@ function InicioOperador() {
   const [historial, setHistorial] = useState<Paginated<HistorialItem> | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [ahora, setAhora] = useState(() => Date.now())
+
+  useEffect(() => {
+    const intervalo = window.setInterval(() => setAhora(Date.now()), 60_000)
+    return () => window.clearInterval(intervalo)
+  }, [])
 
   useEffect(() => {
     let activo = true
@@ -100,15 +110,17 @@ function InicioOperador() {
   const porcentajeOcupacion = capacidad > 0 ? Math.round((ocupadas / capacidad) * 100) : 0
   const sinFotos = activos.filter((ingreso) => (ingreso.inspeccionFotos?.length ?? 0) === 0).length
   const filasLlenas = filas.filter((fila) => fila.libres === 0).length
-  const llegadas = activos
-    .filter((ingreso) => ingreso.fechaRegreso && ingreso.horaRegreso)
+  const llegadasProgramadas = activos.filter(
+    (ingreso) => ingreso.fechaRegreso && ingreso.horaRegreso,
+  )
+  const llegadas = llegadasProgramadas
     .map((ingreso) => ({
       ingreso,
-      ...textoLlegada(ingreso.fechaRegreso, ingreso.horaRegreso),
+      ...textoLlegada(ingreso.fechaRegreso, ingreso.horaRegreso, ahora),
       timestamp: new Date(`${ingreso.fechaRegreso}T${ingreso.horaRegreso}:00`).getTime(),
     }))
-    .sort((a, b) => a.timestamp - b.timestamp)
-    .slice(0, 6)
+    .sort((a, b) => Math.abs(a.timestamp - ahora) - Math.abs(b.timestamp - ahora))
+    .slice(0, 5)
 
   return (
     <div className="space-y-5">
@@ -150,7 +162,7 @@ function InicioOperador() {
         </div>
         <div className="pc-card p-4">
           <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-pc-muted">Llegadas próximas</p>
-          <p className="mt-2 text-3xl font-bold">{llegadas.length}</p>
+          <p className="mt-2 text-3xl font-bold">{llegadasProgramadas.length}</p>
           <p className="mt-1 text-xs text-pc-muted">programadas en el patio</p>
         </div>
         <div className="pc-card p-4">
