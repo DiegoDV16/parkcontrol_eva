@@ -1,9 +1,15 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type MouseEvent as ReactMouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Modal } from '../components/Modal'
 import { useAuth } from '../auth/AuthContext'
 import { ApiError, actualizarIngreso, listarFilas, listarHistorial } from '../lib/api'
 import type { Fila, HistorialItem, Paginated } from '../types'
+
+interface MenuAcciones {
+  item: HistorialItem
+  left: number
+  top: number
+}
 
 interface FormEdicion {
   nombres: string
@@ -66,6 +72,7 @@ export function HistorialPage() {
   const [filas, setFilas] = useState<Fila[]>([])
   const [guardandoEdicion, setGuardandoEdicion] = useState(false)
   const [errorEdicion, setErrorEdicion] = useState<string | null>(null)
+  const [menuAcciones, setMenuAcciones] = useState<MenuAcciones | null>(null)
   const puedeInspeccionar = usuario?.idRol === 1 || usuario?.idRol === 2
 
   useEffect(() => {
@@ -85,6 +92,36 @@ export function HistorialPage() {
       .then((respuesta) => setFilas(respuesta.data))
       .catch(() => setFilas([]))
   }, [])
+
+  useEffect(() => {
+    if (!menuAcciones) return
+
+    function cerrarMenu(evento: MouseEvent) {
+      const objetivo = evento.target as HTMLElement
+      if (objetivo.closest('[data-menu-acciones], [data-menu-trigger]')) return
+      setMenuAcciones(null)
+    }
+
+    function cerrarConEscape(evento: KeyboardEvent) {
+      if (evento.key === 'Escape') setMenuAcciones(null)
+    }
+
+    function cerrarPorScroll() {
+      setMenuAcciones(null)
+    }
+
+    document.addEventListener('mousedown', cerrarMenu)
+    document.addEventListener('keydown', cerrarConEscape)
+    window.addEventListener('scroll', cerrarPorScroll, true)
+    window.addEventListener('resize', cerrarPorScroll)
+
+    return () => {
+      document.removeEventListener('mousedown', cerrarMenu)
+      document.removeEventListener('keydown', cerrarConEscape)
+      window.removeEventListener('scroll', cerrarPorScroll, true)
+      window.removeEventListener('resize', cerrarPorScroll)
+    }
+  }, [menuAcciones])
 
   function aplicarFiltros(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -107,6 +144,22 @@ export function HistorialPage() {
     setDesde(fechaHoy())
     setHasta(fechaHoy())
     setPagina(1)
+  }
+
+  function abrirMenu(evento: ReactMouseEvent<HTMLButtonElement>, item: HistorialItem) {
+    evento.stopPropagation()
+
+    if (menuAcciones?.item.idIngreso === item.idIngreso) {
+      setMenuAcciones(null)
+      return
+    }
+
+    const rect = evento.currentTarget.getBoundingClientRect()
+    const anchoMenu = 176
+    const left = Math.max(8, Math.min(rect.right - anchoMenu, window.innerWidth - anchoMenu - 8))
+    const top = Math.min(rect.bottom + 4, window.innerHeight - 120)
+
+    setMenuAcciones({ item, left, top })
   }
 
   function abrirEdicion(item: HistorialItem) {
@@ -427,26 +480,22 @@ export function HistorialPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <div className="flex flex-wrap justify-end gap-2">
-                      {puedeInspeccionar && (
-                        <button
-                          type="button"
-                          className="pc-btn-ghost whitespace-nowrap text-xs"
-                          onClick={() => abrirEdicion(item)}
-                        >
-                          Editar
-                        </button>
-                      )}
-                      {item.estado === 'abierto' && puedeInspeccionar && (
-                        <Link
-                          to={`/inspeccion?ingreso=${item.idIngreso}`}
-                          className="pc-btn-ghost whitespace-nowrap text-xs"
-                        >
-                          Inspeccionar
-                        </Link>
-                      )}
-                      {!puedeInspeccionar && <span className="text-xs text-pc-muted">—</span>}
-                    </div>
+                    {puedeInspeccionar ? (
+                      <button
+                        type="button"
+                        className="pc-btn-ghost min-h-[40px] min-w-[40px] px-2 text-lg leading-none"
+                        data-menu-trigger
+                        aria-label="Acciones de la recepción"
+                        aria-haspopup="menu"
+                        aria-expanded={menuAcciones?.item.idIngreso === item.idIngreso}
+                        title="Acciones"
+                        onClick={(evento) => abrirMenu(evento, item)}
+                      >
+                        ⋮
+                      </button>
+                    ) : (
+                      <span className="text-xs text-pc-muted">—</span>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -467,6 +516,38 @@ export function HistorialPage() {
           <div className="px-4 py-8 text-center text-sm text-pc-muted">Cargando historial…</div>
         )}
       </div>
+
+      {menuAcciones && (
+        <div
+          data-menu-acciones
+          role="menu"
+          className="fixed z-[60] w-44 overflow-hidden rounded-lg border border-pc-border bg-pc-panel shadow-2xl"
+          style={{ left: menuAcciones.left, top: menuAcciones.top }}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            className="block w-full px-3 py-2.5 text-left text-sm hover:bg-white/5"
+            onClick={() => {
+              const item = menuAcciones.item
+              setMenuAcciones(null)
+              abrirEdicion(item)
+            }}
+          >
+            Editar
+          </button>
+          {menuAcciones.item.estado === 'abierto' && (
+            <Link
+              role="menuitem"
+              to={`/inspeccion?ingreso=${menuAcciones.item.idIngreso}`}
+              className="block w-full border-t border-pc-border/70 px-3 py-2.5 text-left text-sm hover:bg-white/5"
+              onClick={() => setMenuAcciones(null)}
+            >
+              Inspeccionar
+            </Link>
+          )}
+        </div>
+      )}
 
       <Modal
         abierto={editando !== null}
