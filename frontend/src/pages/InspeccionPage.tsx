@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FotosVehiculo } from '../components/inspeccion/FotosVehiculo'
 import {
@@ -32,7 +32,7 @@ export function InspeccionPage() {
         }
       })
       .catch((fallo) => {
-        setError(fallo instanceof ApiError ? fallo.message : 'No se pudieron cargar los vehículos.')
+        setError(fallo instanceof ApiError ? fallo.message : 'No se pudieron cargar los vehÃ­culos.')
       })
       .finally(() => setCargando(false))
   }, [parametros])
@@ -78,7 +78,7 @@ export function InspeccionPage() {
     }
 
     if (subidas > 0) {
-      setMensaje(`${subidas} fotografía(s) guardada(s).`)
+      setMensaje(`${subidas} fotografÃ­a(s) guardada(s).`)
     }
 
     if (errores.length > 0) {
@@ -100,9 +100,9 @@ export function InspeccionPage() {
         seleccionado.idIngreso,
         fotos.filter((foto) => foto.idFoto !== idFoto),
       )
-      setMensaje('Fotografía eliminada.')
+      setMensaje('FotografÃ­a eliminada.')
     } catch (fallo) {
-      setError(fallo instanceof ApiError ? fallo.message : 'No se pudo eliminar la fotografía.')
+      setError(fallo instanceof ApiError ? fallo.message : 'No se pudo eliminar la fotografÃ­a.')
     }
   }
 
@@ -110,14 +110,14 @@ export function InspeccionPage() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold">Inspección vehicular</h1>
+          <h1 className="text-xl font-bold">InspecciÃ³n vehicular</h1>
           <p className="text-sm text-pc-muted">
-            Registra fotografías del estado del vehículo al ingreso.
+            Registra fotografÃ­as del estado del vehÃ­culo al ingreso.
           </p>
         </div>
 
         <div className="w-full sm:w-80">
-          <label htmlFor="iIngreso" className="pc-label">Vehículo en patio</label>
+          <label htmlFor="iIngreso" className="pc-label">VehÃ­culo en patio</label>
           <select
             id="iIngreso"
             className="pc-input"
@@ -129,10 +129,10 @@ export function InspeccionPage() {
               setError(null)
             }}
           >
-            {ingresos.length === 0 && <option value="">Sin vehículos activos</option>}
+            {ingresos.length === 0 && <option value="">Sin vehÃ­culos activos</option>}
             {ingresos.map((ingreso) => (
               <option key={ingreso.idIngreso} value={ingreso.idIngreso}>
-                {ingreso.vehiculo.patente} · {ingreso.cliente.nombre} · {ingreso.fila}
+                {ingreso.vehiculo.patente} Â· {ingreso.cliente.nombre} Â· {ingreso.fila}
               </option>
             ))}
           </select>
@@ -152,7 +152,7 @@ export function InspeccionPage() {
 
       {!seleccionado && !cargando ? (
         <div className="pc-card p-6 text-sm text-pc-muted">
-          No hay vehículos activos. Registra un ingreso en Recepción para inspeccionarlo.
+          No hay vehÃ­culos activos. Registra un ingreso en RecepciÃ³n para inspeccionarlo.
         </div>
       ) : seleccionado ? (
         <FotosVehiculo
@@ -161,7 +161,7 @@ export function InspeccionPage() {
           onEliminar={(idFoto) => void eliminar(idFoto)}
           onDetectar={(foto) => detectarDanios(foto.idFoto)}
           guardando={guardando}
-          nota="Las fotografías se guardan de inmediato. Detecta daños con IA y confirma el resultado."
+          nota="Las fotografÃ­as se guardan de inmediato. Detecta daÃ±os con IA y confirma el resultado."
         />
       ) : null}
     </div>

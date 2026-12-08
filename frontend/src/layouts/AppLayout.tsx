@@ -10,6 +10,7 @@ const iconos: Record<string, string> = {
   usuarios: 'M16 21v-2a4 4 0 0 0-8 0v2M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8',
   perfil: 'M20 21a8 8 0 1 0-16 0M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8',
   inspeccion: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2',
+  historial: 'M3 12a9 9 0 1 0 3-6.7M3 3v6h6M12 7v5l3 2',
   recepcion: 'M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4M2 6h4M2 10h4M2 14h4M2 18h4M21.4 4.6a2 2 0 0 0-2.8-2.8l-5.6 5.6V11h3.6z',
   filas: 'M4 5h16M4 12h16M4 19h16',
   incidencias: 'M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z',
@@ -22,7 +23,7 @@ const menu = [
   { clave: 'inicio', texto: 'Inicio', ruta: '/', disponible: true },
   { clave: 'usuarios', texto: 'Usuarios', ruta: '/usuarios', disponible: true },
   { clave: 'recepcion', texto: 'Recepción en patio', ruta: '/recepcion', disponible: true },
-  { clave: 'inspeccion', texto: 'Inspección vehicular', ruta: '/inspeccion', disponible: true },
+  { clave: 'historial', texto: 'Historial de recepción', ruta: '/historial', disponible: true },
   { clave: 'filas', texto: 'Filas y ocupación', ruta: '/filas', disponible: true },
   { clave: 'incidencias', texto: 'Incidencias', ruta: '/incidencias', disponible: true },
   { clave: 'clientes', texto: 'Clientes', ruta: '/clientes', disponible: false },
@@ -67,7 +68,6 @@ export function AppLayout() {
       {menu
         .filter((item) => item.clave !== 'usuarios' || usuario?.idRol === 1)
         .filter((item) => item.clave !== 'recepcion' || usuario?.idRol !== 3)
-        .filter((item) => item.clave !== 'inspeccion' || usuario?.idRol === 1 || usuario?.idRol === 2)
         .filter((item) => item.clave !== 'reportes' || usuario?.idRol !== 2)
         .map((item) =>
         item.disponible ? (

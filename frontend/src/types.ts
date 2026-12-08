@@ -194,6 +194,23 @@ export interface IngresoResumen {
   inspeccionFotos?: FotoInspeccion[]
 }
 
+export interface DanioHistorial {
+  total: number
+  origen: 'correcciones' | 'ia' | 'sin_datos' | string
+  clases: Array<{
+    clase: string
+    nombre: string
+    cantidad: number
+  }>
+}
+
+export interface HistorialItem extends IngresoResumen {
+  montoTotal: number | null
+  servicios: string[]
+  fotosCount: number
+  danios: DanioHistorial
+}
+
 export interface IngresoPayload {
   rut: string
   nombres: string

@@ -5,6 +5,7 @@ import type {
   CorreccionesDanioPayload,
   DeteccionDaniosResponse,
   FotoInspeccion,
+  HistorialItem,
   Incidencia,
   IncidenciaPayload,
   IngresoPayload,
@@ -189,6 +190,24 @@ export function obtenerCatalogos(): Promise<Catalogos> {
 
 export function listarIngresos(): Promise<Paginated<IngresoResumen>> {
   return request<Paginated<IngresoResumen>>('/ingresos')
+}
+
+export function listarHistorial(filtros: {
+  buscar?: string
+  estado?: string
+  desde?: string
+  hasta?: string
+  page?: number
+}): Promise<Paginated<HistorialItem>> {
+  const parametros = new URLSearchParams()
+  if (filtros.buscar) parametros.set('buscar', filtros.buscar)
+  if (filtros.estado && filtros.estado !== 'todos') parametros.set('estado', filtros.estado)
+  if (filtros.desde) parametros.set('desde', filtros.desde)
+  if (filtros.hasta) parametros.set('hasta', filtros.hasta)
+  if (filtros.page) parametros.set('page', String(filtros.page))
+
+  const query = parametros.toString()
+  return request<Paginated<HistorialItem>>(`/historial${query ? `?${query}` : ''}`)
 }
 
 export function estimarIngreso(datos: {

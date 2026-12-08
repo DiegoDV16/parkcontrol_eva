@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogoController;
 use App\Http\Controllers\Api\FilaController;
 use App\Http\Controllers\Api\FotoInspeccionController;
+use App\Http\Controllers\Api\HistorialController;
 use App\Http\Controllers\Api\IncidenciaController;
 use App\Http\Controllers\Api\IngresoController;
 use App\Http\Controllers\Api\JefaturaController;
@@ -28,6 +29,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/filas', [FilaController::class, 'index']);
 
     Route::get('/catalogos', [CatalogoController::class, 'index']);
+    Route::get('/historial', [HistorialController::class, 'index']);
     Route::get('/ingresos', [IngresoController::class, 'index']);
     Route::post('/ingresos/estimar', [IngresoController::class, 'estimar']);
     Route::get('/ingresos/{ingreso}/preview', [IngresoController::class, 'preview']);

@@ -38,6 +38,25 @@ class IngresoResource extends JsonResource
                 ? (float) $this->montoTotal
                 : TarifaService::total($minutos, $precioServicio, $accesoriosTotal));
 
+        $servicios = [];
+        if ($this->relationLoaded('tipoServicioLavado') && $this->tipoServicioLavado) {
+            $servicios[] = $this->tipoServicioLavado->nombre;
+        }
+        if ($this->relationLoaded('servicio') && $this->servicio?->servicioExtra) {
+            $servicios[] = $this->servicio->servicioExtra;
+        }
+        if ($this->relationLoaded('accesorios')) {
+            foreach ($this->accesorios as $accesorio) {
+                $nombre = $accesorio->relationLoaded('servicio')
+                    ? $accesorio->servicio?->servicioExtra
+                    : null;
+                if ($nombre) {
+                    $servicios[] = $nombre.' x'.$accesorio->cantidad;
+                }
+            }
+        }
+        $servicios = array_values(array_unique($servicios));
+
         return [
             'idIngreso' => (int) $this->idIngreso,
             'estado' => $this->estado,
@@ -97,6 +116,9 @@ class IngresoResource extends JsonResource
             'minutos' => $minutos,
             'dias' => $dias,
             'montoProyectado' => $monto,
+            'montoTotal' => $this->montoTotal !== null ? (float) $this->montoTotal : null,
+            'servicios' => $servicios,
+            'fotosCount' => (int) ($this->fotos_count ?? 0),
             'inspeccionFotos' => $this->whenLoaded('fotos', fn () => $this->fotos->map(fn ($foto) => [
                 'idFoto' => (int) $foto->idFoto,
                 'url' => '/storage/'.$foto->ruta,
