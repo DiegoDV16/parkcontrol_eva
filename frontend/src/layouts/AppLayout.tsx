@@ -54,9 +54,28 @@ export function AppLayout() {
   const { usuario, salir } = useAuth()
   const navegar = useNavigate()
   const [menuAbierto, setMenuAbierto] = useState(false)
+  const [barraOculta, setBarraOculta] = useState(() => {
+    try {
+      return localStorage.getItem('pc_barra_oculta') === '1'
+    } catch {
+      return false
+    }
+  })
 
   const nombre = usuario ? `${usuario.nombres} ${usuario.apellidoPaterno}` : ''
   const rol = usuario?.rol ?? ''
+
+  function alternarBarra() {
+    setBarraOculta((actual) => {
+      const siguiente = !actual
+      try {
+        localStorage.setItem('pc_barra_oculta', siguiente ? '1' : '0')
+      } catch {
+        // Si el navegador bloquea el almacenamiento, solo se oculta en esta sesión.
+      }
+      return siguiente
+    })
+  }
 
   async function cerrarSesion() {
     await salir()
@@ -106,6 +125,7 @@ export function AppLayout() {
   return (
     <div className="min-h-screen lg:flex">
       {/* Sidebar escritorio */}
+      {!barraOculta && (
       <aside className="hidden w-64 shrink-0 border-r border-pc-border bg-pc-panel/60 p-5 lg:flex lg:flex-col">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-pc-mint text-lg font-black text-[#04121d]">
@@ -124,6 +144,7 @@ export function AppLayout() {
           <p className="text-[11px] text-pc-muted">{rol}</p>
         </div>
       </aside>
+      )}
 
       {/* Drawer móvil/tablet */}
       {menuAbierto && (
@@ -153,6 +174,17 @@ export function AppLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-pc-border bg-pc-bg/85 px-4 py-3 backdrop-blur lg:px-8">
+          <button
+            type="button"
+            className="pc-btn-ghost hidden min-h-[44px] px-3 lg:inline-flex"
+            onClick={alternarBarra}
+            aria-label={barraOculta ? 'Mostrar menú lateral' : 'Ocultar menú lateral'}
+            aria-expanded={!barraOculta}
+            title={barraOculta ? 'Mostrar menú lateral' : 'Ocultar menú lateral'}
+          >
+            {barraOculta ? '☰' : '«'}
+          </button>
+
           <button
             type="button"
             className="pc-btn-ghost min-h-[44px] px-3 lg:hidden"
