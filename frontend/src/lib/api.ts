@@ -198,6 +198,7 @@ export function listarHistorial(filtros: {
   desde?: string
   hasta?: string
   page?: number
+  per_page?: number
 }): Promise<Paginated<HistorialItem>> {
   const parametros = new URLSearchParams()
   if (filtros.buscar) parametros.set('buscar', filtros.buscar)
@@ -205,6 +206,7 @@ export function listarHistorial(filtros: {
   if (filtros.desde) parametros.set('desde', filtros.desde)
   if (filtros.hasta) parametros.set('hasta', filtros.hasta)
   if (filtros.page) parametros.set('page', String(filtros.page))
+  if (filtros.per_page) parametros.set('per_page', String(filtros.per_page))
 
   const query = parametros.toString()
   return request<Paginated<HistorialItem>>(`/historial${query ? `?${query}` : ''}`)

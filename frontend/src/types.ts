@@ -172,7 +172,7 @@ export interface IngresoResumen {
   horaRegreso: string | null
   numeroVuelo: string | null
   llaves: number
-  fila: string
+  fila: string | null
   cliente: { idCliente: number; rut: string; nombre: string }
   vehiculo: { idVehiculo: number; patente: string; marca: string | null; modelo: string | null; tipo: string | null }
   servicio: string | null
@@ -194,21 +194,10 @@ export interface IngresoResumen {
   inspeccionFotos?: FotoInspeccion[]
 }
 
-export interface DanioHistorial {
-  total: number
-  origen: 'correcciones' | 'ia' | 'sin_datos' | string
-  clases: Array<{
-    clase: string
-    nombre: string
-    cantidad: number
-  }>
-}
-
 export interface HistorialItem extends IngresoResumen {
   montoTotal: number | null
   servicios: string[]
   fotosCount: number
-  danios: DanioHistorial
 }
 
 export interface IngresoPayload {

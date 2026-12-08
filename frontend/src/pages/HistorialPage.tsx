@@ -30,6 +30,8 @@ export function HistorialPage() {
   const [pagina, setPagina] = useState(1)
   const [datos, setDatos] = useState<Paginated<HistorialItem> | null>(null)
   const [cargando, setCargando] = useState(true)
+  const [exportando, setExportando] = useState(false)
+  const [mensajeExport, setMensajeExport] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const puedeInspeccionar = usuario?.idRol === 1 || usuario?.idRol === 2
 
@@ -57,6 +59,67 @@ export function HistorialPage() {
     setDesde('')
     setHasta('')
     setPagina(1)
+    setMensajeExport(null)
+  }
+
+  async function exportarExcel() {
+    setExportando(true)
+    setMensajeExport(null)
+    setError(null)
+
+    try {
+      const respuesta = await listarHistorial({
+        buscar: buscarAplicado,
+        estado,
+        desde,
+        hasta,
+        page: 1,
+        per_page: 500,
+      })
+      const XLSX = await import('xlsx')
+      const filas = respuesta.data.map((item) => ({
+        'Quién retira': item.cliente.nombre || 'Sin nombre',
+        RUT: item.cliente.rut,
+        Patente: item.vehiculo.patente,
+        Fila: item.fila ?? '',
+        Marca: item.vehiculo.marca ?? '',
+        Modelo: item.vehiculo.modelo ?? '',
+        Servicios: item.servicios.join(', ') || 'Sin servicio',
+        'Total estadía': item.montoProyectado,
+        Vuelo: item.numeroVuelo ?? '',
+        Regreso: item.fechaRegreso
+          ? `${formatearFecha(item.fechaRegreso)} ${item.horaRegreso ?? ''}`.trim()
+          : '',
+        Estado: item.estado,
+        'Fecha ingreso': formatearFecha(item.fechaInicio),
+        'Hora ingreso': item.horaInicio,
+      }))
+
+      const hoja = XLSX.utils.json_to_sheet(filas)
+      hoja['!cols'] = [
+        { wch: 30 },
+        { wch: 14 },
+        { wch: 12 },
+        { wch: 8 },
+        { wch: 16 },
+        { wch: 20 },
+        { wch: 30 },
+        { wch: 14 },
+        { wch: 12 },
+        { wch: 18 },
+        { wch: 12 },
+        { wch: 14 },
+        { wch: 12 },
+      ]
+      const libro = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(libro, hoja, 'Historial')
+      XLSX.writeFile(libro, `historial-recepcion-${new Date().toISOString().slice(0, 10)}.xlsx`)
+      setMensajeExport(`${filas.length} recepción(es) exportada(s) a Excel.`)
+    } catch (fallo) {
+      setError(fallo instanceof ApiError ? fallo.message : 'No se pudo generar el archivo Excel.')
+    } finally {
+      setExportando(false)
+    }
   }
 
   const registros = datos?.data ?? []
@@ -66,7 +129,7 @@ export function HistorialPage() {
       <div>
         <h1 className="text-xl font-bold">Historial de recepción</h1>
         <p className="text-sm text-pc-muted">
-          Recepciones registradas, servicios, estadía, regreso y daños del vehículo.
+          Recepciones registradas, servicios, fila, estadía y regreso del vehículo.
         </p>
       </div>
 
@@ -135,12 +198,21 @@ export function HistorialPage() {
           <button type="button" className="pc-btn-ghost" onClick={limpiarFiltros}>
             Limpiar
           </button>
+          <button
+            type="button"
+            className="pc-btn-ghost"
+            disabled={cargando || exportando || registros.length === 0}
+            onClick={() => void exportarExcel()}
+          >
+            {exportando ? 'Generando Excel…' : 'Exportar Excel'}
+          </button>
           {datos && (
             <span className="text-xs text-pc-muted">
               {datos.meta.total} recepción(es) encontrada(s)
             </span>
           )}
         </div>
+        {mensajeExport && <p className="mt-2 text-xs text-pc-mint">{mensajeExport}</p>}
       </form>
 
       {error && (
@@ -151,17 +223,17 @@ export function HistorialPage() {
 
       <div className="pc-card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1120px] text-left text-sm">
+          <table className="w-full min-w-[1020px] text-left text-sm">
             <thead className="border-b border-pc-border bg-pc-panel2/60 text-[11px] uppercase tracking-wider text-pc-muted">
               <tr>
                 <th className="px-4 py-3">Quién retira</th>
                 <th className="px-4 py-3">Patente</th>
+                <th className="px-4 py-3">Fila</th>
                 <th className="px-4 py-3">Marca / modelo</th>
                 <th className="px-4 py-3">Servicios</th>
                 <th className="px-4 py-3 text-right">Total estadía</th>
                 <th className="px-4 py-3">Vuelo</th>
                 <th className="px-4 py-3">Regreso</th>
-                <th className="px-4 py-3">Daños</th>
                 <th className="px-4 py-3">Estado</th>
                 <th className="px-4 py-3" />
               </tr>
@@ -176,6 +248,11 @@ export function HistorialPage() {
                   <td className="px-4 py-3">
                     <span className="rounded border border-pc-border bg-pc-panel2 px-2 py-1 font-mono text-xs font-bold tracking-wider">
                       {item.vehiculo.patente}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="inline-flex min-w-8 items-center justify-center rounded border border-pc-mint/30 bg-pc-mint/10 px-2 py-1 text-xs font-bold text-pc-mint">
+                      {item.fila ?? '—'}
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -209,27 +286,6 @@ export function HistorialPage() {
                       {formatearFecha(item.fechaRegreso)}
                       {item.horaRegreso ? ` · ${item.horaRegreso}` : ''}
                     </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    {item.danios.total === 0 ? (
-                      <span className="text-xs text-pc-muted">Sin daños</span>
-                    ) : (
-                      <div className="max-w-[240px]">
-                        <div className="flex flex-wrap gap-1">
-                          {item.danios.clases.map((clase) => (
-                            <span
-                              key={clase.clase}
-                              className="rounded border border-pc-warn/30 bg-pc-warn/5 px-2 py-0.5 text-[11px] text-pc-warn"
-                            >
-                              {clase.nombre} ×{clase.cantidad}
-                            </span>
-                          ))}
-                        </div>
-                        {item.danios.origen === 'ia' && (
-                          <div className="mt-1 text-[10px] uppercase text-pc-muted">Sugerido por IA</div>
-                        )}
-                      </div>
-                    )}
                   </td>
                   <td className="px-4 py-3">
                     <span className={`inline-block rounded border px-2 py-1 text-[10px] font-bold uppercase ${estadoEstilo(item.estado)}`}>

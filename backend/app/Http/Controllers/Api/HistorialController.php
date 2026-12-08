@@ -4,28 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\IngresoResource;
-use App\Models\CorreccionDanio;
-use App\Models\InferenciaDanio;
 use App\Models\Ingreso;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class HistorialController extends Controller
 {
-    private const CLASES = [
-        'dent' => 'Abolladura',
-        'scratch' => 'Rayón',
-        'crack' => 'Trizadura',
-        'glass_shatter' => 'Vidrio roto',
-        'lamp_broken' => 'Foco roto',
-        'tire_flat' => 'Neumático bajo',
-        'trizadura_parachoques' => 'Trizadura de parachoques',
-        'rayon_plastico' => 'Rayón de plástico',
-        'abolladura_plastico' => 'Abolladura de plástico',
-        'danio_espejo' => 'Daño de espejo',
-        'otro' => 'Otro daño',
-    ];
-
     public function index(Request $request): JsonResponse
     {
         $datos = $request->validate([
@@ -34,7 +18,7 @@ class HistorialController extends Controller
             'desde' => ['nullable', 'date'],
             'hasta' => ['nullable', 'date'],
             'page' => ['nullable', 'integer', 'min:1'],
-            'per_page' => ['nullable', 'integer', 'min:5', 'max:50'],
+            'per_page' => ['nullable', 'integer', 'min:5', 'max:500'],
         ]);
 
         $query = Ingreso::query()
@@ -85,25 +69,10 @@ class HistorialController extends Controller
             ->orderByDesc('idIngreso')
             ->paginate((int) ($datos['per_page'] ?? 12));
 
-        $ids = collect($ingresos->items())
-            ->map(fn (Ingreso $ingreso) => (int) $ingreso->idIngreso)
-            ->all();
-        $resumenDanios = $this->resumenDanios($ids);
-
-        $items = collect($ingresos->items())->map(function (Ingreso $ingreso) use ($request, $resumenDanios) {
-            $base = (new IngresoResource($ingreso))->resolve($request);
-            $id = (int) $ingreso->idIngreso;
-            $base['danios'] = $resumenDanios[$id] ?? [
-                'total' => 0,
-                'origen' => 'sin_datos',
-                'clases' => [],
-            ];
-
-            return $base;
-        });
-
         return response()->json([
-            'data' => $items,
+            'data' => collect($ingresos->items())->map(
+                fn (Ingreso $ingreso) => (new IngresoResource($ingreso))->resolve($request),
+            ),
             'meta' => [
                 'current_page' => $ingresos->currentPage(),
                 'last_page' => $ingresos->lastPage(),
@@ -111,98 +80,5 @@ class HistorialController extends Controller
                 'total' => $ingresos->total(),
             ],
         ]);
-    }
-
-    /**
-     * @param  array<int, int>  $ids
-     * @return array<int, array{total: int, origen: string, clases: array<int, array{clase: string, nombre: string, cantidad: int}>}>
-     */
-    private function resumenDanios(array $ids): array
-    {
-        if ($ids === []) {
-            return [];
-        }
-
-        $resumen = [];
-        $correcciones = CorreccionDanio::whereIn('idIngreso', $ids)->get();
-        $conteoCorrecciones = [];
-
-        foreach ($correcciones as $correccion) {
-            $id = (int) $correccion->idIngreso;
-            $conteoCorrecciones[$id] ??= [];
-            $resumen[$id] = ['total' => 0, 'origen' => 'correcciones', 'clases' => []];
-
-            if (! in_array($correccion->accion, ['correcto', 'otro_tipo', 'no_detectado'], true)) {
-                continue;
-            }
-
-            $clase = $correccion->claseCorregida ?: $correccion->claseOriginal;
-            if (! $clase) {
-                continue;
-            }
-
-            $conteoCorrecciones[$id][$clase] = ($conteoCorrecciones[$id][$clase] ?? 0) + 1;
-        }
-
-        foreach ($conteoCorrecciones as $id => $conteo) {
-            $clases = $this->formatearClases($conteo);
-            $resumen[$id] = [
-                'total' => array_sum(array_column($clases, 'cantidad')),
-                'origen' => 'correcciones',
-                'clases' => $clases,
-            ];
-        }
-
-        $sinCorrecciones = array_values(array_diff($ids, array_keys($resumen)));
-        if ($sinCorrecciones !== []) {
-            $inferencias = InferenciaDanio::whereIn('idIngreso', $sinCorrecciones)
-                ->orderByDesc('created_at')
-                ->get()
-                ->groupBy('idIngreso');
-
-            foreach ($sinCorrecciones as $id) {
-                $documentos = $inferencias->get($id, collect());
-                $ultimaPorFoto = $documentos->groupBy('idFoto')->map(fn ($grupo) => $grupo->first());
-                $conteo = [];
-
-                foreach ($ultimaPorFoto as $documento) {
-                    foreach (($documento->detecciones ?? []) as $deteccion) {
-                        $clase = $deteccion['clase'] ?? null;
-                        if ($clase) {
-                            $conteo[$clase] = ($conteo[$clase] ?? 0) + 1;
-                        }
-                    }
-                }
-
-                $clases = $this->formatearClases($conteo);
-                $resumen[$id] = [
-                    'total' => array_sum(array_column($clases, 'cantidad')),
-                    'origen' => $clases === [] ? 'sin_datos' : 'ia',
-                    'clases' => $clases,
-                ];
-            }
-        }
-
-        return $resumen;
-    }
-
-    /**
-     * @param  array<string, int>  $conteo
-     * @return array<int, array{clase: string, nombre: string, cantidad: int}>
-     */
-    private function formatearClases(array $conteo): array
-    {
-        $clases = [];
-        foreach ($conteo as $clase => $cantidad) {
-            $clases[] = [
-                'clase' => $clase,
-                'nombre' => self::CLASES[$clase] ?? $clase,
-                'cantidad' => (int) $cantidad,
-            ];
-        }
-
-        usort($clases, fn ($a, $b) => $b['cantidad'] <=> $a['cantidad']);
-
-        return $clases;
     }
 }
