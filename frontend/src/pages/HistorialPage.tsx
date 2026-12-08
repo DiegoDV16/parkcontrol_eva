@@ -252,6 +252,7 @@ export function HistorialPage() {
       const XLSX = await import('xlsx')
       const filas = respuesta.data.map((item) => ({
         'Quién retira': item.cliente.nombre || 'Sin nombre',
+        Teléfono: item.cliente.telefono ?? '',
         Fila: item.fila ?? '',
         Marca: item.vehiculo.marca ?? '',
         Modelo: item.vehiculo.modelo ?? '',
@@ -262,6 +263,7 @@ export function HistorialPage() {
       const hoja = XLSX.utils.json_to_sheet(filas)
       hoja['!cols'] = [
         { wch: 30 },
+        { wch: 18 },
         { wch: 8 },
         { wch: 16 },
         { wch: 20 },
