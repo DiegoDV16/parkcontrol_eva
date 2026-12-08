@@ -14,6 +14,17 @@ function formatearFecha(fecha: string | null): string {
   return `${dia}-${mes}-${anio}`
 }
 
+function fechaHoy(): string {
+  const partes = new Intl.DateTimeFormat('es-CL', {
+    timeZone: 'America/Santiago',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const valor = (tipo: string) => partes.find((parte) => parte.type === tipo)?.value ?? ''
+  return `${valor('year')}-${valor('month')}-${valor('day')}`
+}
+
 function estadoEstilo(estado: string): string {
   if (estado === 'abierto') return 'border-pc-mint/40 bg-pc-mint/10 text-pc-mint'
   if (estado === 'anulado') return 'border-pc-danger/40 bg-pc-danger/10 text-pc-danger'
@@ -25,8 +36,9 @@ export function HistorialPage() {
   const [buscar, setBuscar] = useState('')
   const [buscarAplicado, setBuscarAplicado] = useState('')
   const [estado, setEstado] = useState('todos')
-  const [desde, setDesde] = useState('')
-  const [hasta, setHasta] = useState('')
+  const [campoFecha, setCampoFecha] = useState<'ingreso' | 'regreso'>('ingreso')
+  const [desde, setDesde] = useState(fechaHoy)
+  const [hasta, setHasta] = useState(fechaHoy)
   const [pagina, setPagina] = useState(1)
   const [datos, setDatos] = useState<Paginated<HistorialItem> | null>(null)
   const [cargando, setCargando] = useState(true)
@@ -38,13 +50,14 @@ export function HistorialPage() {
   useEffect(() => {
     setCargando(true)
     setError(null)
-    listarHistorial({ buscar: buscarAplicado, estado, desde, hasta, page: pagina })
+    setMensajeExport(null)
+    listarHistorial({ buscar: buscarAplicado, estado, campo_fecha: campoFecha, desde, hasta, page: pagina })
       .then((respuesta) => setDatos(respuesta))
       .catch((fallo) => {
         setError(fallo instanceof ApiError ? fallo.message : 'No se pudo cargar el historial.')
       })
       .finally(() => setCargando(false))
-  }, [buscarAplicado, estado, desde, hasta, pagina])
+  }, [buscarAplicado, estado, campoFecha, desde, hasta, pagina])
 
   function aplicarFiltros(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -56,10 +69,17 @@ export function HistorialPage() {
     setBuscar('')
     setBuscarAplicado('')
     setEstado('todos')
+    setCampoFecha('ingreso')
     setDesde('')
     setHasta('')
     setPagina(1)
     setMensajeExport(null)
+  }
+
+  function filtrarHoy() {
+    setDesde(fechaHoy())
+    setHasta(fechaHoy())
+    setPagina(1)
   }
 
   async function exportarExcel() {
@@ -71,6 +91,7 @@ export function HistorialPage() {
       const respuesta = await listarHistorial({
         buscar: buscarAplicado,
         estado,
+        campo_fecha: campoFecha,
         desde,
         hasta,
         page: 1,
@@ -118,7 +139,7 @@ export function HistorialPage() {
       </div>
 
       <form onSubmit={aplicarFiltros} className="pc-card p-4">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
           <div className="xl:col-span-2">
             <label htmlFor="hBuscar" className="pc-label">Buscar</label>
             <input
@@ -145,6 +166,21 @@ export function HistorialPage() {
               <option value="abierto">Abiertos</option>
               <option value="cerrado">Cerrados</option>
               <option value="anulado">Anulados</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="hCampoFecha" className="pc-label">Filtrar fecha de</label>
+            <select
+              id="hCampoFecha"
+              className="pc-input"
+              value={campoFecha}
+              onChange={(evento) => {
+                setCampoFecha(evento.target.value as 'ingreso' | 'regreso')
+                setPagina(1)
+              }}
+            >
+              <option value="ingreso">Ingreso</option>
+              <option value="regreso">Regreso</option>
             </select>
           </div>
           <div>
@@ -182,6 +218,9 @@ export function HistorialPage() {
           <button type="button" className="pc-btn-ghost" onClick={limpiarFiltros}>
             Limpiar
           </button>
+          <button type="button" className="pc-btn-ghost" onClick={filtrarHoy}>
+            Hoy
+          </button>
           <button
             type="button"
             className="pc-btn-ghost"
@@ -193,6 +232,9 @@ export function HistorialPage() {
           {datos && (
             <span className="text-xs text-pc-muted">
               {datos.meta.total} recepción(es) encontrada(s)
+              {desde && hasta
+                ? ` · ${campoFecha === 'ingreso' ? 'ingreso' : 'regreso'} ${formatearFecha(desde)}`
+                : ''}
             </span>
           )}
         </div>
@@ -296,7 +338,10 @@ export function HistorialPage() {
 
         {!cargando && registros.length === 0 && (
           <div className="px-4 py-10 text-center text-sm text-pc-muted">
-            No hay recepciones que coincidan con los filtros.
+            <p>No hay recepciones que coincidan con los filtros.</p>
+            <button type="button" className="pc-btn-ghost mt-3 text-xs" onClick={limpiarFiltros}>
+              Ver todo el historial
+            </button>
           </div>
         )}
 

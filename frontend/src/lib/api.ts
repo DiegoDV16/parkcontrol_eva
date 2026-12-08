@@ -195,6 +195,7 @@ export function listarIngresos(): Promise<Paginated<IngresoResumen>> {
 export function listarHistorial(filtros: {
   buscar?: string
   estado?: string
+  campo_fecha?: 'ingreso' | 'regreso'
   desde?: string
   hasta?: string
   page?: number
@@ -203,6 +204,7 @@ export function listarHistorial(filtros: {
   const parametros = new URLSearchParams()
   if (filtros.buscar) parametros.set('buscar', filtros.buscar)
   if (filtros.estado && filtros.estado !== 'todos') parametros.set('estado', filtros.estado)
+  if (filtros.campo_fecha) parametros.set('campo_fecha', filtros.campo_fecha)
   if (filtros.desde) parametros.set('desde', filtros.desde)
   if (filtros.hasta) parametros.set('hasta', filtros.hasta)
   if (filtros.page) parametros.set('page', String(filtros.page))

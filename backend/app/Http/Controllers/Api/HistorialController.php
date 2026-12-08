@@ -15,6 +15,7 @@ class HistorialController extends Controller
         $datos = $request->validate([
             'buscar' => ['nullable', 'string', 'max:80'],
             'estado' => ['nullable', 'in:todos,abierto,cerrado,anulado'],
+            'campo_fecha' => ['nullable', 'in:ingreso,regreso'],
             'desde' => ['nullable', 'date'],
             'hasta' => ['nullable', 'date'],
             'page' => ['nullable', 'integer', 'min:1'],
@@ -56,12 +57,14 @@ class HistorialController extends Controller
             $query->where('estado', $estado);
         }
 
+        $campoFecha = ($datos['campo_fecha'] ?? 'ingreso') === 'regreso' ? 'fechaRegreso' : 'fechaInicio';
+
         if (! empty($datos['desde'])) {
-            $query->whereRaw("fechaInicio >= TO_DATE(?, 'YYYY-MM-DD')", [$datos['desde']]);
+            $query->whereRaw("{$campoFecha} >= TO_DATE(?, 'YYYY-MM-DD')", [$datos['desde']]);
         }
 
         if (! empty($datos['hasta'])) {
-            $query->whereRaw("fechaInicio < TO_DATE(?, 'YYYY-MM-DD') + 1", [$datos['hasta']]);
+            $query->whereRaw("{$campoFecha} < TO_DATE(?, 'YYYY-MM-DD') + 1", [$datos['hasta']]);
         }
 
         $ingresos = $query
