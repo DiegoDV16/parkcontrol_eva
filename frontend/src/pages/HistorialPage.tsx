@@ -79,37 +79,21 @@ export function HistorialPage() {
       const XLSX = await import('xlsx')
       const filas = respuesta.data.map((item) => ({
         'Quién retira': item.cliente.nombre || 'Sin nombre',
-        RUT: item.cliente.rut,
-        Patente: item.vehiculo.patente,
         Fila: item.fila ?? '',
         Marca: item.vehiculo.marca ?? '',
         Modelo: item.vehiculo.modelo ?? '',
-        Servicios: item.servicios.join(', ') || 'Sin servicio',
-        'Total estadía': item.montoProyectado,
-        Vuelo: item.numeroVuelo ?? '',
-        Regreso: item.fechaRegreso
-          ? `${formatearFecha(item.fechaRegreso)} ${item.horaRegreso ?? ''}`.trim()
-          : '',
-        Estado: item.estado,
-        'Fecha ingreso': formatearFecha(item.fechaInicio),
-        'Hora ingreso': item.horaInicio,
+        'Número de vuelo': item.numeroVuelo ?? '',
+        'Hora de llegada': item.horaRegreso ?? '',
       }))
 
       const hoja = XLSX.utils.json_to_sheet(filas)
       hoja['!cols'] = [
         { wch: 30 },
-        { wch: 14 },
-        { wch: 12 },
         { wch: 8 },
         { wch: 16 },
         { wch: 20 },
-        { wch: 30 },
-        { wch: 14 },
-        { wch: 12 },
-        { wch: 18 },
-        { wch: 12 },
-        { wch: 14 },
-        { wch: 12 },
+        { wch: 16 },
+        { wch: 16 },
       ]
       const libro = XLSX.utils.book_new()
       XLSX.utils.book_append_sheet(libro, hoja, 'Historial')
