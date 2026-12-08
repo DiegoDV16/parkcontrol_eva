@@ -21,6 +21,7 @@ interface FormEdicion {
   horaRegreso: string
   numeroVuelo: string
   idFilaEstacionamiento: string
+  llaves: '1' | '0'
   observacion: string
 }
 
@@ -175,6 +176,7 @@ export function HistorialPage() {
       horaRegreso: item.horaRegreso ?? '',
       numeroVuelo: item.numeroVuelo ?? '',
       idFilaEstacionamiento: item.idFila ? String(item.idFila) : '',
+      llaves: item.llaves ? '1' : '0',
       observacion: item.observacion ?? '',
     })
   }
@@ -214,6 +216,7 @@ export function HistorialPage() {
         horaRegreso: formEdicion.horaRegreso,
         numeroVuelo: formEdicion.numeroVuelo.trim() || null,
         idFilaEstacionamiento: idFila,
+        llaves: formEdicion.llaves === '1',
         observacion: formEdicion.observacion.trim() || null,
       })
 
@@ -403,12 +406,13 @@ export function HistorialPage() {
 
       <div className="pc-card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1080px] text-left text-sm">
+          <table className="w-full min-w-[1140px] text-left text-sm">
             <thead className="border-b border-pc-border bg-pc-panel2/60 text-[11px] uppercase tracking-wider text-pc-muted">
               <tr>
                 <th className="px-4 py-3">Quién retira</th>
                 <th className="px-4 py-3">Patente</th>
                 <th className="px-4 py-3">Fila</th>
+                <th className="px-4 py-3">Llaves</th>
                 <th className="px-4 py-3">Marca / modelo</th>
                 <th className="px-4 py-3">Servicios</th>
                 <th className="px-4 py-3 text-right">Total estadía</th>
@@ -434,6 +438,11 @@ export function HistorialPage() {
                   <td className="px-4 py-3">
                     <span className="inline-flex min-w-8 items-center justify-center rounded border border-pc-mint/30 bg-pc-mint/10 px-2 py-1 text-xs font-bold text-pc-mint">
                       {item.fila ?? '—'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={`inline-flex rounded border px-2 py-1 text-[11px] font-bold ${item.llaves ? 'border-pc-mint/30 bg-pc-mint/10 text-pc-mint' : 'border-pc-border bg-pc-panel2 text-pc-muted'}`}>
+                      {item.llaves ? 'Sí' : 'No'}
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -650,7 +659,7 @@ export function HistorialPage() {
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               <div>
                 <label htmlFor="eNumeroVuelo" className="pc-label">Número de vuelo</label>
                 <input
@@ -676,6 +685,19 @@ export function HistorialPage() {
                       {fila.fila} · {fila.libres} libres
                     </option>
                   ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="eLlaves" className="pc-label">Llaves *</label>
+                <select
+                  id="eLlaves"
+                  className="pc-input"
+                  required
+                  value={formEdicion.llaves}
+                  onChange={(evento) => campoEdicion('llaves', evento.target.value as '1' | '0')}
+                >
+                  <option value="1">Sí, dejó llaves</option>
+                  <option value="0">No dejó llaves</option>
                 </select>
               </div>
             </div>

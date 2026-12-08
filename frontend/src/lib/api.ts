@@ -204,6 +204,7 @@ export function actualizarIngreso(
     horaRegreso: string
     numeroVuelo?: string | null
     idFilaEstacionamiento: number
+    llaves: boolean
     observacion?: string | null
   },
 ): Promise<{

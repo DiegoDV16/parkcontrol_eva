@@ -411,6 +411,7 @@ class IngresoController extends Controller
             'horaRegreso' => ['required', 'date_format:H:i'],
             'numeroVuelo' => ['nullable', 'string', 'max:12'],
             'idFilaEstacionamiento' => ['required', 'integer', 'exists:fila,idFila'],
+            'llaves' => ['required', 'boolean'],
             'observacion' => ['nullable', 'string', 'max:500'],
         ], [
             'nombres.required' => 'Ingresa el nombre de quien retira.',
@@ -459,6 +460,7 @@ class IngresoController extends Controller
                     'horaRegreso' => $datos['horaRegreso'],
                     'numeroVuelo' => $datos['numeroVuelo'] ?? null,
                     'idFilaEstacionamiento' => $datos['idFilaEstacionamiento'],
+                    'llaves' => (int) $datos['llaves'],
                     'observacion' => $datos['observacion'] ?? null,
                 ];
 
