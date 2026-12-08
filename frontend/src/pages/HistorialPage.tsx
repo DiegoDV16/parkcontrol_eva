@@ -1,8 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { Modal } from '../components/Modal'
 import { useAuth } from '../auth/AuthContext'
-import { ApiError, listarHistorial } from '../lib/api'
-import type { HistorialItem, Paginated } from '../types'
+import { ApiError, actualizarIngreso, listarFilas, listarHistorial } from '../lib/api'
+import type { Fila, HistorialItem, Paginated } from '../types'
+
+interface FormEdicion {
+  nombres: string
+  apellidoPaterno: string
+  apellidoMaterno: string
+  telefono: string
+  correo: string
+  fechaRegreso: string
+  horaRegreso: string
+  numeroVuelo: string
+  idFilaEstacionamiento: string
+  observacion: string
+}
 
 function formatearClp(valor: number): string {
   return `$${Math.round(valor).toLocaleString('es-CL')}`
@@ -45,6 +59,13 @@ export function HistorialPage() {
   const [exportando, setExportando] = useState(false)
   const [mensajeExport, setMensajeExport] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [version, setVersion] = useState(0)
+  const [editando, setEditando] = useState<HistorialItem | null>(null)
+  const [formEdicion, setFormEdicion] = useState<FormEdicion | null>(null)
+  const [filas, setFilas] = useState<Fila[]>([])
+  const [guardandoEdicion, setGuardandoEdicion] = useState(false)
+  const [errorEdicion, setErrorEdicion] = useState<string | null>(null)
   const puedeInspeccionar = usuario?.idRol === 1 || usuario?.idRol === 2
 
   useEffect(() => {
@@ -57,7 +78,13 @@ export function HistorialPage() {
         setError(fallo instanceof ApiError ? fallo.message : 'No se pudo cargar el historial.')
       })
       .finally(() => setCargando(false))
-  }, [buscarAplicado, estado, campoFecha, desde, hasta, pagina])
+  }, [buscarAplicado, estado, campoFecha, desde, hasta, pagina, version])
+
+  useEffect(() => {
+    listarFilas()
+      .then((respuesta) => setFilas(respuesta.data))
+      .catch(() => setFilas([]))
+  }, [])
 
   function aplicarFiltros(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -80,6 +107,75 @@ export function HistorialPage() {
     setDesde(fechaHoy())
     setHasta(fechaHoy())
     setPagina(1)
+  }
+
+  function abrirEdicion(item: HistorialItem) {
+    setEditando(item)
+    setErrorEdicion(null)
+    setFormEdicion({
+      nombres: item.cliente.nombres ?? '',
+      apellidoPaterno: item.cliente.apellidoPaterno ?? '',
+      apellidoMaterno: item.cliente.apellidoMaterno ?? '',
+      telefono: item.cliente.telefono ?? '',
+      correo: item.cliente.correo ?? '',
+      fechaRegreso: item.fechaRegreso ?? '',
+      horaRegreso: item.horaRegreso ?? '',
+      numeroVuelo: item.numeroVuelo ?? '',
+      idFilaEstacionamiento: item.idFila ? String(item.idFila) : '',
+      observacion: item.observacion ?? '',
+    })
+  }
+
+  function cerrarEdicion() {
+    if (guardandoEdicion) return
+    setEditando(null)
+    setFormEdicion(null)
+    setErrorEdicion(null)
+  }
+
+  function campoEdicion<K extends keyof FormEdicion>(nombre: K, valor: FormEdicion[K]) {
+    setFormEdicion((previo) => (previo ? { ...previo, [nombre]: valor } : previo))
+  }
+
+  async function guardarEdicion(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    if (!editando || !formEdicion) return
+
+    const idFila = Number(formEdicion.idFilaEstacionamiento)
+    if (!idFila) {
+      setErrorEdicion('Selecciona una fila.')
+      return
+    }
+
+    setGuardandoEdicion(true)
+    setErrorEdicion(null)
+
+    try {
+      const respuesta = await actualizarIngreso(editando.idIngreso, {
+        nombres: formEdicion.nombres.trim(),
+        apellidoPaterno: formEdicion.apellidoPaterno.trim(),
+        apellidoMaterno: formEdicion.apellidoMaterno.trim() || null,
+        telefono: formEdicion.telefono.trim() || null,
+        correo: formEdicion.correo.trim() || null,
+        fechaRegreso: formEdicion.fechaRegreso,
+        horaRegreso: formEdicion.horaRegreso,
+        numeroVuelo: formEdicion.numeroVuelo.trim() || null,
+        idFilaEstacionamiento: idFila,
+        observacion: formEdicion.observacion.trim() || null,
+      })
+
+      const cambioMonto = respuesta.diferencia === 0
+        ? 'El monto no cambió.'
+        : `Cobro reajustado: ${formatearClp(respuesta.montoAnterior)} → ${formatearClp(respuesta.montoNuevo)}.`
+      setAviso(`Recepción actualizada. ${cambioMonto}`)
+      setEditando(null)
+      setFormEdicion(null)
+      setVersion((actual) => actual + 1)
+    } catch (fallo) {
+      setErrorEdicion(fallo instanceof ApiError ? fallo.message : 'No se pudo actualizar la recepción.')
+    } finally {
+      setGuardandoEdicion(false)
+    }
   }
 
   async function exportarExcel() {
@@ -246,10 +342,15 @@ export function HistorialPage() {
           {error}
         </div>
       )}
+      {aviso && (
+        <div className="rounded-lg border border-pc-mint/40 bg-pc-mint/10 px-4 py-3 text-sm text-pc-mint">
+          {aviso}
+        </div>
+      )}
 
       <div className="pc-card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1020px] text-left text-sm">
+          <table className="w-full min-w-[1080px] text-left text-sm">
             <thead className="border-b border-pc-border bg-pc-panel2/60 text-[11px] uppercase tracking-wider text-pc-muted">
               <tr>
                 <th className="px-4 py-3">Quién retira</th>
@@ -259,6 +360,7 @@ export function HistorialPage() {
                 <th className="px-4 py-3">Servicios</th>
                 <th className="px-4 py-3 text-right">Total estadía</th>
                 <th className="px-4 py-3">Vuelo</th>
+                <th className="px-4 py-3">Ingreso</th>
                 <th className="px-4 py-3">Regreso</th>
                 <th className="px-4 py-3">Estado</th>
                 <th className="px-4 py-3" />
@@ -309,6 +411,12 @@ export function HistorialPage() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="text-xs">
+                      {formatearFecha(item.fechaInicio)}
+                      {item.horaInicio ? ` · ${item.horaInicio}` : ''}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="text-xs">
                       {formatearFecha(item.fechaRegreso)}
                       {item.horaRegreso ? ` · ${item.horaRegreso}` : ''}
                     </div>
@@ -319,16 +427,26 @@ export function HistorialPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    {item.estado === 'abierto' && puedeInspeccionar ? (
-                      <Link
-                        to={`/inspeccion?ingreso=${item.idIngreso}`}
-                        className="pc-btn-ghost whitespace-nowrap text-xs"
-                      >
-                        Inspeccionar
-                      </Link>
-                    ) : (
-                      <span className="text-xs text-pc-muted">—</span>
-                    )}
+                    <div className="flex flex-wrap justify-end gap-2">
+                      {puedeInspeccionar && (
+                        <button
+                          type="button"
+                          className="pc-btn-ghost whitespace-nowrap text-xs"
+                          onClick={() => abrirEdicion(item)}
+                        >
+                          Editar
+                        </button>
+                      )}
+                      {item.estado === 'abierto' && puedeInspeccionar && (
+                        <Link
+                          to={`/inspeccion?ingreso=${item.idIngreso}`}
+                          className="pc-btn-ghost whitespace-nowrap text-xs"
+                        >
+                          Inspeccionar
+                        </Link>
+                      )}
+                      {!puedeInspeccionar && <span className="text-xs text-pc-muted">—</span>}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -349,6 +467,172 @@ export function HistorialPage() {
           <div className="px-4 py-8 text-center text-sm text-pc-muted">Cargando historial…</div>
         )}
       </div>
+
+      <Modal
+        abierto={editando !== null}
+        titulo="Editar recepción"
+        onCerrar={cerrarEdicion}
+        ancho="max-w-2xl"
+      >
+        {editando && formEdicion && (
+          <form onSubmit={(evento) => void guardarEdicion(evento)} className="space-y-4">
+            <div className="rounded-lg border border-pc-border bg-pc-panel2/30 px-3 py-2 text-xs text-pc-muted">
+              <span className="font-semibold text-pc-text">{editando.vehiculo.patente}</span>
+              {' · '}
+              {editando.vehiculo.marca} {editando.vehiculo.modelo}
+              {' · Ingreso '}
+              {formatearFecha(editando.fechaInicio)} {editando.horaInicio}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <label htmlFor="eNombres" className="pc-label">Nombres *</label>
+                <input
+                  id="eNombres"
+                  className="pc-input"
+                  required
+                  maxLength={65}
+                  value={formEdicion.nombres}
+                  onChange={(evento) => campoEdicion('nombres', evento.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="eApellidoPaterno" className="pc-label">Apellido paterno *</label>
+                <input
+                  id="eApellidoPaterno"
+                  className="pc-input"
+                  required
+                  maxLength={30}
+                  value={formEdicion.apellidoPaterno}
+                  onChange={(evento) => campoEdicion('apellidoPaterno', evento.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="eApellidoMaterno" className="pc-label">Apellido materno</label>
+                <input
+                  id="eApellidoMaterno"
+                  className="pc-input"
+                  maxLength={30}
+                  value={formEdicion.apellidoMaterno}
+                  onChange={(evento) => campoEdicion('apellidoMaterno', evento.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="eTelefono" className="pc-label">Teléfono</label>
+                <input
+                  id="eTelefono"
+                  className="pc-input"
+                  maxLength={13}
+                  value={formEdicion.telefono}
+                  onChange={(evento) => campoEdicion('telefono', evento.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="eCorreo" className="pc-label">Correo</label>
+                <input
+                  id="eCorreo"
+                  type="email"
+                  className="pc-input"
+                  maxLength={65}
+                  value={formEdicion.correo}
+                  onChange={(evento) => campoEdicion('correo', evento.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="eFechaRegreso" className="pc-label">Fecha de regreso *</label>
+                <input
+                  id="eFechaRegreso"
+                  type="date"
+                  className="pc-input"
+                  required
+                  min={editando.fechaInicio}
+                  value={formEdicion.fechaRegreso}
+                  onChange={(evento) => campoEdicion('fechaRegreso', evento.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="eHoraRegreso" className="pc-label">Hora de regreso *</label>
+                <input
+                  id="eHoraRegreso"
+                  type="time"
+                  className="pc-input"
+                  required
+                  value={formEdicion.horaRegreso}
+                  onChange={(evento) => campoEdicion('horaRegreso', evento.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="eNumeroVuelo" className="pc-label">Número de vuelo</label>
+                <input
+                  id="eNumeroVuelo"
+                  className="pc-input"
+                  maxLength={12}
+                  value={formEdicion.numeroVuelo}
+                  onChange={(evento) => campoEdicion('numeroVuelo', evento.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="eFila" className="pc-label">Fila *</label>
+                <select
+                  id="eFila"
+                  className="pc-input"
+                  required
+                  value={formEdicion.idFilaEstacionamiento}
+                  onChange={(evento) => campoEdicion('idFilaEstacionamiento', evento.target.value)}
+                >
+                  <option value="">Selecciona una fila</option>
+                  {filas.map((fila) => (
+                    <option key={fila.idFila} value={fila.idFila}>
+                      {fila.fila} · {fila.libres} libres
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="eObservacion" className="pc-label">Observación</label>
+              <textarea
+                id="eObservacion"
+                className="pc-input min-h-20"
+                maxLength={500}
+                value={formEdicion.observacion}
+                onChange={(evento) => campoEdicion('observacion', evento.target.value)}
+              />
+            </div>
+
+            <div className="rounded-lg border border-pc-warn/30 bg-pc-warn/5 px-3 py-2 text-xs text-pc-warn">
+              {editando.estado === 'abierto'
+                ? 'Si cambias la fecha u hora de regreso, el total se recalcula automáticamente.'
+                : 'Este ingreso está cerrado. Si cambias la fecha de regreso, se reajustará el monto y el pago registrado.'}
+            </div>
+
+            {errorEdicion && (
+              <div className="rounded-lg border border-pc-danger/40 bg-pc-danger/10 px-3 py-2 text-sm text-pc-danger">
+                {errorEdicion}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <button type="button" className="pc-btn-ghost" onClick={cerrarEdicion} disabled={guardandoEdicion}>
+                Cancelar
+              </button>
+              <button type="submit" className="pc-btn-primary" disabled={guardandoEdicion}>
+                {guardandoEdicion ? 'Guardando…' : 'Guardar cambios'}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
 
       {datos && datos.meta.last_page > 1 && (
         <div className="flex items-center justify-between gap-3">

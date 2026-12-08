@@ -79,6 +79,11 @@ class IngresoResource extends JsonResource
                     $this->cliente?->apellidoPaterno,
                     $this->cliente?->apellidoMaterno,
                 ]))),
+                'nombres' => $this->cliente?->nombres,
+                'apellidoPaterno' => $this->cliente?->apellidoPaterno,
+                'apellidoMaterno' => $this->cliente?->apellidoMaterno,
+                'telefono' => $this->cliente?->telefono,
+                'correo' => $this->cliente?->correo,
             ],
             'vehiculo' => [
                 'idVehiculo' => (int) $this->idVehiculo,

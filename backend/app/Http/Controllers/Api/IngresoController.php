@@ -7,6 +7,7 @@ use App\Http\Requests\CobrarIngresoRequest;
 use App\Http\Requests\StoreIngresoRequest;
 use App\Http\Resources\IngresoResource;
 use App\Models\Cliente;
+use App\Models\Fila;
 use App\Models\Ingreso;
 use App\Models\IngresoAccesorio;
 use App\Models\Modelo;
@@ -393,6 +394,131 @@ class IngresoController extends Controller
         );
 
         return [$minutos, $dias, $monto];
+    }
+
+    /**
+     * Corrige datos de una recepción y reajusta el cobro si cambia el regreso.
+     */
+    public function update(Request $request, Ingreso $ingreso): JsonResponse
+    {
+        $datos = $request->validate([
+            'nombres' => ['required', 'string', 'max:65'],
+            'apellidoPaterno' => ['required', 'string', 'max:30'],
+            'apellidoMaterno' => ['nullable', 'string', 'max:30'],
+            'telefono' => ['nullable', 'string', 'max:13'],
+            'correo' => ['nullable', 'email', 'max:65'],
+            'fechaRegreso' => ['required', 'date'],
+            'horaRegreso' => ['required', 'date_format:H:i'],
+            'numeroVuelo' => ['nullable', 'string', 'max:12'],
+            'idFilaEstacionamiento' => ['required', 'integer', 'exists:fila,idFila'],
+            'observacion' => ['nullable', 'string', 'max:500'],
+        ], [
+            'nombres.required' => 'Ingresa el nombre de quien retira.',
+            'apellidoPaterno.required' => 'Ingresa el apellido paterno.',
+            'fechaRegreso.required' => 'Indica la fecha de regreso.',
+            'horaRegreso.required' => 'Indica la hora de regreso.',
+            'horaRegreso.date_format' => 'La hora de regreso debe tener el formato HH:MM.',
+        ]);
+
+        $ingreso->loadMissing(['cliente', 'accesorios']);
+        $montoAnterior = $this->montoActual($ingreso);
+
+        if ($ingreso->estado === 'abierto' && (int) $datos['idFilaEstacionamiento'] !== (int) $ingreso->idFilaEstacionamiento) {
+            $fila = Fila::findOrFail($datos['idFilaEstacionamiento']);
+            $ocupadas = Ingreso::where('idFilaEstacionamiento', $datos['idFilaEstacionamiento'])
+                ->whereNull('fechaTermino')
+                ->where('idIngreso', '!=', $ingreso->idIngreso)
+                ->count();
+
+            if ($ocupadas >= (int) $fila->capacidadTotal) {
+                throw ValidationException::withMessages([
+                    'idFilaEstacionamiento' => 'La fila seleccionada ya está completa.',
+                ]);
+            }
+        }
+
+        $montoNuevo = $this->calcularCobro(
+            $ingreso,
+            $datos['fechaRegreso'],
+            $datos['horaRegreso'],
+        )[2];
+
+        try {
+            $actualizado = DB::transaction(function () use ($ingreso, $datos, $montoNuevo): Ingreso {
+                $bloqueado = Ingreso::whereKey($ingreso->idIngreso)->lockForUpdate()->firstOrFail();
+                $bloqueado->cliente->update([
+                    'nombres' => $datos['nombres'],
+                    'apellidoPaterno' => $datos['apellidoPaterno'],
+                    'apellidoMaterno' => $datos['apellidoMaterno'] ?? null,
+                    'telefono' => $datos['telefono'] ?? null,
+                    'correo' => $datos['correo'] ?? null,
+                ]);
+
+                $cambios = [
+                    'fechaRegreso' => $datos['fechaRegreso'],
+                    'horaRegreso' => $datos['horaRegreso'],
+                    'numeroVuelo' => $datos['numeroVuelo'] ?? null,
+                    'idFilaEstacionamiento' => $datos['idFilaEstacionamiento'],
+                    'observacion' => $datos['observacion'] ?? null,
+                ];
+
+                if ($bloqueado->estado === 'cerrado') {
+                    $cambios['montoTotal'] = $montoNuevo;
+                }
+
+                $bloqueado->update($cambios);
+
+                if ($bloqueado->estado === 'cerrado') {
+                    DB::table('pago')
+                        ->where('idIngreso', $bloqueado->idIngreso)
+                        ->update(['monto' => $montoNuevo, 'vuelto' => null]);
+                }
+
+                return $bloqueado->fresh();
+            });
+        } catch (\Throwable $excepcion) {
+            report($excepcion);
+
+            throw ValidationException::withMessages([
+                'ingreso' => 'No se pudo actualizar la recepción. Inténtalo nuevamente.',
+            ]);
+        }
+
+        $actualizado->load([
+            'cliente',
+            'vehiculo.modelo.marca',
+            'vehiculo.tipo',
+            'fila',
+            'servicio',
+            'categoriaServicio',
+            'tipoServicioLavado',
+            'accesorios.servicio',
+        ]);
+
+        return response()->json([
+            'data' => new IngresoResource($actualizado),
+            'montoAnterior' => $montoAnterior,
+            'montoNuevo' => $montoNuevo,
+            'diferencia' => round($montoNuevo - $montoAnterior, 0),
+            'message' => 'Recepción actualizada correctamente.',
+        ]);
+    }
+
+    private function montoActual(Ingreso $ingreso): float
+    {
+        if ($ingreso->estado === 'cerrado' && $ingreso->montoTotal !== null) {
+            return (float) $ingreso->montoTotal;
+        }
+
+        if (! $ingreso->fechaRegreso) {
+            return 0.0;
+        }
+
+        return $this->calcularCobro(
+            $ingreso,
+            $ingreso->fechaRegreso,
+            $ingreso->horaRegreso ?? '00:00',
+        )[2];
     }
 
     public function show(Ingreso $ingreso): JsonResponse

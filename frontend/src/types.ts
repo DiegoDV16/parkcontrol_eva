@@ -173,7 +173,18 @@ export interface IngresoResumen {
   numeroVuelo: string | null
   llaves: number
   fila: string | null
-  cliente: { idCliente: number; rut: string; nombre: string }
+  idFila?: number
+  observacion?: string | null
+  cliente: {
+    idCliente: number
+    rut: string
+    nombre: string
+    nombres?: string
+    apellidoPaterno?: string
+    apellidoMaterno?: string | null
+    telefono?: string | null
+    correo?: string | null
+  }
   vehiculo: { idVehiculo: number; patente: string; marca: string | null; modelo: string | null; tipo: string | null }
   servicio: string | null
   categoriaServicio?: string | null

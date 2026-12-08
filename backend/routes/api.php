@@ -45,6 +45,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
 Route::middleware(['auth:sanctum', 'role:ADMINISTRADOR,OPERADOR'])->group(function (): void {
     Route::post('/ingresos', [IngresoController::class, 'store']);
+    Route::put('/ingresos/{ingreso}', [IngresoController::class, 'update']);
     Route::post('/ingresos/{ingreso}/cobrar', [IngresoController::class, 'cobrar']);
     Route::post('/ingresos/{ingreso}/fotos', [FotoInspeccionController::class, 'store']);
     Route::post('/inspeccion-fotos/{foto}/detectar', [FotoInspeccionController::class, 'detectar']);

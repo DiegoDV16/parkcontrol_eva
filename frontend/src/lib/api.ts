@@ -192,6 +192,33 @@ export function listarIngresos(): Promise<Paginated<IngresoResumen>> {
   return request<Paginated<IngresoResumen>>('/ingresos')
 }
 
+export function actualizarIngreso(
+  idIngreso: number,
+  datos: {
+    nombres: string
+    apellidoPaterno: string
+    apellidoMaterno?: string | null
+    telefono?: string | null
+    correo?: string | null
+    fechaRegreso: string
+    horaRegreso: string
+    numeroVuelo?: string | null
+    idFilaEstacionamiento: number
+    observacion?: string | null
+  },
+): Promise<{
+  data: HistorialItem
+  montoAnterior: number
+  montoNuevo: number
+  diferencia: number
+  message: string
+}> {
+  return request(`/ingresos/${idIngreso}`, {
+    method: 'PUT',
+    body: JSON.stringify(datos),
+  })
+}
+
 export function listarHistorial(filtros: {
   buscar?: string
   estado?: string
