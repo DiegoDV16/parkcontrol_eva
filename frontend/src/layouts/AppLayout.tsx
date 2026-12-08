@@ -17,6 +17,7 @@ const iconos: Record<string, string> = {
   clientes: 'M16 21v-2a4 4 0 0 0-8 0v2M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8',
   reportes: 'M4 19V5m0 14h16M8 15v-4m4 4V9m4 6v-7',
   config: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.8 3h-4l-.4 2.6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.7.1-1Z',
+  salir: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
 }
 
 const menu = [
@@ -119,6 +120,15 @@ export function AppLayout() {
           </span>
         ),
       )}
+
+      <button
+        type="button"
+        onClick={() => void cerrarSesion()}
+        className="mt-2 flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-medium text-pc-danger transition hover:bg-pc-danger/10"
+      >
+        <Icono nombre="salir" />
+        Cerrar sesión
+      </button>
     </nav>
   )
 
@@ -131,10 +141,19 @@ export function AppLayout() {
           <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-pc-mint text-lg font-black text-[#04121d]">
             P
           </span>
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="text-sm font-bold">ParkControl</p>
             <p className="text-[10px] uppercase tracking-[0.18em] text-pc-muted">Larga estadía</p>
           </div>
+          <button
+            type="button"
+            onClick={alternarBarra}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-pc-border text-pc-muted transition hover:bg-white/5 hover:text-pc-text"
+            aria-label="Ocultar menú lateral"
+            title="Ocultar menú lateral"
+          >
+            «
+          </button>
         </div>
 
         {navegacion}
@@ -173,18 +192,19 @@ export function AppLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-pc-border bg-pc-bg/85 px-4 py-3 backdrop-blur lg:px-8">
+        {barraOculta && (
           <button
             type="button"
-            className="pc-btn-ghost hidden min-h-[44px] px-3 lg:inline-flex"
+            className="fixed left-0 top-1/2 z-40 hidden -translate-y-1/2 rounded-r-lg border border-l-0 border-pc-border bg-pc-panel px-2 py-4 text-pc-muted shadow-lg transition hover:text-pc-text lg:block"
             onClick={alternarBarra}
-            aria-label={barraOculta ? 'Mostrar menú lateral' : 'Ocultar menú lateral'}
-            aria-expanded={!barraOculta}
-            title={barraOculta ? 'Mostrar menú lateral' : 'Ocultar menú lateral'}
+            aria-label="Mostrar menú lateral"
+            title="Mostrar menú lateral"
           >
-            {barraOculta ? '☰' : '«'}
+            »
           </button>
+        )}
 
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-pc-border bg-pc-bg/85 px-4 py-3 backdrop-blur lg:px-8">
           <button
             type="button"
             className="pc-btn-ghost min-h-[44px] px-3 lg:hidden"
@@ -207,9 +227,6 @@ export function AppLayout() {
               <span className="block font-semibold">{nombre}</span>
               <span className="block text-pc-muted">{usuario?.correo}</span>
             </span>
-            <button type="button" className="pc-btn-ghost px-3" onClick={cerrarSesion}>
-              Salir
-            </button>
           </div>
         </header>
 
