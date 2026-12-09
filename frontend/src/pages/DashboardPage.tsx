@@ -176,6 +176,7 @@ function InicioOperador() {
           <div className="flex flex-wrap gap-2">
             <Link to="/recepcion" className="pc-btn-primary">Nueva recepción</Link>
             <Link to="/historial" className="pc-btn-ghost">Ver historial</Link>
+            <Link to="/mensuales" className="pc-btn-ghost">Clientes mensuales</Link>
           </div>
         </div>
       </section>

@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\HistorialController;
 use App\Http\Controllers\Api\IncidenciaController;
 use App\Http\Controllers\Api\IngresoController;
 use App\Http\Controllers\Api\JefaturaController;
+use App\Http\Controllers\Api\MensualidadController;
 use App\Http\Controllers\Api\PerfilController;
 use App\Http\Controllers\Api\RolController;
 use App\Http\Controllers\Api\UsuarioController;
@@ -30,6 +31,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     Route::get('/catalogos', [CatalogoController::class, 'index']);
     Route::get('/historial', [HistorialController::class, 'index']);
+    Route::get('/mensuales', [MensualidadController::class, 'index']);
     Route::get('/ingresos', [IngresoController::class, 'index']);
     Route::post('/ingresos/estimar', [IngresoController::class, 'estimar']);
     Route::get('/ingresos/{ingreso}/preview', [IngresoController::class, 'preview']);
@@ -45,6 +47,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
 Route::middleware(['auth:sanctum', 'role:ADMINISTRADOR,OPERADOR'])->group(function (): void {
     Route::post('/ingresos', [IngresoController::class, 'store']);
+    Route::post('/mensuales', [MensualidadController::class, 'store']);
     Route::put('/ingresos/{ingreso}', [IngresoController::class, 'update']);
     Route::post('/ingresos/{ingreso}/cobrar', [IngresoController::class, 'cobrar']);
     Route::post('/ingresos/{ingreso}/fotos', [FotoInspeccionController::class, 'store']);

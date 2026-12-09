@@ -211,6 +211,55 @@ export interface HistorialItem extends IngresoResumen {
   fotosCount: number
 }
 
+export interface Mensualidad {
+  idSuscripcion: number
+  idCliente: number
+  idVehiculo: number
+  fechaInicio: string
+  fechaFin: string
+  monto: number
+  estado: 'activa' | 'vencida' | 'cancelada'
+  diasRestantes: number
+  creadoEn: string | null
+  cliente: {
+    idCliente: number
+    rut: string
+    nombres: string
+    apellidoPaterno: string
+    apellidoMaterno: string | null
+    nombre: string
+    telefono: string | null
+    correo: string | null
+  }
+  vehiculo: {
+    idVehiculo: number
+    patente: string
+    marca: string | null
+    modelo: string | null
+    tipo: string | null
+  }
+}
+
+export interface MensualidadesPagina extends Paginated<Mensualidad> {
+  resumen: {
+    activas: number
+    vencidas: number
+    ingresoMensual: number
+  }
+}
+
+export interface MensualidadPayload {
+  rut: string
+  nombres: string
+  apellidoPaterno: string
+  apellidoMaterno?: string | null
+  telefono?: string | null
+  correo?: string | null
+  patente: string
+  idModelo: number
+  fechaInicio: string
+}
+
 export interface IngresoPayload {
   rut: string
   nombres: string

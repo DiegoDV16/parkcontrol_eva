@@ -11,6 +11,9 @@ import type {
   IngresoPayload,
   IngresoResumen,
   JefaturaResumen,
+  Mensualidad,
+  MensualidadPayload,
+  MensualidadesPagina,
   LoginResponse,
   OcupacionCursor,
   Paginated,
@@ -190,6 +193,28 @@ export function obtenerCatalogos(): Promise<Catalogos> {
 
 export function listarIngresos(): Promise<Paginated<IngresoResumen>> {
   return request<Paginated<IngresoResumen>>('/ingresos')
+}
+
+export function listarMensualidades(filtros: {
+  buscar?: string
+  estado?: string
+  page?: number
+}): Promise<MensualidadesPagina> {
+  const parametros = new URLSearchParams()
+  if (filtros.buscar) parametros.set('buscar', filtros.buscar)
+  if (filtros.estado && filtros.estado !== 'todas') parametros.set('estado', filtros.estado)
+  if (filtros.page) parametros.set('page', String(filtros.page))
+  const query = parametros.toString()
+  return request<MensualidadesPagina>(`/mensuales${query ? `?${query}` : ''}`)
+}
+
+export function crearMensualidad(
+  datos: MensualidadPayload,
+): Promise<{ data: Mensualidad; message: string }> {
+  return request<{ data: Mensualidad; message: string }>('/mensuales', {
+    method: 'POST',
+    body: JSON.stringify(datos),
+  })
 }
 
 export function actualizarIngreso(
