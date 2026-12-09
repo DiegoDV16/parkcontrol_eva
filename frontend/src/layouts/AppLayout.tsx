@@ -97,8 +97,8 @@ export function AppLayout() {
             className={({ isActive }) =>
               `flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition ${
                 isActive
-                  ? 'bg-pc-mint/15 text-pc-mint'
-                  : 'text-pc-muted hover:bg-white/5 hover:text-pc-text'
+                  ? 'bg-white/10 text-[#67E8C7]'
+                  : 'text-[#94B3B5] hover:bg-white/5 hover:text-white'
               }`
             }
           >
@@ -108,7 +108,7 @@ export function AppLayout() {
         ) : (
           <span
             key={item.clave}
-            className="flex min-h-[44px] cursor-not-allowed items-center gap-3 rounded-lg px-3 text-sm text-pc-muted/50"
+            className="flex min-h-[44px] cursor-not-allowed items-center gap-3 rounded-lg px-3 text-sm text-[#94B3B5]/50"
             title="Disponible en una fase posterior"
           >
             <Icono nombre={item.clave} />
@@ -123,7 +123,7 @@ export function AppLayout() {
       <button
         type="button"
         onClick={() => void cerrarSesion()}
-        className="mt-2 flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-medium text-pc-danger transition hover:bg-pc-danger/10"
+        className="mt-2 flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#F87171] transition hover:bg-[#F87171]/10"
       >
         <Icono nombre="salir" />
         Cerrar sesión
@@ -135,19 +135,19 @@ export function AppLayout() {
     <div className="min-h-screen lg:flex">
       {/* Sidebar escritorio */}
       {!barraOculta && (
-      <aside className="hidden w-64 shrink-0 border-r border-pc-border bg-pc-panel/60 p-5 lg:flex lg:flex-col">
+      <aside className="hidden w-64 shrink-0 border-r border-[#1C494C] bg-[#0B2B2D] p-5 text-[#F8FAFC] lg:flex lg:flex-col">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-pc-mint text-lg font-black text-[#04121d]">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#67E8C7] text-lg font-black text-[#0B2B2D]">
             P
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold">ParkControl</p>
-            <p className="text-[10px] uppercase tracking-[0.18em] text-pc-muted">Larga estadía</p>
+            <p className="text-sm font-bold tracking-tight">ParkControl</p>
+            <p className="text-[10px] uppercase tracking-[0.18em] text-[#94B3B5]">Larga estadía</p>
           </div>
           <button
             type="button"
             onClick={alternarBarra}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-pc-border text-pc-muted transition hover:bg-white/5 hover:text-pc-text"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#1C494C] text-[#94B3B5] transition hover:bg-white/5 hover:text-white"
             aria-label="Ocultar menú lateral"
             title="Ocultar menú lateral"
           >
@@ -157,9 +157,9 @@ export function AppLayout() {
 
         {navegacion}
 
-        <div className="mt-auto border-t border-pc-border pt-4">
-          <p className="text-xs font-semibold text-pc-text">{nombre}</p>
-          <p className="text-[11px] text-pc-muted">{rol}</p>
+        <div className="mt-auto border-t border-[#1C494C] pt-4">
+          <p className="text-xs font-semibold text-[#F8FAFC]">{nombre}</p>
+          <p className="text-[11px] text-[#94B3B5]">{rol}</p>
         </div>
       </aside>
       )}
@@ -173,13 +173,13 @@ export function AppLayout() {
             className="absolute inset-0 bg-black/60"
             onClick={() => setMenuAbierto(false)}
           />
-          <aside className="relative z-50 h-full w-72 border-r border-pc-border bg-pc-panel p-5">
+          <aside className="relative z-50 h-full w-72 border-r border-[#1C494C] bg-[#0B2B2D] p-5 text-[#F8FAFC]">
             <div className="flex items-center justify-between">
               <span className="text-sm font-bold">ParkControl</span>
               <button
                 type="button"
                 onClick={() => setMenuAbierto(false)}
-                className="min-h-[44px] min-w-[44px] rounded-lg border border-pc-border text-pc-muted"
+                className="min-h-[44px] min-w-[44px] rounded-lg border border-[#1C494C] text-[#94B3B5]"
                 aria-label="Cerrar"
               >
                 ✕

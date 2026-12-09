@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html,
@@ -13,20 +13,27 @@ body,
 }
 
 body {
-  @apply bg-pc-bg text-pc-text antialiased;
-  background-image: radial-gradient(circle at 15% 0%, rgba(62, 224, 161, 0.08), transparent 45%),
-    radial-gradient(circle at 90% 10%, rgba(20, 90, 140, 0.25), transparent 55%);
+  @apply bg-pc-bg font-sans text-pc-text antialiased;
+  background-image: radial-gradient(circle at 12% 0%, rgba(15, 118, 110, 0.06), transparent 42%),
+    radial-gradient(circle at 92% 8%, rgba(103, 232, 199, 0.12), transparent 48%);
   background-attachment: fixed;
 }
 
+h1,
+h2,
+h3,
+h4 {
+  font-family: Manrope, Inter, system-ui, sans-serif;
+}
+
 ::selection {
-  background: #3ee0a1;
-  color: #04121d;
+  background: #0f766e;
+  color: #ffffff;
 }
 
 @layer components {
   .pc-card {
-    @apply rounded-xl border border-pc-border bg-pc-panel/80 shadow-glow;
+    @apply rounded-2xl border border-pc-border bg-pc-panel shadow-glow;
   }
 
   .pc-label {
@@ -34,7 +41,7 @@ body {
   }
 
   .pc-input {
-    @apply w-full rounded-lg border border-pc-border bg-pc-panel2 px-4 py-3 text-sm text-pc-text outline-none transition placeholder:text-pc-muted/60 focus:border-pc-mint focus:ring-2 focus:ring-pc-mint/25;
+    @apply w-full rounded-lg border border-pc-border bg-white px-4 py-3 text-sm text-pc-text outline-none transition placeholder:text-pc-muted/60 focus:border-pc-mint focus:ring-2 focus:ring-pc-mint/20;
   }
 
   .pc-btn {
@@ -42,18 +49,18 @@ body {
   }
 
   .pc-btn-primary {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-pc-mint px-4 text-sm font-bold text-[#04121d] transition hover:bg-pc-mint2 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-pc-mint px-4 text-sm font-bold text-white transition hover:bg-pc-mint2 disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .pc-btn-ghost {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-pc-border px-4 text-sm font-semibold text-pc-text transition hover:border-pc-mint/60 hover:text-pc-mint disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-pc-border bg-white px-4 text-sm font-semibold text-pc-text transition hover:border-pc-mint/60 hover:text-pc-mint disabled:cursor-not-allowed disabled:opacity-60;
   }
 }
 
 /* Barra de desplazamiento discreta */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #1b4460 transparent;
+  scrollbar-color: #cbd5e1 transparent;
 }
 
 *::-webkit-scrollbar {
@@ -62,6 +69,6 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: #1b4460;
+  background: #cbd5e1;
   border-radius: 999px;
 }

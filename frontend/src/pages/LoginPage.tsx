@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+﻿import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ApiError } from '../lib/api'
@@ -39,7 +39,7 @@ export function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-10">
       <div className="mb-8 flex items-center gap-3">
-        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-pc-mint text-2xl font-black text-[#04121d]">
+        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-pc-mint text-2xl font-black text-white">
           P
         </span>
         <div>

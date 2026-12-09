@@ -436,7 +436,7 @@ export function UsuariosPage() {
               </button>
               <button
                 type="button"
-                className={confirmar.tipo === 'eliminar' ? 'pc-btn bg-pc-danger text-[#1a0505] hover:brightness-110' : 'pc-btn-primary'}
+                className={confirmar.tipo === 'eliminar' ? 'pc-btn bg-pc-danger text-white hover:brightness-110' : 'pc-btn-primary'}
                 onClick={() => void ejecutarConfirmacion()}
                 disabled={guardando}
               >

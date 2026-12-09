@@ -738,7 +738,7 @@ export function FotosVehiculo({
               {!soloLectura && onDetectar && (
                 <button
                   type="button"
-                  className="absolute bottom-2 left-2 rounded-md bg-pc-mint/95 px-2 py-1 text-[11px] font-bold text-[#04121d] hover:brightness-110 disabled:opacity-60"
+                  className="absolute bottom-2 left-2 rounded-md bg-pc-mint/95 px-2 py-1 text-[11px] font-bold text-white hover:brightness-110 disabled:opacity-60"
                   disabled={detectandoId !== null || analizandoTodas}
                   onClick={() => void detectar(foto)}
                 >
@@ -751,7 +751,7 @@ export function FotosVehiculo({
           {pendientes.map((foto) => (
             <div key={foto.id} className="relative overflow-hidden rounded-xl border border-pc-mint/50 bg-pc-panel2">
               <img src={foto.url} alt="Fotografía pendiente" className="aspect-[4/3] w-full object-cover" />
-              <span className="absolute left-2 top-2 rounded bg-pc-mint/90 px-2 py-1 text-[10px] font-bold uppercase text-[#04121d]">
+              <span className="absolute left-2 top-2 rounded bg-pc-mint/90 px-2 py-1 text-[10px] font-bold uppercase text-white">
                 Pendiente
               </span>
               {!soloLectura && onQuitarPendiente && (

@@ -56,6 +56,46 @@ function textoLlegada(
   return { texto: `En ${duracion(minutos)}`, atrasado: false }
 }
 
+function IconoKpi({ tipo }: { tipo: 'car' | 'gauge' | 'plane' | 'check' }) {
+  const paths = {
+    car: 'M3 13h18M5 13V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5M7 13v5m10-5v5M7 16h2m6 0h2',
+    gauge: 'M12 14l4-4M4.9 19a9 9 0 1 1 14.2 0',
+    plane: 'M2 16l20-6-9-4-1 6-4-2-1 3 4 2z',
+    check: 'M9 12l2 2 4-4M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  }
+
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-4 w-4">
+      <path d={paths[tipo]} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function KpiCard({
+  etiqueta,
+  valor,
+  detalle,
+  icono,
+}: {
+  etiqueta: string
+  valor: string | number
+  detalle: string
+  icono: 'car' | 'gauge' | 'plane' | 'check'
+}) {
+  return (
+    <div className="pc-card p-4">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-pc-muted">{etiqueta}</p>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-pc-mint/10 text-pc-mint">
+          <IconoKpi tipo={icono} />
+        </span>
+      </div>
+      <p className="mt-1 text-3xl font-bold">{valor}</p>
+      <p className="mt-1 text-xs text-pc-muted">{detalle}</p>
+    </div>
+  )
+}
+
 function InicioOperador() {
   const hoy = fechaHoy()
   const [ingresos, setIngresos] = useState<Paginated<IngresoResumen> | null>(null)
@@ -147,28 +187,30 @@ function InicioOperador() {
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="pc-card p-4">
-          <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-pc-muted">Vehículos en patio</p>
-          <p className="mt-2 text-3xl font-bold">{ocupadas}</p>
-          <p className="mt-1 text-xs text-pc-muted">de {capacidad} espacios</p>
-        </div>
-        <div className="pc-card p-4">
-          <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-pc-muted">Ocupación</p>
-          <p className="mt-2 text-3xl font-bold">{porcentajeOcupacion} %</p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-pc-border">
-            <div className="h-full rounded-full bg-pc-mint" style={{ width: `${Math.min(100, porcentajeOcupacion)}%` }} />
-          </div>
-        </div>
-        <div className="pc-card p-4">
-          <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-pc-muted">Llegadas próximas</p>
-          <p className="mt-2 text-3xl font-bold">{llegadasProgramadas.length}</p>
-          <p className="mt-1 text-xs text-pc-muted">programadas en el patio</p>
-        </div>
-        <div className="pc-card p-4">
-          <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-pc-muted">Recepciones de hoy</p>
-          <p className="mt-2 text-3xl font-bold">{historial?.meta.total ?? 0}</p>
-          <p className="mt-1 text-xs text-pc-muted">{formatearFecha(hoy)}</p>
-        </div>
+        <KpiCard
+          etiqueta="Vehículos en patio"
+          valor={ocupadas}
+          detalle={`de ${capacidad} espacios`}
+          icono="car"
+        />
+        <KpiCard
+          etiqueta="Ocupación"
+          valor={`${porcentajeOcupacion} %`}
+          detalle={`${Math.max(0, capacidad - ocupadas)} espacios libres`}
+          icono="gauge"
+        />
+        <KpiCard
+          etiqueta="Llegadas próximas"
+          valor={llegadasProgramadas.length}
+          detalle="programadas en el patio"
+          icono="plane"
+        />
+        <KpiCard
+          etiqueta="Recepciones de hoy"
+          valor={historial?.meta.total ?? 0}
+          detalle={formatearFecha(hoy)}
+          icono="check"
+        />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">

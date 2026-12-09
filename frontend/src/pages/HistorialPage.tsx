@@ -422,12 +422,12 @@ export function HistorialPage() {
                 <th className="px-4 py-3">Ingreso</th>
                 <th className="px-4 py-3">Regreso</th>
                 <th className="px-4 py-3">Estado</th>
-                <th className="px-4 py-3" />
+                <th className="sticky right-0 z-10 bg-pc-panel2 px-3 py-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-pc-border/70">
               {registros.map((item) => (
-                <tr key={item.idIngreso} className="align-top hover:bg-white/[0.02]">
+                <tr key={item.idIngreso} className="align-top hover:bg-pc-panel2/60">
                   <td className="px-4 py-3">
                     <div className="font-medium">{item.cliente.nombre || 'Sin nombre'}</div>
                     <div className="text-xs text-pc-muted">{item.cliente.rut}</div>
@@ -490,7 +490,7 @@ export function HistorialPage() {
                       {item.estado}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="sticky right-0 z-10 bg-pc-panel px-3 py-3 text-right shadow-[-8px_0_12px_rgba(15,23,42,0.04)]">
                     {puedeInspeccionar ? (
                       <button
                         type="button"
