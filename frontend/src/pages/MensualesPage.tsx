@@ -1,4 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faAddressBook, faCalendarDays, faCar, faMoneyBillWave, faUser } from '@fortawesome/free-solid-svg-icons'
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { Modal } from '../components/Modal'
 import { useAuth } from '../auth/AuthContext'
 import { ApiError, crearMensualidad, listarMensualidades, obtenerCatalogos } from '../lib/api'
@@ -66,6 +69,33 @@ const formInicial = (): FormMensual => ({
   idModelo: '',
   fechaInicio: fechaHoy(),
 })
+
+function SeccionMensual({
+  icono,
+  titulo,
+  descripcion,
+  children,
+}: {
+  icono: IconDefinition
+  titulo: string
+  descripcion: string
+  children: ReactNode
+}) {
+  return (
+    <section className="rounded-xl border border-pc-border bg-pc-panel2/25 p-3 sm:p-4">
+      <div className="mb-3 flex items-start gap-3 border-b border-pc-border/70 pb-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-pc-mint/25 bg-pc-mint/10 text-pc-mint">
+          <FontAwesomeIcon icon={icono} className="h-4 w-4" />
+        </span>
+        <div>
+          <h3 className="text-sm font-semibold">{titulo}</h3>
+          <p className="text-xs text-pc-muted">{descripcion}</p>
+        </div>
+      </div>
+      {children}
+    </section>
+  )
+}
 
 export function MensualesPage() {
   const { usuario } = useAuth()
@@ -354,9 +384,12 @@ export function MensualesPage() {
 
       <Modal abierto={modalAbierto} titulo="Nuevo cliente mensual" onCerrar={cerrarModal} ancho="max-w-3xl">
         <form onSubmit={(evento) => void guardar(evento)} className="space-y-4">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-pc-muted">Datos del cliente</p>
-            <div className="mt-2 grid gap-3 sm:grid-cols-3">
+          <SeccionMensual
+            icono={faUser}
+            titulo="Datos personales"
+            descripcion="Identificación de quien contrata la mensualidad"
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="mRut" className="pc-label">RUT *</label>
                 <input id="mRut" className="pc-input" required maxLength={13} value={form.rut} onChange={(e) => campo('rut', e.target.value)} placeholder="12.345.678-9" />
@@ -373,6 +406,15 @@ export function MensualesPage() {
                 <label htmlFor="mApellidoMaterno" className="pc-label">Apellido materno</label>
                 <input id="mApellidoMaterno" className="pc-input" maxLength={30} value={form.apellidoMaterno} onChange={(e) => campo('apellidoMaterno', e.target.value)} />
               </div>
+            </div>
+          </SeccionMensual>
+
+          <SeccionMensual
+            icono={faAddressBook}
+            titulo="Contacto"
+            descripcion="Datos para avisos y renovaciones"
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="mTelefono" className="pc-label">Teléfono</label>
                 <input id="mTelefono" className="pc-input" maxLength={13} value={form.telefono} onChange={(e) => campo('telefono', e.target.value)} placeholder="+56912345678" />
@@ -382,11 +424,14 @@ export function MensualesPage() {
                 <input id="mCorreo" type="email" className="pc-input" maxLength={65} value={form.correo} onChange={(e) => campo('correo', e.target.value)} />
               </div>
             </div>
-          </div>
+          </SeccionMensual>
 
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-pc-muted">Vehículo</p>
-            <div className="mt-2 grid gap-3 sm:grid-cols-3">
+          <SeccionMensual
+            icono={faCar}
+            titulo="Vehículo"
+            descripcion="Vehículo asociado a la mensualidad"
+          >
+            <div className="grid gap-3 sm:grid-cols-3">
               <div>
                 <label htmlFor="mPatente" className="pc-label">Patente *</label>
                 <input id="mPatente" className="pc-input text-uppercase" required maxLength={7} value={form.patente} onChange={(e) => campo('patente', e.target.value.toUpperCase())} placeholder="BBBB12" />
@@ -406,28 +451,35 @@ export function MensualesPage() {
                 </select>
               </div>
             </div>
-          </div>
+          </SeccionMensual>
 
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-pc-muted">Mensualidad</p>
-            <div className="mt-2 grid gap-3 sm:grid-cols-3">
+          <SeccionMensual
+            icono={faCalendarDays}
+            titulo="Mensualidad"
+            descripcion="Período de cobertura y valor del plan"
+          >
+            <div className="grid gap-3 sm:grid-cols-3">
               <div>
                 <label htmlFor="mFechaInicio" className="pc-label">Inicio *</label>
                 <input id="mFechaInicio" type="date" className="pc-input" required value={form.fechaInicio} onChange={(e) => campo('fechaInicio', e.target.value)} />
               </div>
-              <div>
-                <label className="pc-label">Vence</label>
-                <div className="pc-input flex items-center text-sm font-semibold text-pc-mint">{formatearFecha(finPreview)}</div>
+              <div className="rounded-lg border border-pc-mint/30 bg-pc-mint/5 px-3 py-2">
+                <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-pc-muted">
+                  <FontAwesomeIcon icon={faCalendarDays} className="h-3 w-3" /> Vence
+                </p>
+                <p className="mt-1 text-sm font-bold text-pc-mint">{formatearFecha(finPreview)}</p>
               </div>
-              <div>
-                <label className="pc-label">Valor mensual</label>
-                <div className="pc-input flex items-center text-sm font-semibold">{formatearClp(60000)}</div>
+              <div className="rounded-lg border border-pc-mint/30 bg-pc-mint/5 px-3 py-2">
+                <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-pc-muted">
+                  <FontAwesomeIcon icon={faMoneyBillWave} className="h-3 w-3" /> Valor mensual
+                </p>
+                <p className="mt-1 text-sm font-bold text-pc-mint">{formatearClp(60000)}</p>
               </div>
             </div>
             <p className="mt-2 text-xs text-pc-muted">
               Si el inicio es un día que no existe en el mes siguiente, la mensualidad vence el último día de ese mes.
             </p>
-          </div>
+          </SeccionMensual>
 
           {errorModal && (
             <div className="rounded-lg border border-pc-danger/40 bg-pc-danger/10 px-3 py-2 text-sm text-pc-danger">{errorModal}</div>
