@@ -459,9 +459,20 @@ export function MensualesPage() {
             descripcion="Período de cobertura y valor del plan"
           >
             <div className="grid gap-3 sm:grid-cols-3">
-              <div>
-                <label htmlFor="mFechaInicio" className="pc-label">Inicio *</label>
-                <input id="mFechaInicio" type="date" className="pc-input" required value={form.fechaInicio} onChange={(e) => campo('fechaInicio', e.target.value)} />
+              <div className="relative rounded-lg border border-pc-mint/30 bg-pc-mint/5 px-3 py-2 focus-within:border-pc-mint focus-within:ring-2 focus-within:ring-pc-mint/20">
+                <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-pc-muted">
+                  <FontAwesomeIcon icon={faCalendarDays} className="h-3 w-3" /> Inicio *
+                </p>
+                <p className="mt-1 text-sm font-bold text-pc-mint">{formatearFecha(form.fechaInicio)}</p>
+                <input
+                  id="mFechaInicio"
+                  type="date"
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  required
+                  aria-label="Fecha de inicio de la mensualidad"
+                  value={form.fechaInicio}
+                  onChange={(e) => campo('fechaInicio', e.target.value)}
+                />
               </div>
               <div className="rounded-lg border border-pc-mint/30 bg-pc-mint/5 px-3 py-2">
                 <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-pc-muted">
