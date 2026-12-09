@@ -183,13 +183,13 @@ export function JefaturaPage() {
           <section className="pc-card overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-pc-border px-4 py-3">
               <div>
-                <h2 className="text-sm font-semibold">Ocupación desde cursor Oracle</h2>
+                <h2 className="text-sm font-semibold">Ocupación por fila</h2>
                 <p className="text-xs text-pc-muted">
-                  Datos entregados por <code>pr_ocupacion_filas</code> mediante <code>SYS_REFCURSOR</code>.
+                  Disponibilidad actual del patio.
                 </p>
               </div>
               <span className="rounded-full border border-pc-mint/40 bg-pc-mint/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-pc-mint">
-                Cursor Oracle
+                Tiempo real
               </span>
             </div>
             <div className="overflow-x-auto">

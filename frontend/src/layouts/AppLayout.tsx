@@ -215,7 +215,6 @@ export function AppLayout() {
 
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">Panel de control</p>
-            <p className="text-[11px] uppercase tracking-[0.16em] text-pc-muted">EFT · Oracle XE + MongoDB</p>
           </div>
 
           <div className="ml-auto flex items-center gap-3">

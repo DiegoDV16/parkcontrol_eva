@@ -422,7 +422,7 @@ export function DashboardPage() {
           <h2 className="mb-3 text-sm font-semibold">Conexión</h2>
           <Dato etiqueta="API" valor="Laravel 12 · /api" />
           <Dato etiqueta="Autenticación" valor="Sanctum (Bearer)" />
-          <Dato etiqueta="Base de datos" valor="Oracle XE · MongoDB" />
+          <Dato etiqueta="Base de datos" valor="Operativa" />
           <Dato etiqueta="Sesión" valor="Token persistido" />
         </section>
 

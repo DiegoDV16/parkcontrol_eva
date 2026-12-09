@@ -1,4 +1,4 @@
-﻿import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ApiError } from '../lib/api'
@@ -115,17 +115,15 @@ export function LoginPage() {
         </form>
 
         <p className="mt-6 text-center text-xs text-pc-muted">
-          El rol se valida en el servidor. Tres intentos fallidos bloquean la cuenta y el trigger
-          Oracle registra el bloqueo.
+          El rol se valida en el servidor. Tres intentos fallidos bloquean la cuenta temporalmente.
         </p>
       </div>
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] uppercase tracking-[0.16em] text-pc-muted">
         <span className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-pc-mint" /> API Laravel · Sanctum
+          <span className="h-2 w-2 rounded-full bg-pc-mint" /> Acceso seguro
         </span>
-        <span>Oracle XE 21c · MongoDB</span>
-        <span>EFT</span>
+        <span>ParkControl · Larga estadía</span>
       </div>
     </div>
   )

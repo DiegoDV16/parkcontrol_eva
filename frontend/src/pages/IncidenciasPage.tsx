@@ -166,7 +166,6 @@ function IncidenciaFormulario({ incidencia, guardando, error, onGuardar, onCance
 
 export function IncidenciasPage() {
   const [incidencias, setIncidencias] = useState<Incidencia[]>([])
-  const [origen, setOrigen] = useState('')
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [modal, setModal] = useState<{ incidencia: Incidencia | null } | null>(null)
@@ -180,7 +179,6 @@ export function IncidenciasPage() {
     try {
       const respuesta = await listarIncidencias()
       setIncidencias(respuesta.data)
-      setOrigen(respuesta.origen)
     } catch (fallo) {
       setError(mensajeDeError(fallo))
     } finally {
@@ -230,7 +228,7 @@ export function IncidenciasPage() {
         <div>
           <h1 className="text-xl font-bold">Incidencias operativas</h1>
           <p className="text-sm text-pc-muted">
-            Registro CRUD almacenado en MongoDB, separado de la base Oracle.
+            Registro y seguimiento de las incidencias del patio.
           </p>
         </div>
         <button type="button" className="pc-btn-primary" onClick={() => setModal({ incidencia: null })}>
@@ -242,7 +240,7 @@ export function IncidenciasPage() {
         <div className="pc-card p-4">
           <p className="text-[11px] uppercase tracking-[0.12em] text-pc-muted">Total</p>
           <p className="mt-1 text-2xl font-bold">{incidencias.length}</p>
-          <p className="text-xs text-pc-muted">Documentos en MongoDB</p>
+          <p className="text-xs text-pc-muted">Incidencias registradas</p>
         </div>
         <div className="pc-card p-4">
           <p className="text-[11px] uppercase tracking-[0.12em] text-pc-muted">Pendientes</p>
@@ -250,9 +248,9 @@ export function IncidenciasPage() {
           <p className="text-xs text-pc-muted">Abiertas o en revisión</p>
         </div>
         <div className="pc-card p-4">
-          <p className="text-[11px] uppercase tracking-[0.12em] text-pc-muted">Origen</p>
-          <p className="mt-1 text-sm font-semibold text-pc-mint">MongoDB</p>
-          <p className="text-xs text-pc-muted">Colección <code>incidencias</code></p>
+          <p className="text-[11px] uppercase tracking-[0.12em] text-pc-muted">Seguimiento</p>
+          <p className="mt-1 text-sm font-semibold text-pc-mint">Operativo</p>
+          <p className="text-xs text-pc-muted">Registro del patio</p>
         </div>
       </div>
 
@@ -267,9 +265,9 @@ export function IncidenciasPage() {
           <h2 className="text-sm font-semibold">Registro de incidencias</h2>
           <div className="flex items-center gap-2">
             <span className="rounded-full border border-pc-mint/40 bg-pc-mint/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-pc-mint">
-              MongoDB
+              Registro operativo
             </span>
-            <span className="text-xs text-pc-muted">{origen || 'colección incidencias'}</span>
+            <span className="text-xs text-pc-muted">Incidencias del patio</span>
           </div>
         </div>
 
@@ -290,7 +288,7 @@ export function IncidenciasPage() {
             <tbody>
               {cargando && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-pc-muted">Cargando desde MongoDB…</td>
+                  <td colSpan={8} className="px-4 py-8 text-center text-pc-muted">Cargando incidencias…</td>
                 </tr>
               )}
               {!cargando && incidencias.length === 0 && (
@@ -336,7 +334,7 @@ export function IncidenciasPage() {
           </table>
         </div>
         <p className="border-t border-pc-border px-4 py-3 text-xs text-pc-muted">
-          Los documentos se guardan en la base <code>parkcontrol</code>, colección <code>incidencias</code>. No se escriben en Oracle.
+          Las incidencias se mantienen separadas del historial de recepciones.
         </p>
       </section>
 
