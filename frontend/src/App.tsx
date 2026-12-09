@@ -9,6 +9,7 @@ import { InspeccionPage } from './pages/InspeccionPage'
 import { JefaturaPage } from './pages/JefaturaPage'
 import { LoginPage } from './pages/LoginPage'
 import { MensualesPage } from './pages/MensualesPage'
+import { MovimientosPage } from './pages/MovimientosPage'
 import { PerfilPage } from './pages/PerfilPage'
 import { RecepcionPage } from './pages/RecepcionPage'
 import { UsuariosPage } from './pages/UsuariosPage'
@@ -28,6 +29,7 @@ export default function App() {
           <Route element={<ProtectedRoute roles={[1, 2]} />}>
             <Route path="recepcion" element={<RecepcionPage />} />
             <Route path="mensuales" element={<MensualesPage />} />
+            <Route path="movimientos" element={<MovimientosPage />} />
             <Route path="inspeccion" element={<InspeccionPage />} />
           </Route>
 

@@ -24,6 +24,7 @@ class MensualidadController extends Controller
         $datos = $request->validate([
             'buscar' => ['nullable', 'string', 'max:80'],
             'estado' => ['nullable', 'in:todas,activas,vencidas,canceladas'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
         $query = SuscripcionMensual::query()
@@ -57,7 +58,7 @@ class MensualidadController extends Controller
             $query->where('estado', 'cancelada');
         }
 
-        $suscripciones = $query->orderByDesc('idSuscripcion')->paginate(15);
+        $suscripciones = $query->orderByDesc('idSuscripcion')->paginate((int) ($datos['per_page'] ?? 15));
 
         $activas = SuscripcionMensual::where('estado', 'activa')
             ->whereRaw('fechaFin >= TRUNC(SYSDATE)')

@@ -14,6 +14,7 @@ const iconos: Record<string, string> = {
   recepcion: 'M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4M2 6h4M2 10h4M2 14h4M2 18h4M21.4 4.6a2 2 0 0 0-2.8-2.8l-5.6 5.6V11h3.6z',
   filas: 'M4 5h16M4 12h16M4 19h16',
   mensuales: 'M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM8 12h3M8 16h6',
+  movimientos: 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3',
   clientes: 'M16 21v-2a4 4 0 0 0-8 0v2M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8',
   reportes: 'M4 19V5m0 14h16M8 15v-4m4 4V9m4 6v-7',
   config: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.8 3h-4l-.4 2.6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.7.1-1Z',
@@ -26,6 +27,7 @@ const menu = [
   { clave: 'recepcion', texto: 'Recepción en patio', ruta: '/recepcion', disponible: true },
   { clave: 'historial', texto: 'Historial de recepción', ruta: '/historial', disponible: true },
   { clave: 'mensuales', texto: 'Clientes mensuales', ruta: '/mensuales', disponible: true },
+  { clave: 'movimientos', texto: 'Ingresos y salidas', ruta: '/movimientos', disponible: true },
   { clave: 'reportes', texto: 'Supervisión & KPIs', ruta: '/jefatura', disponible: true },
   { clave: 'perfil', texto: 'Mi perfil', ruta: '/perfil', disponible: true },
   { clave: 'config', texto: 'Configuración', ruta: '/configuracion', disponible: false },
@@ -87,6 +89,7 @@ export function AppLayout() {
         .filter((item) => item.clave !== 'usuarios' || usuario?.idRol === 1)
         .filter((item) => item.clave !== 'recepcion' || usuario?.idRol !== 3)
         .filter((item) => item.clave !== 'mensuales' || usuario?.idRol === 1 || usuario?.idRol === 2)
+        .filter((item) => item.clave !== 'movimientos' || usuario?.idRol === 1 || usuario?.idRol === 2)
         .filter((item) => item.clave !== 'reportes' || usuario?.idRol !== 2)
         .map((item) =>
         item.disponible ? (

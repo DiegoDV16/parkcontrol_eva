@@ -248,6 +248,53 @@ export interface MensualidadesPagina extends Paginated<Mensualidad> {
   }
 }
 
+export interface MovimientoFoto {
+  idFoto: number
+  url: string
+  momento: 'ingreso' | 'salida'
+}
+
+export interface MovimientoMensual {
+  idMovimiento: number
+  fechaIngreso: string
+  horaIngreso: string
+  fechaSalida: string | null
+  horaSalida: string | null
+  estado: 'dentro' | 'fuera'
+  creadoEn: string | null
+  suscripcion: {
+    idSuscripcion: number
+    fechaInicio: string | null
+    fechaFin: string | null
+  }
+  cliente: {
+    idCliente: number
+    rut: string | null
+    nombre: string
+    telefono: string | null
+  }
+  vehiculo: {
+    idVehiculo: number
+    patente: string | null
+    marca: string | null
+    modelo: string | null
+  }
+  fotos: MovimientoFoto[]
+}
+
+export interface MovimientosPagina extends Paginated<MovimientoMensual> {
+  resumen: {
+    dentro: number
+    fuera: number
+  }
+}
+
+export interface MovimientoPayload {
+  idSuscripcion: number
+  fechaIngreso: string
+  horaIngreso: string
+}
+
 export interface MensualidadPayload {
   rut: string
   nombres: string

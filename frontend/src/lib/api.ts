@@ -14,6 +14,10 @@ import type {
   Mensualidad,
   MensualidadPayload,
   MensualidadesPagina,
+  MovimientoFoto,
+  MovimientoMensual,
+  MovimientoPayload,
+  MovimientosPagina,
   LoginResponse,
   OcupacionCursor,
   Paginated,
@@ -199,11 +203,13 @@ export function listarMensualidades(filtros: {
   buscar?: string
   estado?: string
   page?: number
+  per_page?: number
 }): Promise<MensualidadesPagina> {
   const parametros = new URLSearchParams()
   if (filtros.buscar) parametros.set('buscar', filtros.buscar)
   if (filtros.estado && filtros.estado !== 'todas') parametros.set('estado', filtros.estado)
   if (filtros.page) parametros.set('page', String(filtros.page))
+  if (filtros.per_page) parametros.set('per_page', String(filtros.per_page))
   const query = parametros.toString()
   return request<MensualidadesPagina>(`/mensuales${query ? `?${query}` : ''}`)
 }
@@ -215,6 +221,81 @@ export function crearMensualidad(
     method: 'POST',
     body: JSON.stringify(datos),
   })
+}
+
+export function listarMovimientos(filtros: {
+  buscar?: string
+  estado?: string
+  page?: number
+}): Promise<MovimientosPagina> {
+  const parametros = new URLSearchParams()
+  if (filtros.buscar) parametros.set('buscar', filtros.buscar)
+  if (filtros.estado && filtros.estado !== 'todos') parametros.set('estado', filtros.estado)
+  if (filtros.page) parametros.set('page', String(filtros.page))
+  const query = parametros.toString()
+  return request<MovimientosPagina>(`/movimientos${query ? `?${query}` : ''}`)
+}
+
+export function crearMovimiento(
+  datos: MovimientoPayload,
+): Promise<{ data: MovimientoMensual; message: string }> {
+  return request<{ data: MovimientoMensual; message: string }>('/movimientos', {
+    method: 'POST',
+    body: JSON.stringify(datos),
+  })
+}
+
+export function registrarSalidaMovimiento(
+  idMovimiento: number,
+  datos: { fechaSalida: string; horaSalida: string },
+): Promise<{ data: MovimientoMensual; message: string }> {
+  return request<{ data: MovimientoMensual; message: string }>(
+    `/movimientos/${idMovimiento}/salida`,
+    { method: 'POST', body: JSON.stringify(datos) },
+  )
+}
+
+export async function subirFotoMovimiento(
+  idMovimiento: number,
+  imagen: File,
+): Promise<{ data: MovimientoFoto }> {
+  const formulario = new FormData()
+  formulario.append('foto', imagen, imagen.name || 'foto.jpg')
+
+  const cabeceras: Record<string, string> = { Accept: 'application/json' }
+  const token = getToken()
+  if (token) cabeceras.Authorization = `Bearer ${token}`
+
+  let respuesta: Response
+  try {
+    respuesta = await fetch(`${API_URL}/movimientos/${idMovimiento}/fotos`, {
+      method: 'POST',
+      headers: cabeceras,
+      body: formulario,
+    })
+  } catch {
+    throw new ApiError(0, 'No se pudo conectar con el servidor.')
+  }
+
+  const texto = await respuesta.text()
+  let datos: { message?: string; data?: MovimientoFoto } = {}
+  if (texto) {
+    try {
+      datos = JSON.parse(texto) as typeof datos
+    } catch {
+      datos = {}
+    }
+  }
+
+  if (!respuesta.ok || !datos.data) {
+    throw new ApiError(respuesta.status, datos.message ?? 'No se pudo subir la fotografía.')
+  }
+
+  return { data: datos.data }
+}
+
+export function eliminarFotoMovimiento(idFoto: number): Promise<{ message: string }> {
+  return request<{ message: string }>(`/movimiento-fotos/${idFoto}`, { method: 'DELETE' })
 }
 
 export function actualizarIngreso(
