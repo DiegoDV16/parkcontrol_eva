@@ -85,6 +85,15 @@ export function MensualesPage() {
   const [errorModal, setErrorModal] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!aviso && !error) return
+    const temporizador = window.setTimeout(() => {
+      setAviso(null)
+      setError(null)
+    }, 5000)
+    return () => window.clearTimeout(temporizador)
+  }, [aviso, error])
+
+  useEffect(() => {
     setCargando(true)
     setError(null)
     listarMensualidades({ buscar: buscarAplicado, estado, page: pagina })
@@ -182,17 +191,6 @@ export function MensualesPage() {
           </button>
         )}
       </div>
-
-      {aviso && (
-        <div className="rounded-lg border border-pc-mint/40 bg-pc-mint/10 px-4 py-3 text-sm text-pc-mint">
-          {aviso}
-        </div>
-      )}
-      {error && (
-        <div className="rounded-lg border border-pc-danger/40 bg-pc-danger/10 px-4 py-3 text-sm text-pc-danger">
-          {error}
-        </div>
-      )}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="pc-card p-4">
@@ -310,6 +308,47 @@ export function MensualesPage() {
           <button type="button" className="pc-btn-ghost text-xs" disabled={pagina >= datos.meta.last_page || cargando} onClick={() => setPagina((actual) => actual + 1)}>
             Siguiente
           </button>
+        </div>
+      )}
+
+      {(aviso || error) && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/45 p-4">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-label={aviso ? 'Registro exitoso' : 'No se pudo completar'}
+            className="pc-card w-full max-w-md p-6 text-center"
+          >
+            <div className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${
+              aviso ? 'bg-pc-mint/10 text-pc-mint' : 'bg-pc-danger/10 text-pc-danger'
+            }`}>
+              {aviso ? (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-6 w-6">
+                  <path d="M9 12l2 2 4-4M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-6 w-6">
+                  <path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
+            </div>
+            <h2 className="mt-3 text-base font-bold">
+              {aviso ? 'Registro exitoso' : 'No se pudo completar'}
+            </h2>
+            <p className={`mt-2 text-sm ${aviso ? 'text-pc-text' : 'text-pc-danger'}`}>
+              {aviso ?? error}
+            </p>
+            <button
+              type="button"
+              className="pc-btn-primary mt-5 w-full"
+              onClick={() => {
+                setAviso(null)
+                setError(null)
+              }}
+            >
+              Aceptar
+            </button>
+          </div>
         </div>
       )}
 
