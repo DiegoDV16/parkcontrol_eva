@@ -136,7 +136,6 @@ function InicioOperador() {
           <div className="flex flex-wrap gap-2">
             <Link to="/recepcion" className="pc-btn-primary">Nueva recepción</Link>
             <Link to="/historial" className="pc-btn-ghost">Ver historial</Link>
-            <Link to="/filas" className="pc-btn-ghost">Ver filas</Link>
           </div>
         </div>
       </section>
@@ -215,14 +214,9 @@ function InicioOperador() {
         </section>
 
         <section className="pc-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold">Ocupación por fila</h2>
-              <p className="text-xs text-pc-muted">Disponibilidad actual.</p>
-            </div>
-            <Link to="/filas" className="text-xs font-semibold text-pc-mint hover:underline">
-              Ver filas
-            </Link>
+          <div>
+            <h2 className="text-sm font-semibold">Ocupación por fila</h2>
+            <p className="text-xs text-pc-muted">Disponibilidad actual.</p>
           </div>
 
           <div className="mt-4 space-y-4">
