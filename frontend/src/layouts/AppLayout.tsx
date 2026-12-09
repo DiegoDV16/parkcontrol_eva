@@ -25,7 +25,6 @@ const menu = [
   { clave: 'usuarios', texto: 'Usuarios', ruta: '/usuarios', disponible: true },
   { clave: 'recepcion', texto: 'Recepción en patio', ruta: '/recepcion', disponible: true },
   { clave: 'historial', texto: 'Historial de recepción', ruta: '/historial', disponible: true },
-  { clave: 'filas', texto: 'Filas y ocupación', ruta: '/filas', disponible: true },
   { clave: 'incidencias', texto: 'Incidencias', ruta: '/incidencias', disponible: true },
   { clave: 'clientes', texto: 'Clientes', ruta: '/clientes', disponible: false },
   { clave: 'reportes', texto: 'Supervisión & KPIs', ruta: '/jefatura', disponible: true },
