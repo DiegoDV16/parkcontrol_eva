@@ -1,19 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
   <title id="title">ParkControl</title>
-  <desc id="desc">Isotipo de ParkControl: una P blanca sobre un sello verde profundo, con un punto menta que evoca un pin de estacionamiento.</desc>
+  <desc id="desc">Isotipo corporativo de ParkControl: una P geométrica blanca sobre un sello verde profundo, con una barra menta de control.</desc>
   <defs>
     <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#103F3F"/>
+      <stop offset="0" stop-color="#113F40"/>
       <stop offset="1" stop-color="#081F20"/>
     </linearGradient>
-    <linearGradient id="menta" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8AF0D2"/>
-      <stop offset="1" stop-color="#2DD4BF"/>
-    </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#fondo)"/>
-  <rect x="16" y="16" width="480" height="480" rx="102" fill="none" stroke="#1C494C" stroke-width="2"/>
-  <path d="M170 384V150h100c63 0 104 37 104 84s-41 84-104 84H170" fill="none" stroke="#F8FAF5" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="277" cy="234" r="21" fill="url(#menta)"/>
-  <path d="M132 416c62 20 142 20 248-8" fill="none" stroke="url(#menta)" stroke-width="10" stroke-linecap="round" opacity=".9"/>
+  <rect width="512" height="512" rx="92" fill="url(#fondo)"/>
+  <rect x="18" y="18" width="476" height="476" rx="76" fill="none" stroke="#1C494C" stroke-width="2"/>
+  <path fill="#F8FAF5" fill-rule="evenodd" d="M166 392V120h120c78 0 124 42 124 96s-46 96-124 96h-64v80h-56Zm56-222v92h64c40 0 66-18 66-46s-26-46-66-46h-64Z"/>
+  <rect x="424" y="120" width="10" height="272" rx="5" fill="#67E8C7"/>
+  <rect x="166" y="432" width="184" height="8" rx="4" fill="#67E8C7" opacity=".9"/>
 </svg>
