@@ -13,6 +13,7 @@ import { MovimientosPage } from './pages/MovimientosPage'
 import { PerfilPage } from './pages/PerfilPage'
 import { RecepcionPage } from './pages/RecepcionPage'
 import { UsuariosPage } from './pages/UsuariosPage'
+import { VehiculosActivosPage } from './pages/VehiculosActivosPage'
 
 export default function App() {
   return (
@@ -28,6 +29,7 @@ export default function App() {
 
           <Route element={<ProtectedRoute roles={[1, 2]} />}>
             <Route path="recepcion" element={<RecepcionPage />} />
+            <Route path="vehiculos" element={<VehiculosActivosPage />} />
             <Route path="mensuales" element={<MensualesPage />} />
             <Route path="movimientos" element={<MovimientosPage />} />
             <Route path="inspeccion" element={<InspeccionPage />} />

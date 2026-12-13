@@ -2,20 +2,17 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCar, faKey, faPlaneArrival, faUser, faUserPen } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import { CobroModal } from '../components/CobroModal'
 import { FotosVehiculo, type FotoPendiente } from '../components/inspeccion/FotosVehiculo'
 import {
   ApiError,
   crearIngreso,
   estimarIngreso,
   listarFilas,
-  listarIngresos,
   obtenerCatalogos,
   subirFotoInspeccion,
 } from '../lib/api'
-import type { Catalogos, Fila, IngresoResumen } from '../types'
+import type { Catalogos, Fila } from '../types'
 
 function mensajeDeError(fallo: unknown): string {
   if (fallo instanceof ApiError) {
@@ -178,13 +175,10 @@ function Subseccion({
 
 export function RecepcionPage() {
   const { usuario } = useAuth()
-  const navegar = useNavigate()
   const esJefatura = usuario?.idRol === 3
 
   const [catalogos, setCatalogos] = useState<Catalogos | null>(null)
   const [filas, setFilas] = useState<Fila[]>([])
-  const [ingresos, setIngresos] = useState<IngresoResumen[]>([])
-  const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [ok, setOk] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -196,27 +190,21 @@ export function RecepcionPage() {
     accesorios: number
     origenTarifa: string
   } | null>(null)
-  const [cobro, setCobro] = useState<IngresoResumen | null>(null)
   const [fotos, setFotos] = useState<FotoPendiente[]>([])
   const [abrirFotos, setAbrirFotos] = useState(false)
 
   const cargar = useCallback(async () => {
-    setCargando(true)
     setError(null)
 
     try {
-      const [cat, fil, ing] = await Promise.all([
+      const [cat, fil] = await Promise.all([
         obtenerCatalogos(),
         listarFilas(),
-        listarIngresos(),
       ])
       setCatalogos(cat)
       setFilas(fil.data)
-      setIngresos(ing.data)
     } catch (fallo) {
       setError(mensajeDeError(fallo))
-    } finally {
-      setCargando(false)
     }
   }, [])
 
@@ -801,102 +789,6 @@ export function RecepcionPage() {
             </div>
           </SeccionFormulario>
         </form>
-      )}
-
-      <section className="pc-card overflow-hidden">
-        <div className="flex items-center justify-between border-b border-pc-border px-4 py-3">
-          <h2 className="text-sm font-semibold">Vehículos activos</h2>
-          <span className="text-xs text-pc-muted">{ingresos.length} en patio</span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-sm">
-            <thead className="border-b border-pc-border text-[11px] uppercase tracking-wide text-pc-muted">
-              <tr>
-                <th className="px-4 py-3">Patente</th>
-                <th className="px-4 py-3">Cliente</th>
-                <th className="px-4 py-3">Fila</th>
-                <th className="px-4 py-3">Entrada</th>
-                <th className="px-4 py-3">Tarifa</th>
-                <th className="px-4 py-3">Días</th>
-                <th className="px-4 py-3 text-right">Monto proyectado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cargando && (
-                <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-pc-muted">Cargando…</td>
-                </tr>
-              )}
-
-              {!cargando && ingresos.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-pc-muted">
-                    No hay vehículos activos en este momento.
-                  </td>
-                </tr>
-              )}
-
-              {!cargando && ingresos.map((ingreso) => (
-                <tr key={ingreso.idIngreso} className="border-b border-pc-border/60 last:border-0">
-                  <td className="px-4 py-3 font-semibold">{ingreso.vehiculo.patente}</td>
-                  <td className="px-4 py-3">
-                    <div>{ingreso.cliente.nombre}</div>
-                    <div className="text-xs text-pc-muted">{ingreso.cliente.rut}</div>
-                  </td>
-                  <td className="px-4 py-3">{ingreso.fila}</td>
-                  <td className="px-4 py-3 text-xs">
-                    {ingreso.fechaInicio} {ingreso.horaInicio.slice(0, 5)}
-                  </td>
-                  <td className="px-4 py-3 text-xs">
-                    <div>{ingreso.servicioLavado ?? 'Sin servicio'}</div>
-                    <div className="text-pc-muted">
-                      {ingreso.categoriaServicio ?? 'Sin tarifa'}
-                      {ingreso.muySucio ? ' · muy sucio' : ''}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">{ingreso.dias}</td>
-                  <td className="px-4 py-3 text-right font-semibold">
-                    <div>${ingreso.montoProyectado.toLocaleString('es-CL')}</div>
-                    <button
-                      type="button"
-                      className="pc-btn-ghost mt-1 px-2 text-xs"
-                      onClick={() => navegar(`/inspeccion?ingreso=${ingreso.idIngreso}`)}
-                    >
-                      Fotos
-                    </button>
-                    {!esJefatura && (
-                      <button
-                        type="button"
-                        className="pc-btn-ghost mt-1 px-2 text-xs"
-                        onClick={() => setCobro(ingreso)}
-                      >
-                        Cobrar
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <p className="text-xs text-pc-muted">
-        Las fotografías se toman desde el formulario o con el botón Fotos. El cobro registra la
-        llegada real y libera la fila.
-      </p>
-
-      {cobro && (
-        <CobroModal
-          ingreso={cobro}
-          onCerrar={() => setCobro(null)}
-          onCobrado={(mensaje) => {
-            setCobro(null)
-            setOk(mensaje)
-            void cargar()
-          }}
-        />
       )}
 
       {abrirFotos && (
