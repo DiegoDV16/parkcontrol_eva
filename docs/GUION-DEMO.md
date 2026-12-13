@@ -47,7 +47,7 @@ COMMIT;
 4. Mostrar los mensajes: “Intentos restantes: 2”, “Intentos restantes: 1” y “Cuenta bloqueada…”.
 5. Intentar una cuarta vez: la API responde `423` antes de validar la contraseña.
 6. Entrar como administrador en otra pestaña, ir a **Usuarios**, mostrar la etiqueta **Bloqueado · 3 intentos** y presionar **Desbloquear**.
-7. Volver al login del operador y entrar con `Operador2026!`.
+7. Volver al login del recepcionista y entrar con `Recepcionista2026!`.
 
 **Qué explicar**
 
