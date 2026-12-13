@@ -66,6 +66,24 @@ export interface ExtraConfig {
   valor: number
 }
 
+export interface VueloEnVivo {
+  encontrado: boolean
+  numero: string
+  callsign?: string
+  estado?: 'en_vuelo' | 'aproximandose' | 'aterrizo'
+  latitud?: number | null
+  longitud?: number | null
+  altitud?: number | null
+  velocidadKmh?: number
+  rumbo?: number | null
+  distanciaKm?: number | null
+  etaMinutos?: number | null
+  enTierra?: boolean
+  actualizadoEn: string
+  mensaje?: string
+  candidatos?: string[]
+}
+
 export interface ConfiguracionData {
   tarifasEstadia: TarifaEstadia[]
   categorias: TarifaCategoriaConfig[]

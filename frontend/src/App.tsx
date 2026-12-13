@@ -15,6 +15,7 @@ import { PreciosSitiosPage } from './pages/PreciosSitiosPage'
 import { RecepcionPage } from './pages/RecepcionPage'
 import { UsuariosPage } from './pages/UsuariosPage'
 import { VehiculosActivosPage } from './pages/VehiculosActivosPage'
+import { VueloEnVivoPage } from './pages/VueloEnVivoPage'
 
 export default function App() {
   return (
@@ -33,6 +34,7 @@ export default function App() {
             <Route path="vehiculos" element={<VehiculosActivosPage />} />
             <Route path="mensuales" element={<MensualesPage />} />
             <Route path="movimientos" element={<MovimientosPage />} />
+            <Route path="vuelo-en-vivo" element={<VueloEnVivoPage />} />
             <Route path="inspeccion" element={<InspeccionPage />} />
           </Route>
 

@@ -28,6 +28,7 @@ import type {
   Rol,
   RolPayload,
   Usuario,
+  VueloEnVivo,
   UsuarioPayload,
 } from '../types'
 
@@ -158,6 +159,10 @@ export function actualizarRol(
 
 export function eliminarRol(idRol: number): Promise<{ message: string }> {
   return request<{ message: string }>(`/roles/${idRol}`, { method: 'DELETE' })
+}
+
+export function obtenerVueloEnVivo(numero: string): Promise<VueloEnVivo> {
+  return request<VueloEnVivo>(`/vuelos/en-vivo?numero=${encodeURIComponent(numero)}`)
 }
 
 export function obtenerConfiguracion(): Promise<ConfiguracionData> {
