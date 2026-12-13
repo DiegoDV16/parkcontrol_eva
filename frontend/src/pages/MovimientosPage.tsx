@@ -147,6 +147,9 @@ export function MovimientosPage() {
   const [salida, setSalida] = useState<MovimientoMensual | null>(null)
   const [formSalida, setFormSalida] = useState({ fechaSalida: fechaHoy(), horaSalida: horaAhora() })
   const [fotosMovimiento, setFotosMovimiento] = useState<MovimientoMensual | null>(null)
+  const [analizandoFoto, setAnalizandoFoto] = useState<number | null>(null)
+  const [analizandoTodas, setAnalizandoTodas] = useState(false)
+  const [errorAnalisis, setErrorAnalisis] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [errorModal, setErrorModal] = useState<string | null>(null)
   const [camaraAbierta, setCamaraAbierta] = useState(false)
@@ -304,6 +307,84 @@ export function MovimientosPage() {
     }
   }
 
+  function abrirFotosMovimiento(movimiento: MovimientoMensual) {
+    setErrorAnalisis(null)
+    setFotosMovimiento(movimiento)
+  }
+
+  function aplicarDeteccion(idMovimiento: number, idFoto: number, resultado: DeteccionDaniosResponse) {
+    const actualizarFotos = (fotosActuales: MovimientoMensual['fotos']) =>
+      fotosActuales.map((foto) =>
+        foto.idFoto === idFoto
+          ? {
+              ...foto,
+              modelo: resultado.modelo,
+              ancho: resultado.ancho,
+              alto: resultado.alto,
+              ms: resultado.ms,
+              detecciones: resultado.detecciones,
+            }
+          : foto,
+      )
+
+    setFotosMovimiento((actual) =>
+      actual && actual.idMovimiento === idMovimiento
+        ? { ...actual, fotos: actualizarFotos(actual.fotos) }
+        : actual,
+    )
+
+    setDatos((actual) =>
+      actual
+        ? {
+            ...actual,
+            data: actual.data.map((movimiento) =>
+              movimiento.idMovimiento === idMovimiento
+                ? { ...movimiento, fotos: actualizarFotos(movimiento.fotos) }
+                : movimiento,
+            ),
+          }
+        : actual,
+    )
+  }
+
+  async function analizarFoto(idFoto: number) {
+    if (!fotosMovimiento || analizandoFoto !== null || analizandoTodas) return
+    setAnalizandoFoto(idFoto)
+    setErrorAnalisis(null)
+
+    try {
+      const resultado = await detectarDaniosMovimiento(fotosMovimiento.idMovimiento, idFoto)
+      aplicarDeteccion(fotosMovimiento.idMovimiento, idFoto, resultado)
+    } catch (fallo) {
+      setErrorAnalisis(
+        fallo instanceof ApiError ? fallo.message : 'No se pudo analizar la fotografía.',
+      )
+    } finally {
+      setAnalizandoFoto(null)
+    }
+  }
+
+  async function analizarTodasLasFotos() {
+    if (!fotosMovimiento || analizandoFoto !== null || analizandoTodas) return
+    setAnalizandoTodas(true)
+    setErrorAnalisis(null)
+    let fallos = 0
+
+    for (const foto of fotosMovimiento.fotos) {
+      try {
+        const resultado = await detectarDaniosMovimiento(fotosMovimiento.idMovimiento, foto.idFoto)
+        aplicarDeteccion(fotosMovimiento.idMovimiento, foto.idFoto, resultado)
+      } catch {
+        fallos += 1
+      }
+    }
+
+    if (fallos > 0) {
+      setErrorAnalisis(`${fallos} fotografía(s) no se pudieron analizar.`)
+    }
+    setAnalizandoTodas(false)
+  }
+
   function abrirSalida(movimiento: MovimientoMensual) {
     setSalida(movimiento)
     setFormSalida({ fechaSalida: fechaHoy(), horaSalida: horaAhora() })
@@ -439,7 +520,7 @@ export function MovimientosPage() {
                   <td className="px-4 py-3 text-xs">{formatearFechaHora(item.fechaIngreso, item.horaIngreso)}</td>
                   <td className="px-4 py-3 text-xs">{formatearFechaHora(item.fechaSalida, item.horaSalida)}</td>
                   <td className="px-4 py-3">
-                    <button type="button" className="inline-flex items-center gap-1 text-xs font-semibold text-pc-mint hover:underline" onClick={() => setFotosMovimiento(item)}>
+                    <button type="button" className="inline-flex items-center gap-1 text-xs font-semibold text-pc-mint hover:underline" onClick={() => abrirFotosMovimiento(item)}>
                       <FontAwesomeIcon icon={faImages} className="h-3 w-3" /> {item.fotos.length} foto(s)
                     </button>
                   </td>
@@ -707,26 +788,67 @@ export function MovimientosPage() {
 
       <Modal abierto={fotosMovimiento !== null} titulo="Fotos del vehículo" onCerrar={() => setFotosMovimiento(null)} ancho="max-w-3xl">
         {fotosMovimiento && (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {fotosMovimiento.fotos.map((foto) => (
-              <div key={foto.idFoto} className="space-y-1.5">
-                <FotoDetectada
-                  url={foto.url}
-                  ancho={foto.ancho}
-                  alto={foto.alto}
-                  detecciones={foto.detecciones}
-                  clase="h-40"
-                />
-                <p className={`text-[11px] ${foto.detecciones?.length ? 'font-semibold text-pc-warn' : 'text-pc-muted'}`}>
-                  {foto.detecciones?.length
-                    ? `${foto.detecciones.length} daño(s) detectado(s)`
-                    : 'Sin análisis IA'}
-                </p>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-pc-muted">
+                {fotosMovimiento.fotos.length} fotografía(s) del ingreso.
+              </p>
+              {fotosMovimiento.fotos.length > 0 && (
+                <button
+                  type="button"
+                  className="pc-btn-ghost px-3 text-xs"
+                  onClick={() => void analizarTodasLasFotos()}
+                  disabled={analizandoTodas || analizandoFoto !== null}
+                >
+                  <FontAwesomeIcon icon={faRobot} className="h-3.5 w-3.5" />
+                  {analizandoTodas ? 'Analizando…' : 'Analizar todas'}
+                </button>
+              )}
+            </div>
+
+            {errorAnalisis && (
+              <div className="rounded-lg border border-pc-danger/40 bg-pc-danger/10 px-3 py-2 text-xs text-pc-danger">
+                {errorAnalisis}
               </div>
-            ))}
-            {fotosMovimiento.fotos.length === 0 && (
-              <p className="col-span-full py-6 text-center text-sm text-pc-muted">Este movimiento no tiene fotografías.</p>
             )}
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {fotosMovimiento.fotos.map((foto) => {
+                const analizada = Boolean(foto.modelo)
+                const danios = foto.detecciones ?? []
+                return (
+                  <div key={foto.idFoto} className="space-y-1.5">
+                    <FotoDetectada
+                      url={foto.url}
+                      ancho={foto.ancho}
+                      alto={foto.alto}
+                      detecciones={danios}
+                      clase="h-40"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <p className={`text-[11px] ${danios.length ? 'font-semibold text-pc-warn' : analizada ? 'font-semibold text-pc-mint' : 'text-pc-muted'}`}>
+                        {danios.length
+                          ? `${danios.length} daño(s)`
+                          : analizada
+                            ? 'Sin daños detectados'
+                            : 'Sin análisis IA'}
+                      </p>
+                      <button
+                        type="button"
+                        className="text-[10px] font-bold uppercase tracking-wide text-pc-mint hover:underline disabled:opacity-50"
+                        onClick={() => void analizarFoto(foto.idFoto)}
+                        disabled={analizandoTodas || analizandoFoto !== null}
+                      >
+                        {analizandoFoto === foto.idFoto ? 'Analizando…' : analizada ? 'Reanalizar' : 'Analizar IA'}
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+              {fotosMovimiento.fotos.length === 0 && (
+                <p className="col-span-full py-6 text-center text-sm text-pc-muted">Este movimiento no tiene fotografías.</p>
+              )}
+            </div>
           </div>
         )}
       </Modal>
