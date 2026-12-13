@@ -14,7 +14,6 @@ use App\Http\Controllers\Api\MovimientoMensualController;
 use App\Http\Controllers\Api\PerfilController;
 use App\Http\Controllers\Api\RolController;
 use App\Http\Controllers\Api\UsuarioController;
-use App\Http\Controllers\Api\VueloController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
@@ -36,8 +35,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/historial', [HistorialController::class, 'index']);
     Route::get('/mensuales', [MensualidadController::class, 'index']);
     Route::get('/movimientos', [MovimientoMensualController::class, 'index']);
-    Route::get('/vuelos/cercanos', [VueloController::class, 'cercanos']);
-    Route::get('/vuelos/en-vivo', [VueloController::class, 'enVivo']);
     Route::get('/ingresos', [IngresoController::class, 'index']);
     Route::post('/ingresos/estimar', [IngresoController::class, 'estimar']);
     Route::get('/ingresos/{ingreso}/preview', [IngresoController::class, 'preview']);

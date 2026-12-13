@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faCar, faMoneyBillWave, faPlane, faUsers } from '@fortawesome/free-solid-svg-icons'
+import { faCar, faMoneyBillWave, faUsers } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -28,7 +28,6 @@ const menu = [
   { clave: 'recepcion', texto: 'Recepción en patio', ruta: '/recepcion', disponible: true },
   { clave: 'vehiculos', texto: 'Vehículos activos', ruta: '/vehiculos', disponible: true },
   { clave: 'historial', texto: 'Historial de recepción', ruta: '/historial', disponible: true },
-  { clave: 'vuelo', texto: 'Vuelo en vivo', ruta: '/vuelo-en-vivo', disponible: true },
   { clave: 'mensuales', texto: 'Clientes mensuales', ruta: '/mensuales', disponible: true },
   { clave: 'movimientos', texto: 'Ingresos y salidas', ruta: '/movimientos', disponible: true },
   { clave: 'reportes', texto: 'Supervisión & KPIs', ruta: '/jefatura', disponible: true },
@@ -39,7 +38,6 @@ const iconosFontAwesome: Record<string, IconDefinition> = {
   usuarios: faUsers,
   vehiculos: faCar,
   precios: faMoneyBillWave,
-  vuelo: faPlane,
 }
 
 function Icono({ nombre }: { nombre: string }) {
@@ -99,7 +97,6 @@ export function AppLayout() {
         .filter((item) => item.clave !== 'mensuales' || nivel === 2)
         .filter((item) => item.clave !== 'movimientos' || nivel === 2)
         .filter((item) => item.clave !== 'historial' || nivel === 2 || nivel === 3)
-        .filter((item) => item.clave !== 'vuelo' || nivel === 2 || nivel === 3)
         .filter((item) => item.clave !== 'reportes' || nivel === 1 || nivel === 3)
         .map((item) =>
         item.disponible ? (

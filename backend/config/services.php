@@ -32,11 +32,6 @@ return [
         'url' => env('ML_SERVICE_URL', 'http://127.0.0.1:9000'),
     ],
 
-    'opensky' => [
-        'client_id' => env('OPENSKY_CLIENT_ID'),
-        'client_secret' => env('OPENSKY_CLIENT_SECRET'),
-    ],
-
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
