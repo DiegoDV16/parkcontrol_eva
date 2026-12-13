@@ -227,6 +227,12 @@ class IngresoController extends Controller
                 'horaRegreso' => $datos['horaRegreso'] ?? null,
                 'numeroVuelo' => $datos['numeroVuelo'] ?? null,
                 'llaves' => (int) ($datos['llaves'] ?? 0),
+                'retiraOtraPersona' => (int) ($datos['retiraOtraPersona'] ?? false),
+                'retiraRut' => ($datos['retiraOtraPersona'] ?? false) ? ($datos['retiraRut'] ?? null) : null,
+                'retiraNombres' => ($datos['retiraOtraPersona'] ?? false) ? ($datos['retiraNombres'] ?? null) : null,
+                'retiraApellidoPaterno' => ($datos['retiraOtraPersona'] ?? false) ? ($datos['retiraApellidoPaterno'] ?? null) : null,
+                'retiraApellidoMaterno' => ($datos['retiraOtraPersona'] ?? false) ? ($datos['retiraApellidoMaterno'] ?? null) : null,
+                'retiraTelefono' => ($datos['retiraOtraPersona'] ?? false) ? ($datos['retiraTelefono'] ?? null) : null,
                 'observacion' => $datos['observacion'] ?? null,
                 'estado' => 'abierto',
             ]);

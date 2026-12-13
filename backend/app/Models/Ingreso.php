@@ -23,6 +23,7 @@ class Ingreso extends Model
     protected $casts = [
         'muySucio' => 'bool',
         'precioServicio' => 'float',
+        'retiraOtraPersona' => 'bool',
     ];
 
     public function getFechaInicioAttribute($value): ?string

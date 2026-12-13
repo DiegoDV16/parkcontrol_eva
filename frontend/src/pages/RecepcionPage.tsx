@@ -51,6 +51,12 @@ function formularioInicial() {
     apellidoMaterno: '',
     telefono: '',
     correo: '',
+    retiraOtraPersona: false,
+    retiraRut: '',
+    retiraNombres: '',
+    retiraApellidoPaterno: '',
+    retiraApellidoMaterno: '',
+    retiraTelefono: '',
     patente: '',
     idMarca: '',
     idModelo: '',
@@ -335,6 +341,12 @@ export function RecepcionPage() {
         apellidoMaterno: form.apellidoMaterno.trim() || null,
         telefono: form.telefono.trim() || null,
         correo: form.correo.trim() || null,
+        retiraOtraPersona: form.retiraOtraPersona,
+        retiraRut: form.retiraOtraPersona ? form.retiraRut.trim() || null : null,
+        retiraNombres: form.retiraOtraPersona ? form.retiraNombres.trim() || null : null,
+        retiraApellidoPaterno: form.retiraOtraPersona ? form.retiraApellidoPaterno.trim() || null : null,
+        retiraApellidoMaterno: form.retiraOtraPersona ? form.retiraApellidoMaterno.trim() || null : null,
+        retiraTelefono: form.retiraOtraPersona ? form.retiraTelefono.trim() || null : null,
         patente: form.patente.trim().toUpperCase(),
         idModelo: Number(form.idModelo),
         idFila: Number(form.idFila),
@@ -456,6 +468,97 @@ export function RecepcionPage() {
                 </div>
               </div>
             </Subseccion>
+          </SeccionFormulario>
+
+          <SeccionFormulario
+            icono="cliente"
+            fontAwesomeIcon={byPrefixAndName.fas['user']}
+            titulo="¿Retira otra persona?"
+            descripcion="Indica si el vehículo será retirado por alguien distinto al cliente"
+          >
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-pc-border bg-pc-panel2/30 p-4 transition hover:border-pc-mint/40">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 accent-[#0F766E]"
+                checked={form.retiraOtraPersona}
+                onChange={(evento) => campo('retiraOtraPersona', evento.target.checked)}
+              />
+              <span>
+                <span className="block text-sm font-semibold text-pc-text">
+                  Sí, retira otra persona
+                </span>
+                <span className="mt-0.5 block text-xs text-pc-muted">
+                  Si está marcado, registra el RUT, nombre y teléfono de quien retira.
+                </span>
+              </span>
+            </label>
+
+            {form.retiraOtraPersona && (
+              <Subseccion
+                icono="cliente"
+                fontAwesomeIcon={byPrefixAndName.fas['user']}
+                titulo="Datos de quien retira"
+              >
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div>
+                    <label htmlFor="rRetiraRut" className="pc-label">RUT *</label>
+                    <input
+                      id="rRetiraRut"
+                      className="pc-input"
+                      maxLength={13}
+                      required={form.retiraOtraPersona}
+                      value={form.retiraRut}
+                      onChange={(evento) => campo('retiraRut', evento.target.value)}
+                      onBlur={() => campo('retiraRut', normalizarRut(form.retiraRut))}
+                      placeholder="12.345.678-9"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="rRetiraNombres" className="pc-label">Nombres *</label>
+                    <input
+                      id="rRetiraNombres"
+                      className="pc-input"
+                      maxLength={65}
+                      required={form.retiraOtraPersona}
+                      value={form.retiraNombres}
+                      onChange={(evento) => campo('retiraNombres', evento.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="rRetiraApellidoPaterno" className="pc-label">Apellido paterno *</label>
+                    <input
+                      id="rRetiraApellidoPaterno"
+                      className="pc-input"
+                      maxLength={30}
+                      required={form.retiraOtraPersona}
+                      value={form.retiraApellidoPaterno}
+                      onChange={(evento) => campo('retiraApellidoPaterno', evento.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="rRetiraApellidoMaterno" className="pc-label">Apellido materno</label>
+                    <input
+                      id="rRetiraApellidoMaterno"
+                      className="pc-input"
+                      maxLength={30}
+                      value={form.retiraApellidoMaterno}
+                      onChange={(evento) => campo('retiraApellidoMaterno', evento.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="rRetiraTelefono" className="pc-label">Teléfono</label>
+                    <input
+                      id="rRetiraTelefono"
+                      className="pc-input"
+                      maxLength={13}
+                      value={form.retiraTelefono}
+                      onChange={(evento) => campo('retiraTelefono', evento.target.value)}
+                      placeholder="+56912345678"
+                    />
+                  </div>
+                </div>
+              </Subseccion>
+            )}
           </SeccionFormulario>
 
           <SeccionFormulario

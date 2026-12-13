@@ -185,6 +185,15 @@ export interface IngresoResumen {
     telefono?: string | null
     correo?: string | null
   }
+  retiraOtraPersona?: boolean
+  personaRetira?: {
+    rut: string | null
+    nombre: string
+    nombres: string | null
+    apellidoPaterno: string | null
+    apellidoMaterno: string | null
+    telefono: string | null
+  } | null
   vehiculo: { idVehiculo: number; patente: string; marca: string | null; modelo: string | null; tipo: string | null }
   servicio: string | null
   categoriaServicio?: string | null
@@ -319,6 +328,12 @@ export interface IngresoPayload {
   apellidoMaterno?: string | null
   telefono?: string | null
   correo?: string | null
+  retiraOtraPersona?: boolean
+  retiraRut?: string | null
+  retiraNombres?: string | null
+  retiraApellidoPaterno?: string | null
+  retiraApellidoMaterno?: string | null
+  retiraTelefono?: string | null
   patente: string
   idModelo: number
   idFila: number

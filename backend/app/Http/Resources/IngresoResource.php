@@ -85,6 +85,21 @@ class IngresoResource extends JsonResource
                 'telefono' => $this->cliente?->telefono,
                 'correo' => $this->cliente?->correo,
             ],
+            'retiraOtraPersona' => (bool) $this->retiraOtraPersona,
+            'personaRetira' => $this->retiraOtraPersona
+                ? [
+                    'rut' => $this->retiraRut,
+                    'nombre' => trim(implode(' ', array_filter([
+                        $this->retiraNombres,
+                        $this->retiraApellidoPaterno,
+                        $this->retiraApellidoMaterno,
+                    ]))),
+                    'nombres' => $this->retiraNombres,
+                    'apellidoPaterno' => $this->retiraApellidoPaterno,
+                    'apellidoMaterno' => $this->retiraApellidoMaterno,
+                    'telefono' => $this->retiraTelefono,
+                ]
+                : null,
             'vehiculo' => [
                 'idVehiculo' => (int) $this->idVehiculo,
                 'patente' => $this->vehiculo?->patente,

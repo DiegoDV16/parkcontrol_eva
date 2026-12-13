@@ -46,6 +46,11 @@ class HistorialController extends Controller
                             [$texto],
                         );
                     })
+                    ->orWhereRaw(
+                        "UPPER(NVL(retiraNombres, '') || ' ' || NVL(retiraApellidoPaterno, '') || ' ' || NVL(retiraApellidoMaterno, '')) LIKE ?",
+                        [$texto],
+                    )
+                    ->orWhereRaw('UPPER(retiraRut) LIKE ?', [$texto])
                     ->orWhereHas('vehiculo', fn ($vehiculo) => $vehiculo->whereRaw('UPPER(patente) LIKE ?', [$texto]))
                     ->orWhereHas('vehiculo.modelo', fn ($modelo) => $modelo->whereRaw('UPPER(modelo) LIKE ?', [$texto]))
                     ->orWhereHas('vehiculo.modelo.marca', fn ($marca) => $marca->whereRaw('UPPER(marca) LIKE ?', [$texto]));

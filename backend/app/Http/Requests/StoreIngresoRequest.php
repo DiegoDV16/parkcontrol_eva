@@ -35,6 +35,23 @@ class StoreIngresoRequest extends FormRequest
             'telefono' => ['nullable', 'string', 'max:13'],
             'correo' => ['nullable', 'email', 'max:65'],
 
+            'retiraOtraPersona' => ['boolean'],
+            'retiraRut' => [
+                'nullable',
+                'required_if:retiraOtraPersona,1',
+                'string',
+                'max:13',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if ($value !== null && $value !== '' && ! Rut::valido((string) $value)) {
+                        $fail('El RUT de quien retira no es válido.');
+                    }
+                },
+            ],
+            'retiraNombres' => ['nullable', 'required_if:retiraOtraPersona,1', 'string', 'max:65'],
+            'retiraApellidoPaterno' => ['nullable', 'required_if:retiraOtraPersona,1', 'string', 'max:30'],
+            'retiraApellidoMaterno' => ['nullable', 'string', 'max:30'],
+            'retiraTelefono' => ['nullable', 'string', 'max:13'],
+
             'patente' => [
                 'required',
                 'string',
@@ -76,6 +93,9 @@ class StoreIngresoRequest extends FormRequest
             'nombres.required' => 'Ingresa el nombre del cliente.',
             'apellidoPaterno.required' => 'Ingresa el apellido paterno del cliente.',
             'correo.email' => 'Ingresa un correo electrónico válido.',
+            'retiraRut.required_if' => 'Ingresa el RUT de quien retira.',
+            'retiraNombres.required_if' => 'Ingresa el nombre de quien retira.',
+            'retiraApellidoPaterno.required_if' => 'Ingresa el apellido paterno de quien retira.',
             'patente.required' => 'Ingresa la patente del vehículo.',
             'idModelo.required' => 'Selecciona la marca y el modelo del vehículo.',
             'idModelo.exists' => 'El modelo seleccionado no está disponible.',
@@ -96,8 +116,12 @@ class StoreIngresoRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $retiraRut = (string) $this->input('retiraRut', '');
+
         $this->merge([
             'rut' => Rut::normalizar((string) $this->input('rut', '')),
+            'retiraOtraPersona' => $this->boolean('retiraOtraPersona'),
+            'retiraRut' => $retiraRut !== '' ? Rut::normalizar($retiraRut) : null,
             'patente' => strtoupper(
                 preg_replace('/[^A-Za-z0-9]/', '', (string) $this->input('patente', '')) ?? ''
             ),

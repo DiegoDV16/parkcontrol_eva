@@ -251,8 +251,8 @@ export function HistorialPage() {
       })
       const XLSX = await import('xlsx')
       const filas = respuesta.data.map((item) => ({
-        'Quién retira': item.cliente.nombre || 'Sin nombre',
-        Teléfono: item.cliente.telefono ?? '',
+        'Quién retira': item.personaRetira?.nombre || item.cliente.nombre || 'Sin nombre',
+        Teléfono: item.personaRetira?.telefono ?? item.cliente.telefono ?? '',
         Fila: item.fila ?? '',
         Marca: item.vehiculo.marca ?? '',
         Modelo: item.vehiculo.modelo ?? '',
@@ -429,8 +429,11 @@ export function HistorialPage() {
               {registros.map((item) => (
                 <tr key={item.idIngreso} className="align-top hover:bg-pc-panel2/60">
                   <td className="px-4 py-3">
-                    <div className="font-medium">{item.cliente.nombre || 'Sin nombre'}</div>
-                    <div className="text-xs text-pc-muted">{item.cliente.rut}</div>
+                    <div className="font-medium">{item.personaRetira?.nombre || item.cliente.nombre || 'Sin nombre'}</div>
+                    <div className="text-xs text-pc-muted">{item.personaRetira?.rut ?? item.cliente.rut}</div>
+                    {item.personaRetira && (
+                      <div className="mt-0.5 text-[10px] text-pc-muted">Cliente: {item.cliente.nombre}</div>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <span className="rounded border border-pc-border bg-pc-panel2 px-2 py-1 font-mono text-xs font-bold tracking-wider">
