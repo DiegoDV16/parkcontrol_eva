@@ -125,30 +125,6 @@ export function LoginPage() {
             ))}
           </div>
 
-          <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.035] p-4">
-            <div className="flex items-center justify-between gap-3">
-              <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#67E8C7]">
-                <FontAwesomeIcon icon={faCar} className="h-3 w-3" /> Vista del patio
-              </p>
-              <span className="text-[10px] uppercase tracking-[0.12em] text-[#94B3B5]">
-                Filas A–E
-              </span>
-            </div>
-            <div className="mt-3 grid grid-cols-10 gap-1.5" aria-hidden="true">
-              {[1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1].map((ocupado, indice) => (
-                <span
-                  key={indice}
-                  className={`h-2.5 rounded-[2px] ${
-                    ocupado ? 'bg-[#67E8C7]/70' : 'bg-white/15'
-                  }`}
-                />
-              ))}
-            </div>
-            <div className="mt-3 flex items-center justify-between gap-2 text-[10px] text-[#94B3B5]">
-              <span>Espacios y ocupación</span>
-              <span>siempre a la vista</span>
-            </div>
-          </div>
         </div>
 
         <div className="relative z-10 flex items-center justify-between gap-4 border-t border-white/10 pt-5 text-[10px] uppercase tracking-[0.16em] text-[#94B3B5]">
