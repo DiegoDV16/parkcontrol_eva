@@ -23,6 +23,7 @@ const COLOR_ESTADO: Record<string, string> = {
 export function JefaturaPage() {
   const [resumen, setResumen] = useState<JefaturaResumen | null>(null)
   const [cargando, setCargando] = useState(true)
+  const [paginaEstadias, setPaginaEstadias] = useState(1)
   const [error, setError] = useState<string | null>(null)
   const [actualizado, setActualizado] = useState<string>('')
 
@@ -33,6 +34,7 @@ export function JefaturaPage() {
     try {
       const datos = await obtenerResumenJefatura()
       setResumen(datos)
+      setPaginaEstadias(1)
       setActualizado(new Date().toLocaleTimeString('es-CL'))
     } catch (fallo) {
       setError(fallo instanceof ApiError ? fallo.message : 'No se pudo cargar el panel.')
@@ -80,6 +82,18 @@ export function JefaturaPage() {
     return <div className="pc-card p-8 text-center text-sm text-pc-muted">Cargando panel de supervisión…</div>
   }
 
+  if (!resumen) {
+    return <div className="pc-card p-8 text-center text-sm text-pc-danger">No se pudo cargar el panel.</div>
+  }
+
+  const porPaginaEstadias = 5
+  const totalPaginasEstadias = Math.max(1, Math.ceil(resumen.estadias.length / porPaginaEstadias))
+  const paginaEstadiasActual = Math.min(paginaEstadias, totalPaginasEstadias)
+  const estadiasPagina = resumen.estadias.slice(
+    (paginaEstadiasActual - 1) * porPaginaEstadias,
+    paginaEstadiasActual * porPaginaEstadias,
+  )
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -124,7 +138,7 @@ export function JefaturaPage() {
             ))}
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-3">
             <section className="pc-card p-4">
               <h2 className="text-sm font-semibold">Ocupación por fila</h2>
               <div className="mt-3 space-y-3">
@@ -152,23 +166,6 @@ export function JefaturaPage() {
               </div>
             </section>
 
-            <section className="pc-card p-4">
-              <h2 className="text-sm font-semibold">Recaudación de hoy</h2>
-              <ul className="mt-3 space-y-2 text-sm">
-                {resumen.recaudacion.porMetodo
-                  .filter((item) => item.metodo !== 'debito')
-                  .map((item) => (
-                    <li key={item.metodo} className="flex items-center justify-between border-b border-pc-border/60 pb-2 last:border-0">
-                      <span className="capitalize text-pc-muted">{item.metodo}</span>
-                      <span className="font-semibold">{clp(item.total)}</span>
-                    </li>
-                  ))}
-                <li className="flex items-center justify-between pt-1 text-pc-mint">
-                  <span className="font-semibold">Total hoy</span>
-                  <span className="font-bold">{clp(resumen.recaudacion.hoy)}</span>
-                </li>
-              </ul>
-            </section>
           </div>
 
           <section className="pc-card overflow-hidden">
@@ -197,7 +194,7 @@ export function JefaturaPage() {
                       </td>
                     </tr>
                   )}
-                  {resumen.estadias.map((ingreso) => (
+                  {estadiasPagina.map((ingreso) => (
                     <tr key={ingreso.idIngreso} className="border-b border-pc-border/60 last:border-0">
                       <td className="px-4 py-3 font-semibold">{ingreso.vehiculo.patente}</td>
                       <td className="px-4 py-3">
@@ -222,6 +219,30 @@ export function JefaturaPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-pc-border px-4 py-3 text-xs text-pc-muted">
+              <span>
+                Mostrando {estadiasPagina.length} de {resumen.estadias.length} estadías
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className="pc-btn-ghost px-3 text-xs"
+                  disabled={paginaEstadiasActual <= 1}
+                  onClick={() => setPaginaEstadias((actual) => Math.max(1, actual - 1))}
+                >
+                  Anterior
+                </button>
+                <span>Página {paginaEstadiasActual} de {totalPaginasEstadias}</span>
+                <button
+                  type="button"
+                  className="pc-btn-ghost px-3 text-xs"
+                  disabled={paginaEstadiasActual >= totalPaginasEstadias}
+                  onClick={() => setPaginaEstadias((actual) => Math.min(totalPaginasEstadias, actual + 1))}
+                >
+                  Siguiente
+                </button>
+              </div>
             </div>
           </section>
 
