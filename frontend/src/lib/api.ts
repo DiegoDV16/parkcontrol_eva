@@ -1,6 +1,7 @@
 import type {
   Catalogos,
   CobroPayload,
+  ConfiguracionData,
   Fila,
   CorreccionesDanioPayload,
   DeteccionDaniosResponse,
@@ -25,6 +26,7 @@ import type {
   PerfilResponse,
   PreviewCobro,
   Rol,
+  RolPayload,
   Usuario,
   UsuarioPayload,
 } from '../types'
@@ -135,6 +137,52 @@ function queryString(params: Record<string, string | number | undefined>): strin
 
 export function listarRoles(): Promise<{ data: Rol[] }> {
   return request<{ data: Rol[] }>('/roles')
+}
+
+export function crearRol(datos: RolPayload): Promise<{ data: Rol; message: string }> {
+  return request<{ data: Rol; message: string }>('/roles', {
+    method: 'POST',
+    body: JSON.stringify(datos),
+  })
+}
+
+export function actualizarRol(
+  idRol: number,
+  datos: RolPayload,
+): Promise<{ data: Rol; message: string }> {
+  return request<{ data: Rol; message: string }>(`/roles/${idRol}`, {
+    method: 'PUT',
+    body: JSON.stringify(datos),
+  })
+}
+
+export function eliminarRol(idRol: number): Promise<{ message: string }> {
+  return request<{ message: string }>(`/roles/${idRol}`, { method: 'DELETE' })
+}
+
+export function obtenerConfiguracion(): Promise<ConfiguracionData> {
+  return request<ConfiguracionData>('/configuracion')
+}
+
+export function actualizarConfiguracion(datos: {
+  tarifasEstadia: Array<{ idTarifaEstadia: number; precio: number }>
+  categorias: Array<{
+    idCategoriaServicio: number
+    precioNormal: number
+    precioMuySucio: number | null
+  }>
+  tarifasLavado: Array<{
+    idTarifaServicioLavado: number
+    precioNormal: number
+    precioMuySucio: number | null
+  }>
+  extras: Array<{ idServicioExtra: number; valor: number }>
+  mensualidad: number
+}): Promise<{ message: string; data: ConfiguracionData }> {
+  return request<{ message: string; data: ConfiguracionData }>('/configuracion', {
+    method: 'PUT',
+    body: JSON.stringify(datos),
+  })
 }
 
 export function listarUsuarios(params: {

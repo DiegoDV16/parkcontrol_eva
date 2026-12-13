@@ -385,7 +385,7 @@ export function DashboardPage() {
 
   if (!usuario) return null
 
-  if (usuario.idRol === 2) {
+  if ((usuario.nivelAcceso ?? usuario.idRol) === 2) {
     return <InicioOperador />
   }
 

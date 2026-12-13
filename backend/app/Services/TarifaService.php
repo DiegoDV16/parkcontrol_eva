@@ -8,13 +8,6 @@ use Illuminate\Support\Facades\DB;
 
 class TarifaService
 {
-    public const ESTADIA = [
-        'dia_1_2' => 10000,
-        'dia_3_5' => 7000,
-        'fijo_6_7' => 40000,
-        'fijo_8_mas' => 50000,
-    ];
-
     /**
      * Días cobrables: mínimo 1 y 5 horas de prórroga por día completo.
      */
@@ -35,17 +28,18 @@ class TarifaService
     {
         $dias = max(1, $dias);
 
-        if ($dias <= 2) {
-            return (float) (self::ESTADIA['dia_1_2'] * $dias);
-        }
-        if ($dias <= 5) {
-            return (float) (self::ESTADIA['dia_3_5'] * $dias);
-        }
-        if ($dias <= 7) {
-            return (float) self::ESTADIA['fijo_6_7'];
+        $tarifa = DB::table('tarifa_estadia')
+            ->where('activo', 1)
+            ->where('desdeDia', '<=', $dias)
+            ->where('hastaDia', '>=', $dias)
+            ->orderBy('desdeDia')
+            ->first();
+
+        if (! $tarifa) {
+            return 0.0;
         }
 
-        return (float) self::ESTADIA['fijo_8_mas'];
+        return (float) ($tarifa->porDia ? $tarifa->precio * $dias : $tarifa->precio);
     }
 
     public static function precioServicio(?TarifaServicio $tarifa, bool $muySucio): float

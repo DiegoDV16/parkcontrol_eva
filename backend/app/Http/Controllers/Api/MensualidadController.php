@@ -17,7 +17,14 @@ use Illuminate\Validation\ValidationException;
 
 class MensualidadController extends Controller
 {
-    private const MONTO_MENSUAL = 60000.0;
+    private function montoMensual(): float
+    {
+        $valor = DB::table('configuracion')
+            ->where('clave', 'mensualidad_monto')
+            ->value('valor');
+
+        return (float) ($valor ?? 60000);
+    }
 
     public function index(Request $request): JsonResponse
     {
@@ -72,7 +79,8 @@ class MensualidadController extends Controller
             'resumen' => [
                 'activas' => $activas,
                 'vencidas' => $vencidas,
-                'ingresoMensual' => $activas * self::MONTO_MENSUAL,
+                'ingresoMensual' => $activas * $this->montoMensual(),
+                'montoMensual' => $this->montoMensual(),
             ],
             'meta' => [
                 'current_page' => $suscripciones->currentPage(),
@@ -128,7 +136,7 @@ class MensualidadController extends Controller
                 'idVehiculo' => $vehiculo->idVehiculo,
                 'fechaInicio' => $inicio->toDateString(),
                 'fechaFin' => $fin->toDateString(),
-                'monto' => self::MONTO_MENSUAL,
+                'monto' => $this->montoMensual(),
                 'estado' => 'activa',
             ]);
         });

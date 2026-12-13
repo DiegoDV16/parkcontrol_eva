@@ -1,6 +1,7 @@
 export interface Usuario {
   idUsuario: number
   idRol: number
+  nivelAcceso?: number
   rol: string | null
   rut: string
   nombres: string
@@ -18,6 +19,60 @@ export interface Usuario {
 export interface Rol {
   idRol: number
   rol: string
+  descripcion?: string | null
+  nivelAcceso?: number
+  usuarios?: number
+  sistema?: boolean
+}
+
+export interface RolPayload {
+  rol: string
+  descripcion?: string | null
+  nivelAcceso: number
+}
+
+export interface TarifaEstadia {
+  idTarifaEstadia: number
+  desdeDia: number
+  hastaDia: number
+  precio: number
+  porDia: boolean
+}
+
+export interface TarifaCategoriaConfig {
+  idCategoriaServicio: number
+  categoria: string
+  precioNormal: number
+  precioMuySucio: number | null
+}
+
+export interface ServicioLavadoConfig {
+  idTipoServicioLavado: number
+  codigo: string
+  nombre: string
+}
+
+export interface TarifaLavadoConfig {
+  idTarifaServicioLavado: number
+  idCategoriaServicio: number
+  idTipoServicioLavado: number
+  precioNormal: number
+  precioMuySucio: number | null
+}
+
+export interface ExtraConfig {
+  idServicioExtra: number
+  servicioExtra: string
+  valor: number
+}
+
+export interface ConfiguracionData {
+  tarifasEstadia: TarifaEstadia[]
+  categorias: TarifaCategoriaConfig[]
+  serviciosLavado: ServicioLavadoConfig[]
+  tarifasLavado: TarifaLavadoConfig[]
+  extras: ExtraConfig[]
+  mensualidad: number
 }
 
 export interface LoginResponse {
@@ -254,6 +309,7 @@ export interface MensualidadesPagina extends Paginated<Mensualidad> {
     activas: number
     vencidas: number
     ingresoMensual: number
+    montoMensual: number
   }
 }
 

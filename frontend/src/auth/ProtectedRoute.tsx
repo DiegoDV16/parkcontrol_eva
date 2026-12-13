@@ -20,7 +20,8 @@ export function ProtectedRoute({ roles }: Props) {
     return <Navigate to="/login" replace />
   }
 
-  if (roles && !roles.includes(usuario.idRol)) {
+  const nivel = usuario.nivelAcceso ?? usuario.idRol
+  if (roles && !roles.includes(nivel)) {
     return <Navigate to="/403" replace />
   }
 

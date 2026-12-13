@@ -131,6 +131,7 @@ class AuthController extends Controller
             'correo' => $usuario->correo,
             'idRol' => (int) $usuario->idRol,
             'rol' => $usuario->rol?->rol,
+            'nivelAcceso' => (int) ($usuario->rol?->nivelAcceso ?? $usuario->idRol),
             'estado' => (int) $usuario->estado,
             'bloqueado' => (int) $usuario->bloqueado,
             'intentosFallidos' => (int) ($usuario->intentosFallidos ?? 0),

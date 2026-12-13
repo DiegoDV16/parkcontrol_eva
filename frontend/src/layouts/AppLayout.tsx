@@ -31,6 +31,7 @@ const menu = [
   { clave: 'movimientos', texto: 'Ingresos y salidas', ruta: '/movimientos', disponible: true },
   { clave: 'reportes', texto: 'Supervisión & KPIs', ruta: '/jefatura', disponible: true },
   { clave: 'perfil', texto: 'Mi perfil', ruta: '/perfil', disponible: true },
+  { clave: 'config', texto: 'Configuración', ruta: '/configuracion', disponible: true },
 ]
 
 const iconosFontAwesome: Record<string, IconDefinition> = {
@@ -65,6 +66,7 @@ export function AppLayout() {
   })
 
   const nombre = usuario ? `${usuario.nombres} ${usuario.apellidoPaterno}` : ''
+  const nivel = usuario?.nivelAcceso ?? usuario?.idRol
   const rol = usuario?.rol ?? ''
 
   function alternarBarra() {
@@ -87,12 +89,13 @@ export function AppLayout() {
   const navegacion = (
     <nav className="mt-6 flex flex-col gap-1">
       {menu
-        .filter((item) => item.clave !== 'usuarios' || usuario?.idRol === 1)
-        .filter((item) => item.clave !== 'recepcion' || usuario?.idRol !== 3)
-        .filter((item) => item.clave !== 'vehiculos' || usuario?.idRol === 1 || usuario?.idRol === 2)
-        .filter((item) => item.clave !== 'mensuales' || usuario?.idRol === 1 || usuario?.idRol === 2)
-        .filter((item) => item.clave !== 'movimientos' || usuario?.idRol === 1 || usuario?.idRol === 2)
-        .filter((item) => item.clave !== 'reportes' || usuario?.idRol !== 2)
+        .filter((item) => item.clave !== 'usuarios' || nivel === 1)
+        .filter((item) => item.clave !== 'config' || nivel === 1)
+        .filter((item) => item.clave !== 'recepcion' || nivel !== 3)
+        .filter((item) => item.clave !== 'vehiculos' || nivel === 1 || nivel === 2)
+        .filter((item) => item.clave !== 'mensuales' || nivel === 1 || nivel === 2)
+        .filter((item) => item.clave !== 'movimientos' || nivel === 1 || nivel === 2)
+        .filter((item) => item.clave !== 'reportes' || nivel !== 2)
         .map((item) =>
         item.disponible ? (
           <NavLink

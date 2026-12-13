@@ -16,6 +16,7 @@ class UsuarioResource extends JsonResource
             'idUsuario' => (int) $this->idUsuario,
             'idRol' => (int) $this->idRol,
             'rol' => $this->whenLoaded('rol', fn () => $this->rol?->rol),
+            'nivelAcceso' => $this->whenLoaded('rol', fn () => (int) ($this->rol?->nivelAcceso ?? $this->idRol)),
             'rut' => $this->rut,
             'nombres' => $this->nombres,
             'apellidoPaterno' => $this->apellidoPaterno,

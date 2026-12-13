@@ -205,6 +205,7 @@ export function MensualesPage() {
   }
 
   const registros = datos?.data ?? []
+  const montoMensual = datos?.resumen.montoMensual ?? 60000
 
   return (
     <div className="space-y-5">
@@ -212,7 +213,7 @@ export function MensualesPage() {
         <div>
           <h1 className="text-xl font-bold">Clientes mensuales</h1>
           <p className="text-sm text-pc-muted">
-            Mensualidad de {formatearClp(60000)} · vence el mismo día del mes siguiente.
+            Mensualidad de {formatearClp(montoMensual)} · vence el mismo día del mes siguiente.
           </p>
         </div>
         {puedeCrear && (
@@ -484,7 +485,7 @@ export function MensualesPage() {
                 <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-pc-muted">
                   <FontAwesomeIcon icon={faMoneyBillWave} className="h-3 w-3" /> Valor mensual
                 </p>
-                <p className="mt-1 text-sm font-bold text-pc-mint">{formatearClp(60000)}</p>
+                <p className="mt-1 text-sm font-bold text-pc-mint">{formatearClp(montoMensual)}</p>
               </div>
             </div>
             <p className="mt-2 text-xs text-pc-muted">

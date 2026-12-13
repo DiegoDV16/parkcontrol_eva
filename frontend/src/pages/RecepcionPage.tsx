@@ -181,7 +181,7 @@ function Subseccion({
 
 export function RecepcionPage() {
   const { usuario } = useAuth()
-  const esJefatura = usuario?.idRol === 3
+  const esJefatura = (usuario?.nivelAcceso ?? usuario?.idRol) === 3
 
   const [catalogos, setCatalogos] = useState<Catalogos | null>(null)
   const [filas, setFilas] = useState<Fila[]>([])

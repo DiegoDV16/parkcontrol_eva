@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogoController;
+use App\Http\Controllers\Api\ConfiguracionController;
 use App\Http\Controllers\Api\FilaController;
 use App\Http\Controllers\Api\FotoInspeccionController;
 use App\Http\Controllers\Api\HistorialController;
@@ -69,7 +70,12 @@ Route::middleware(['auth:sanctum', 'role:ADMINISTRADOR,JEFATURA'])->group(functi
 });
 
 Route::middleware(['auth:sanctum', 'role:ADMINISTRADOR'])->group(function (): void {
+    Route::get('/configuracion', [ConfiguracionController::class, 'index']);
+    Route::put('/configuracion', [ConfiguracionController::class, 'update']);
     Route::get('/roles', [RolController::class, 'index']);
+    Route::post('/roles', [RolController::class, 'store']);
+    Route::put('/roles/{rol}', [RolController::class, 'update']);
+    Route::delete('/roles/{rol}', [RolController::class, 'destroy']);
     Route::put('/filas/{fila}', [FilaController::class, 'update']);
     Route::get('/usuarios', [UsuarioController::class, 'index']);
     Route::post('/usuarios', [UsuarioController::class, 'store']);

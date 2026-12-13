@@ -34,14 +34,8 @@ export function PerfilPage() {
 
   if (!usuario) return null
 
-  const nombreRol =
-    usuario.idRol === 1
-      ? 'Administrador'
-      : usuario.idRol === 2
-        ? 'Recepcionista'
-        : usuario.idRol === 3
-          ? 'Jefatura'
-          : usuario.rol ?? 'Sin rol'
+  const nivel = usuario.nivelAcceso ?? usuario.idRol
+  const nombreRol = nivel === 1 ? 'Administrador' : nivel === 2 ? 'Recepcionista' : nivel === 3 ? 'Jefatura' : usuario.rol ?? 'Sin rol'
 
   async function guardarDatos(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()

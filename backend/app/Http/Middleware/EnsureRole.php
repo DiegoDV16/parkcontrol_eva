@@ -20,13 +20,16 @@ class EnsureRole
             return response()->json(['message' => 'No autenticado.'], 401);
         }
 
+        $usuario->loadMissing('rol');
+        $nivel = (int) ($usuario->rol?->nivelAcceso ?? $usuario->idRol);
+
         $mapa = [
             1 => 'ADMINISTRADOR',
             2 => 'RECEPCIONISTA',
             3 => 'JEFATURA',
         ];
 
-        $rolActual = $mapa[(int) $usuario->idRol] ?? '';
+        $rolActual = $mapa[$nivel] ?? '';
         $permitidos = array_map('strtoupper', $roles);
 
         if (! in_array($rolActual, $permitidos, true)) {

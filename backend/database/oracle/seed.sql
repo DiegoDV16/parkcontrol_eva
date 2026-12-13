@@ -2,9 +2,16 @@ ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD';
 ALTER SESSION SET NLS_TIMESTAMP_FORMAT = 'YYYY-MM-DD HH24:MI:SS';
 WHENEVER SQLERROR EXIT SQL.SQLCODE;
 
-INSERT INTO rol (rol) VALUES ('Administrador');
-INSERT INTO rol (rol) VALUES ('Recepcionista');
-INSERT INTO rol (rol) VALUES ('Jefatura');
+INSERT INTO rol (rol, descripcion, nivelAcceso) VALUES ('Administrador', 'Acceso total al sistema', 1);
+INSERT INTO rol (rol, descripcion, nivelAcceso) VALUES ('Recepcionista', 'Recepción, patio y clientes', 2);
+INSERT INTO rol (rol, descripcion, nivelAcceso) VALUES ('Jefatura', 'Supervisión y consulta', 3);
+
+INSERT INTO tarifa_estadia (desdeDia, hastaDia, precio, porDia, activo) VALUES (1, 2, 10000, 1, 1);
+INSERT INTO tarifa_estadia (desdeDia, hastaDia, precio, porDia, activo) VALUES (3, 5, 7000, 1, 1);
+INSERT INTO tarifa_estadia (desdeDia, hastaDia, precio, porDia, activo) VALUES (6, 7, 40000, 0, 1);
+INSERT INTO tarifa_estadia (desdeDia, hastaDia, precio, porDia, activo) VALUES (8, 9999, 50000, 0, 1);
+
+INSERT INTO configuracion (clave, valor, descripcion) VALUES ('mensualidad_monto', '60000', 'Valor mensual de clientes frecuentes');
 
 INSERT INTO usuario (idRol, rut, nombres, apellidoPaterno, apellidoMaterno, correo, contrasena, estado)
 SELECT idRol, '11.111.111-1', 'Administrador', 'ParkControl', NULL, 'admin@parkcontrol.cl',
