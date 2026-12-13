@@ -1,6 +1,9 @@
 # Credenciales locales (nunca versionar)
 app/config/config.local.php
 
+# Herramientas locales de túnel
+/_tools/
+
 # Archivos temporales y de registro
 *.log
 *.tmp
