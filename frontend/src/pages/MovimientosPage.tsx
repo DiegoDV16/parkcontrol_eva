@@ -143,6 +143,7 @@ export function MovimientosPage() {
   const [fotos, setFotos] = useState<File[]>([])
   const [previews, setPreviews] = useState<string[]>([])
   const previewsRef = useRef<string[]>([])
+  const capturaNativa = useRef<HTMLInputElement>(null)
 
   const [salida, setSalida] = useState<MovimientoMensual | null>(null)
   const [formSalida, setFormSalida] = useState({ fechaSalida: fechaHoy(), horaSalida: horaAhora() })
@@ -226,6 +227,17 @@ export function MovimientosPage() {
   function capturarFoto(archivo: File) {
     agregarArchivos([archivo])
     setCamaraAbierta(false)
+  }
+
+  function abrirCamara() {
+    const media = (navigator as Navigator & { mediaDevices?: MediaDevices }).mediaDevices
+    if (window.isSecureContext && typeof media?.getUserMedia === 'function') {
+      setCamaraAbierta(true)
+      return
+    }
+
+    // En HTTP/LAN la webcam está bloqueada; se usa la cámara nativa.
+    capturaNativa.current?.click()
   }
 
   function quitarFoto(indice: number) {
@@ -620,12 +632,24 @@ export function MovimientosPage() {
               <button
                 type="button"
                 className="flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-pc-mint/40 bg-pc-mint/5 px-4 py-4 text-center transition hover:bg-pc-mint/10"
-                onClick={() => setCamaraAbierta(true)}
+                onClick={abrirCamara}
               >
                 <FontAwesomeIcon icon={faCamera} className="h-5 w-5 text-pc-mint" />
                 <span className="text-sm font-semibold text-pc-mint">Tomar foto</span>
                 <span className="text-xs text-pc-muted">Usa la cámara del dispositivo.</span>
               </button>
+              <input
+                ref={capturaNativa}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={(evento) => {
+                  const archivo = evento.target.files?.[0]
+                  if (archivo) agregarArchivos([archivo])
+                  evento.target.value = ''
+                }}
+              />
 
               <label className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-pc-border bg-pc-panel2/40 px-4 py-4 text-center transition hover:border-pc-mint/50 hover:bg-pc-panel2">
                 <FontAwesomeIcon icon={faImages} className="h-5 w-5 text-pc-muted" />
