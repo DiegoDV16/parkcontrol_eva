@@ -664,14 +664,9 @@ export function MovimientosPage() {
                 checked={analizarIA}
                 onChange={(evento) => setAnalizarIA(evento.target.checked)}
               />
-              <span>
-                <span className="flex items-center gap-1.5 text-sm font-semibold text-pc-text">
-                  <FontAwesomeIcon icon={faRobot} className="h-3.5 w-3.5 text-pc-mint" />
-                  Analizar daños con IA
-                </span>
-                <span className="mt-0.5 block text-xs text-pc-muted">
-                  YOLO revisará cada foto después de guardar el ingreso.
-                </span>
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-pc-text">
+                <FontAwesomeIcon icon={faRobot} className="h-3.5 w-3.5 text-pc-mint" />
+                Analizar daños con IA
               </span>
             </label>
           </SeccionMovimiento>

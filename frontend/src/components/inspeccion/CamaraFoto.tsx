@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faCamera } from '@fortawesome/free-solid-svg-icons'
 import { Modal } from '../Modal'
 
 interface Props {
@@ -7,50 +9,30 @@ interface Props {
   onCapturar: (archivo: File) => void
 }
 
-function mensajeError(fallo: unknown): string {
-  if (typeof window !== 'undefined' && !window.isSecureContext) {
-    return 'La cámara requiere HTTPS o abrir la app en localhost. Si estás entrando por una IP de la red, el navegador bloquea la cámara.'
-  }
-
-  const nombre = fallo instanceof DOMException ? fallo.name : ''
-
-  if (nombre === 'NotAllowedError' || nombre === 'SecurityError') {
-    return 'Permiso de cámara denegado. Habilítalo en el navegador para este sitio.'
-  }
-  if (nombre === 'NotFoundError' || nombre === 'OverconstrainedError') {
-    return 'No se encontró una cámara disponible en este dispositivo.'
-  }
-  if (nombre === 'NotReadableError') {
-    return 'La cámara está siendo usada por otra aplicación.'
-  }
-
-  return 'No se pudo iniciar la cámara.'
-}
-
 export function CamaraFoto({ abierto, onCerrar, onCapturar }: Props) {
   const video = useRef<HTMLVideoElement>(null)
+  const entradaNativa = useRef<HTMLInputElement>(null)
   const flujo = useRef<MediaStream | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [lista, setLista] = useState(false)
-  const [frente, setFrente] = useState<'environment' | 'user'>('environment')
+  const [modoNativo, setModoNativo] = useState(false)
   const [capturando, setCapturando] = useState(false)
 
   useEffect(() => {
     if (!abierto) return
 
     let cancelado = false
-    setError(null)
     setLista(false)
+    setModoNativo(false)
 
     async function iniciar() {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setError('Este navegador no permite acceder a la cámara. Usa “Subir archivo”.')
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        setModoNativo(true)
         return
       }
 
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: frente },
+          video: { facingMode: 'environment' },
           audio: false,
         })
 
@@ -65,8 +47,9 @@ export function CamaraFoto({ abierto, onCerrar, onCapturar }: Props) {
           await video.current.play()
           setLista(true)
         }
-      } catch (fallo) {
-        setError(mensajeError(fallo))
+      } catch {
+        // Si el navegador bloquea la webcam, usamos la cámara nativa.
+        setModoNativo(true)
       }
     }
 
@@ -77,7 +60,7 @@ export function CamaraFoto({ abierto, onCerrar, onCapturar }: Props) {
       flujo.current?.getTracks().forEach((track) => track.stop())
       flujo.current = null
     }
-  }, [abierto, frente])
+  }, [abierto])
 
   function cerrar() {
     flujo.current?.getTracks().forEach((track) => track.stop())
@@ -97,7 +80,7 @@ export function CamaraFoto({ abierto, onCerrar, onCapturar }: Props) {
     const contexto = lienzo.getContext('2d')
 
     if (!contexto || lienzo.width === 0 || lienzo.height === 0) {
-      setError('La cámara aún no está lista. Intenta nuevamente.')
+      setModoNativo(true)
       setCapturando(false)
       return
     }
@@ -108,10 +91,18 @@ export function CamaraFoto({ abierto, onCerrar, onCapturar }: Props) {
       if (blob) {
         onCapturar(new File([blob], `foto-${Date.now()}.jpg`, { type: 'image/jpeg' }))
       } else {
-        setError('No se pudo generar la fotografía.')
+        setModoNativo(true)
       }
       setCapturando(false)
     }, 'image/jpeg', 0.9)
+  }
+
+  function capturarNativa(evento: ChangeEvent<HTMLInputElement>) {
+    const archivo = evento.target.files?.[0]
+    if (archivo) {
+      onCapturar(archivo)
+    }
+    evento.target.value = ''
   }
 
   if (!abierto) return null
@@ -119,9 +110,33 @@ export function CamaraFoto({ abierto, onCerrar, onCapturar }: Props) {
   return (
     <Modal abierto titulo="Tomar fotografía" onCerrar={cerrar} ancho="max-w-2xl">
       <div className="space-y-3">
-        {error ? (
-          <div className="rounded-lg border border-pc-danger/40 bg-pc-danger/10 px-4 py-3 text-sm text-pc-danger">
-            {error}
+        {modoNativo ? (
+          <div className="rounded-xl border border-pc-border bg-pc-panel2/40 px-5 py-10 text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-pc-mint/10 text-pc-mint">
+              <FontAwesomeIcon icon={faCamera} className="h-5 w-5" />
+            </span>
+            <h3 className="mt-3 font-heading text-base font-bold text-pc-text">
+              Usar cámara del dispositivo
+            </h3>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-pc-muted">
+              Se abrirá la cámara nativa del teléfono o el selector de imágenes del equipo.
+            </p>
+            <button
+              type="button"
+              className="pc-btn-primary mt-5"
+              onClick={() => entradaNativa.current?.click()}
+            >
+              <FontAwesomeIcon icon={faCamera} className="h-4 w-4" />
+              Abrir cámara
+            </button>
+            <input
+              ref={entradaNativa}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={capturarNativa}
+            />
           </div>
         ) : (
           <div className="relative overflow-hidden rounded-xl border border-pc-border bg-black">
@@ -131,7 +146,6 @@ export function CamaraFoto({ abierto, onCerrar, onCapturar }: Props) {
               playsInline
               muted
               className="mx-auto max-h-[65vh] w-full object-contain"
-              style={frente === 'user' ? { transform: 'scaleX(-1)' } : undefined}
             />
             {!lista && (
               <div className="absolute inset-0 flex items-center justify-center text-sm text-white">
@@ -145,16 +159,11 @@ export function CamaraFoto({ abierto, onCerrar, onCapturar }: Props) {
           <button type="button" className="pc-btn-ghost" onClick={cerrar}>
             Cancelar
           </button>
-          <button
-            type="button"
-            className="pc-btn-ghost"
-            onClick={() => setFrente((valor) => (valor === 'environment' ? 'user' : 'environment'))}
-          >
-            Girar cámara
-          </button>
-          <button type="button" className="pc-btn-primary" disabled={!lista || capturando} onClick={capturar}>
-            {capturando ? 'Capturando…' : 'Capturar foto'}
-          </button>
+          {!modoNativo && (
+            <button type="button" className="pc-btn-primary" disabled={!lista || capturando} onClick={capturar}>
+              {capturando ? 'Capturando…' : 'Capturar foto'}
+            </button>
+          )}
         </div>
       </div>
     </Modal>
