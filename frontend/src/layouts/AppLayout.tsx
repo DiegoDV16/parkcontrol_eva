@@ -142,10 +142,10 @@ export function AppLayout() {
   )
 
   return (
-    <div className="min-h-screen lg:flex">
+    <div className="min-h-screen lg:flex lg:h-screen lg:overflow-hidden">
       {/* Sidebar escritorio */}
       {!barraOculta && (
-      <aside className="hidden w-64 shrink-0 border-r border-[#1C494C] bg-[#0B2B2D] p-5 text-[#F8FAFC] lg:flex lg:flex-col">
+      <aside className="hidden w-64 shrink-0 border-r border-[#1C494C] bg-[#0B2B2D] p-5 text-[#F8FAFC] lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto">
         <div className="flex items-center gap-3">
           <img src="/brand/logo-mark.svg" alt="ParkControl" className="h-10 w-10 shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1">
@@ -201,7 +201,7 @@ export function AppLayout() {
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col lg:h-screen lg:overflow-hidden">
         {barraOculta && (
           <button
             type="button"
@@ -214,7 +214,7 @@ export function AppLayout() {
           </button>
         )}
 
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-pc-border bg-pc-bg/85 px-4 py-3 backdrop-blur lg:px-8">
+        <header className="sticky top-0 z-30 flex shrink-0 items-center gap-3 border-b border-pc-border bg-pc-bg/85 px-4 py-3 backdrop-blur lg:px-8">
           <button
             type="button"
             className="pc-btn-ghost min-h-[44px] px-3 lg:hidden"
@@ -239,7 +239,7 @@ export function AppLayout() {
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-6 lg:px-8">
+        <main className="flex-1 px-4 py-6 lg:overflow-y-auto lg:px-8">
           <Outlet />
         </main>
       </div>
