@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">ParkControl — propuesta Radar P</title>
+  <desc id="desc">Logotipo horizontal Radar P para fondos claros.</desc>
+  <defs>
+    <radialGradient id="fondo" cx="28%" cy="18%" r="95%">
+      <stop offset="0" stop-color="#0E3A3A"/>
+      <stop offset="0.58" stop-color="#08232B"/>
+      <stop offset="1" stop-color="#04151D"/>
+    </radialGradient>
+    <linearGradient id="menta" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0F766E"/>
+      <stop offset="1" stop-color="#0D9488"/>
+    </linearGradient>
+    <linearGradient id="blanco" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D9FFF5"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(30 40)">
+    <rect width="240" height="240" rx="48" fill="url(#fondo)"/>
+    <g fill="none" stroke="#2DD4BF">
+      <circle cx="120" cy="120" r="84" opacity=".14" stroke-width="1.5"/>
+      <path d="M40 142A84 84 0 0 1 188 68" opacity=".55" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <circle cx="188" cy="68" r="5.5" fill="#FF7A59"/>
+    <g transform="translate(120 120) skewX(-8) translate(-120 -120)">
+      <path fill="url(#blanco)" fill-rule="evenodd" d="M74 186V52h58c39 0 62 21 62 48s-23 48-62 48h-31v38H74Zm27-109v44h31c20 0 33-9 33-22s-13-22-33-22h-31Z"/>
+    </g>
+    <path d="M74 204h54" stroke="#2DD4BF" stroke-width="4" stroke-linecap="round"/>
+    <path d="M136 204h44" stroke="#FF7A59" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <text x="318" y="153" font-family="Manrope, Inter, Segoe UI, Arial, sans-serif" font-size="88" font-weight="900" letter-spacing="1.5" fill="#071C24">PARK<tspan fill="url(#menta)">CONTROL</tspan></text>
+  <text x="322" y="211" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="600" letter-spacing="6.2" fill="#627188">ESTACIONAMIENTO AEROPORTUARIO</text>
+</svg>
