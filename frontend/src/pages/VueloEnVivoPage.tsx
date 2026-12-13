@@ -28,6 +28,10 @@ function estadoClase(estado: VueloEnVivo['estado']): string {
   return 'border-pc-warn/40 bg-pc-warn/10 text-pc-warn'
 }
 
+function esNumeroVueloValido(numero: string): boolean {
+  return /^[A-Z0-9]{2}\d{1,4}$/.test(numero)
+}
+
 function minutosEta(minutos: number | null | undefined): string {
   if (minutos === null || minutos === undefined) return '—'
   if (minutos < 1) return 'Menos de 1 min'
@@ -55,7 +59,7 @@ export function VueloEnVivoPage() {
       const lista: OpcionVuelo[] = []
 
       for (const ingreso of ingresos.data) {
-        if (!ingreso.numeroVuelo || vistos.has(ingreso.numeroVuelo)) continue
+        if (!ingreso.numeroVuelo || !esNumeroVueloValido(ingreso.numeroVuelo) || vistos.has(ingreso.numeroVuelo)) continue
         vistos.add(ingreso.numeroVuelo)
         lista.push({
           numero: ingreso.numeroVuelo,
@@ -204,7 +208,7 @@ export function VueloEnVivoPage() {
             />
           </div>
           <div>
-            <label htmlFor="vueloActivo" className="pc-label">Vuelos de recepciones activas</label>
+            <label htmlFor="vueloActivo" className="pc-label">Vuelos disponibles</label>
             <select
               id="vueloActivo"
               className="pc-input"
@@ -222,7 +226,7 @@ export function VueloEnVivoPage() {
               ))}
             </select>
             <p className="mt-1 text-[11px] text-pc-muted">
-              Incluye vuelos de LATAM, SKY y JetSMART detectados en el radar de Puerto Montt.
+              Recepciones activas y vuelos de LATAM, SKY o JetSMART detectados en el radar de Puerto Montt.
             </p>
           </div>
           <div className="flex items-end">
