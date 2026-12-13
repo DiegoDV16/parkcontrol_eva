@@ -39,7 +39,11 @@ class TarifaService
             return 0.0;
         }
 
-        return (float) ($tarifa->porDia ? $tarifa->precio * $dias : $tarifa->precio);
+        $fila = (array) $tarifa;
+        $porDia = $fila['porDia'] ?? $fila['PORDIA'] ?? 0;
+        $precio = (float) ($fila['precio'] ?? $fila['PRECIO'] ?? 0);
+
+        return (float) ($porDia ? $precio * $dias : $precio);
     }
 
     public static function precioServicio(?TarifaServicio $tarifa, bool $muySucio): float
