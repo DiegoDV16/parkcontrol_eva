@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faUsers } from '@fortawesome/free-solid-svg-icons'
+import { faCar, faUsers } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -37,6 +37,7 @@ const menu = [
 
 const iconosFontAwesome: Record<string, IconDefinition> = {
   usuarios: faUsers,
+  vehiculos: faCar,
 }
 
 function Icono({ nombre }: { nombre: string }) {

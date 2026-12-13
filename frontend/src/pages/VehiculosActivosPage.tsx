@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faCamera, faCar, faKey, faMoneyBillWave, faRotateRight } from '@fortawesome/free-solid-svg-icons'
-import { CobroModal } from '../components/CobroModal'
+import { faCamera, faCar, faKey, faRotateRight } from '@fortawesome/free-solid-svg-icons'
 import { ApiError, listarIngresos } from '../lib/api'
 import type { IngresoResumen } from '../types'
 
@@ -22,9 +21,7 @@ export function VehiculosActivosPage() {
   const [ingresos, setIngresos] = useState<IngresoResumen[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [ok, setOk] = useState<string | null>(null)
   const [buscar, setBuscar] = useState('')
-  const [cobro, setCobro] = useState<IngresoResumen | null>(null)
 
   const cargar = useCallback(async () => {
     setCargando(true)
@@ -61,8 +58,13 @@ export function VehiculosActivosPage() {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold">Vehículos activos</h1>
-          <p className="text-sm text-pc-muted">Vehículos que permanecen actualmente en el patio.</p>
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-pc-mint/10 text-pc-mint">
+              <FontAwesomeIcon icon={faCar} className="h-4 w-4" />
+            </span>
+            <h1 className="text-xl font-bold">Vehículos activos</h1>
+          </div>
+          <p className="mt-1 text-sm text-pc-muted">Vehículos que permanecen actualmente en el patio.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="pc-btn-ghost" onClick={() => void cargar()} disabled={cargando}>
@@ -74,11 +76,6 @@ export function VehiculosActivosPage() {
         </div>
       </div>
 
-      {ok && (
-        <div className="rounded-lg border border-pc-mint/40 bg-pc-mint/10 px-4 py-3 text-sm text-pc-mint">
-          {ok}
-        </div>
-      )}
       {error && (
         <div className="rounded-lg border border-pc-danger/40 bg-pc-danger/10 px-4 py-3 text-sm text-pc-danger">
           {error}
@@ -183,13 +180,6 @@ export function VehiculosActivosPage() {
                       >
                         <FontAwesomeIcon icon={faCamera} className="h-3 w-3" /> Fotos
                       </button>
-                      <button
-                        type="button"
-                        className="pc-btn-ghost px-2 text-xs"
-                        onClick={() => setCobro(ingreso)}
-                      >
-                        <FontAwesomeIcon icon={faMoneyBillWave} className="h-3 w-3" /> Cobrar
-                      </button>
                     </div>
                   </td>
                 </tr>
@@ -202,17 +192,6 @@ export function VehiculosActivosPage() {
         </div>
       </div>
 
-      {cobro && (
-        <CobroModal
-          ingreso={cobro}
-          onCerrar={() => setCobro(null)}
-          onCobrado={(mensaje) => {
-            setCobro(null)
-            setOk(mensaje)
-            void cargar()
-          }}
-        />
-      )}
     </div>
   )
 }
