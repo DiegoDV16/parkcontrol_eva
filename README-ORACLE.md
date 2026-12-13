@@ -173,7 +173,7 @@ Abrir `http://127.0.0.1:4173`. En Windows, si `npm` es bloqueado por la polític
 | Rol | Correo | Contraseña |
 |---|---|---|
 | Administrador | `admin@parkcontrol.cl` | `Admin2026!` |
-| Operador | `operador@parkcontrol.cl` | `Operador2026!` |
+| Operador | `recepcionista@parkcontrol.cl` | `Operador2026!` |
 | Jefatura | `jefatura@parkcontrol.cl` | `Jefatura2026!` |
 
 ## Objetos Oracle de la EFT
@@ -198,7 +198,7 @@ Prueba directa:
 ```sql
 SELECT idUsuario, correo, intentosFallidos, bloqueado, bloqueadoEn
   FROM usuario
- WHERE correo = 'operador@parkcontrol.cl';
+ WHERE correo = 'recepcionista@parkcontrol.cl';
 
 SELECT idIntento, correo, exitoso, creadoEn
   FROM intento_login

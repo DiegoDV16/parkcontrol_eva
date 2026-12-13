@@ -12,7 +12,7 @@ SELECT idRol, '11.111.111-1', 'Administrador', 'ParkControl', NULL, 'admin@parkc
 FROM rol WHERE rol = 'Administrador';
 
 INSERT INTO usuario (idRol, rut, nombres, apellidoPaterno, apellidoMaterno, correo, contrasena, estado)
-SELECT idRol, '22.222.222-2', 'Recepcionista', 'ParkControl', NULL, 'operador@parkcontrol.cl',
+SELECT idRol, '22.222.222-2', 'Recepcionista', 'ParkControl', NULL, 'recepcionista@parkcontrol.cl',
        '$2y$12$PiB.41ew.S2HAcCrnkFTvew5W/48Cy3opRtIV2UEE7GP4.DGE3VNm', 1
 FROM rol WHERE rol = 'Recepcionista';
 
