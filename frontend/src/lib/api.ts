@@ -165,6 +165,10 @@ export function obtenerVueloEnVivo(numero: string): Promise<VueloEnVivo> {
   return request<VueloEnVivo>(`/vuelos/en-vivo?numero=${encodeURIComponent(numero)}`)
 }
 
+export function obtenerVuelosCercanos(): Promise<{ data: VueloEnVivo[] }> {
+  return request<{ data: VueloEnVivo[] }>('/vuelos/cercanos')
+}
+
 export function obtenerConfiguracion(): Promise<ConfiguracionData> {
   return request<ConfiguracionData>('/configuracion')
 }

@@ -3,8 +3,15 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlane, faRotateRight, faSatelliteDish } from '@fortawesome/free-solid-svg-icons'
-import { ApiError, listarIngresos, obtenerVueloEnVivo } from '../lib/api'
+import { ApiError, listarIngresos, obtenerVueloEnVivo, obtenerVuelosCercanos } from '../lib/api'
 import type { VueloEnVivo } from '../types'
+
+interface OpcionVuelo {
+  numero: string
+  cliente: string
+  patente: string
+  radar?: boolean
+}
 
 const PMC: [number, number] = [-41.4389, -73.0975]
 
@@ -28,7 +35,7 @@ function minutosEta(minutos: number | null | undefined): string {
 }
 
 export function VueloEnVivoPage() {
-  const [vuelos, setVuelos] = useState<Array<{ numero: string; cliente: string; patente: string }>>([])
+  const [vuelos, setVuelos] = useState<OpcionVuelo[]>([])
   const [numero, setNumero] = useState('')
   const [numeroConsultado, setNumeroConsultado] = useState('')
   const [resultado, setResultado] = useState<VueloEnVivo | null>(null)
@@ -40,30 +47,39 @@ export function VueloEnVivoPage() {
   const marcador = useRef<L.Marker | null>(null)
 
   useEffect(() => {
-    listarIngresos()
-      .then((respuesta) => {
-        const vistos = new Set<string>()
-        const lista = respuesta.data
-          .filter((ingreso) => ingreso.numeroVuelo)
-          .filter((ingreso) => {
-            const clave = ingreso.numeroVuelo as string
-            if (vistos.has(clave)) return false
-            vistos.add(clave)
-            return true
-          })
-          .map((ingreso) => ({
-            numero: ingreso.numeroVuelo as string,
-            cliente: ingreso.cliente.nombre,
-            patente: ingreso.vehiculo.patente,
-          }))
-        setVuelos(lista)
-        if (lista.length > 0) {
-          setNumero((actual) => actual || lista[0].numero)
-        }
-      })
-      .catch(() => {
-        // El buscador manual sigue disponible aunque no se listen los ingresos.
-      })
+    Promise.all([
+      listarIngresos().catch(() => ({ data: [] })),
+      obtenerVuelosCercanos().catch(() => ({ data: [] })),
+    ]).then(([ingresos, cercanos]) => {
+      const vistos = new Set<string>()
+      const lista: OpcionVuelo[] = []
+
+      for (const ingreso of ingresos.data) {
+        if (!ingreso.numeroVuelo || vistos.has(ingreso.numeroVuelo)) continue
+        vistos.add(ingreso.numeroVuelo)
+        lista.push({
+          numero: ingreso.numeroVuelo,
+          cliente: ingreso.cliente.nombre,
+          patente: ingreso.vehiculo.patente,
+        })
+      }
+
+      for (const vuelo of cercanos.data) {
+        if (vistos.has(vuelo.numero)) continue
+        vistos.add(vuelo.numero)
+        lista.push({
+          numero: vuelo.numero,
+          cliente: vuelo.aerolinea ?? 'Radar PMC',
+          patente: vuelo.callsign ?? '',
+          radar: true,
+        })
+      }
+
+      setVuelos(lista)
+      if (lista.length > 0) {
+        setNumero((actual) => actual || lista[0].numero)
+      }
+    })
   }, [])
 
   useEffect(() => {
@@ -201,10 +217,13 @@ export function VueloEnVivoPage() {
               <option value="">Selecciona un vuelo</option>
               {vuelos.map((vuelo) => (
                 <option key={vuelo.numero} value={vuelo.numero}>
-                  {vuelo.numero} · {vuelo.cliente} · {vuelo.patente}
+                  {vuelo.numero} · {vuelo.radar ? `Radar PMC · ${vuelo.cliente}` : `${vuelo.cliente} · ${vuelo.patente}`}
                 </option>
               ))}
             </select>
+            <p className="mt-1 text-[11px] text-pc-muted">
+              Incluye vuelos de LATAM, SKY y JetSMART detectados en el radar de Puerto Montt.
+            </p>
           </div>
           <div className="flex items-end">
             <button type="submit" className="pc-btn-primary w-full md:w-auto" disabled={cargando || !numero.trim()}>

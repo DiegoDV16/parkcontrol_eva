@@ -14,6 +14,17 @@ class VueloController extends Controller
     {
     }
 
+    public function cercanos(): JsonResponse
+    {
+        try {
+            return response()->json(['data' => $this->openSky->vuelosCercanos()]);
+        } catch (RuntimeException $error) {
+            return response()->json([
+                'message' => $error->getMessage(),
+            ], 503);
+        }
+    }
+
     public function enVivo(Request $request): JsonResponse
     {
         $datos = $request->validate([

@@ -54,6 +54,41 @@ class OpenSkyService
     }
 
     /**
+     * Vuelos de LATAM, SKY y JetSMART detectados en el área de Puerto Montt.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function vuelosCercanos(): array
+    {
+        $equivalencias = [
+            'LAN' => ['LA', 'LATAM'],
+            'LPE' => ['LA', 'LATAM'],
+            'LCO' => ['LA', 'LATAM'],
+            'SKU' => ['H2', 'SKY'],
+            'JAT' => ['JA', 'JetSMART'],
+            'JES' => ['JA', 'JetSMART'],
+        ];
+
+        $vuelos = [];
+
+        foreach ($this->estadosCercanos() as $estado) {
+            $callsign = trim((string) ($estado[1] ?? ''));
+
+            if (! preg_match('/^(LAN|LPE|LCO|SKU|JAT|JES)(\d{1,4})$/', $callsign, $partes)) {
+                continue;
+            }
+
+            [$numeroIata, $aerolinea] = $equivalencias[$partes[1]];
+            $numero = $numeroIata.$partes[2];
+            $vuelo = $this->formatear($numero, $callsign, $estado);
+            $vuelo['aerolinea'] = $aerolinea;
+            $vuelos[$numero] = $vuelo;
+        }
+
+        return array_values($vuelos);
+    }
+
+    /**
      * @return array<int, array<int, mixed>>
      */
     private function estadosCercanos(): array

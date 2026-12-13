@@ -70,6 +70,7 @@ export interface VueloEnVivo {
   encontrado: boolean
   numero: string
   callsign?: string
+  aerolinea?: string
   estado?: 'en_vuelo' | 'aproximandose' | 'aterrizo'
   latitud?: number | null
   longitud?: number | null

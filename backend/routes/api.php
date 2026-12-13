@@ -36,6 +36,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/historial', [HistorialController::class, 'index']);
     Route::get('/mensuales', [MensualidadController::class, 'index']);
     Route::get('/movimientos', [MovimientoMensualController::class, 'index']);
+    Route::get('/vuelos/cercanos', [VueloController::class, 'cercanos']);
     Route::get('/vuelos/en-vivo', [VueloController::class, 'enVivo']);
     Route::get('/ingresos', [IngresoController::class, 'index']);
     Route::post('/ingresos/estimar', [IngresoController::class, 'estimar']);
