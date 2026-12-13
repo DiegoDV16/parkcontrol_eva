@@ -167,8 +167,8 @@ function InicioOperador() {
       <section className="pc-card p-5 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.2em] text-pc-muted">Inicio del operador</p>
-            <h1 className="mt-1 text-2xl font-bold">Buenos días, Operador</h1>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-pc-muted">Inicio del recepcionista</p>
+            <h1 className="mt-1 text-2xl font-bold">Buenos días, Recepcionista</h1>
             <p className="mt-1 text-sm text-pc-muted">
               Resumen del patio y tareas pendientes para hoy.
             </p>

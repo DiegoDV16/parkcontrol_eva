@@ -21,7 +21,7 @@ class IncidenciaSeeder extends Seeder
             'fila' => 'A',
             'fechaEvento' => now()->toDateString(),
             'descripcion' => 'Rayón superficial en la puerta delantera derecha detectado al recibir el vehículo.',
-            'reportadoPor' => ['idUsuario' => 2, 'nombre' => 'Operador ParkControl'],
+            'reportadoPor' => ['idUsuario' => 2, 'nombre' => 'Recepcionista ParkControl'],
         ]);
 
         Incidencia::create([

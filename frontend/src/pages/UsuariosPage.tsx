@@ -173,7 +173,7 @@ export function UsuariosPage() {
   useEffect(() => {
     listarRoles()
       .then((respuesta) => setRoles(respuesta.data))
-      .catch(() => setRoles([{ idRol: 1, rol: 'Administrador' }, { idRol: 2, rol: 'Operador' }]))
+      .catch(() => setRoles([{ idRol: 1, rol: 'Administrador' }, { idRol: 2, rol: 'Recepcionista' }]))
   }, [])
 
   function aplicarFiltros(evento: FormEvent<HTMLFormElement>) {

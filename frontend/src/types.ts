@@ -430,6 +430,6 @@ export interface UsuarioPayload {
 
 export const ROLES = {
   ADMINISTRADOR: 1,
-  OPERADOR: 2,
+  RECEPCIONISTA: 2,
   JEFATURA: 3,
 } as const

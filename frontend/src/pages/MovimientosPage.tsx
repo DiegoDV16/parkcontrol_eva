@@ -758,7 +758,7 @@ export function MovimientosPage() {
           )}
 
           <p className="text-xs text-pc-muted">
-            La detección es asistida: el operador debe confirmar cada daño.
+            La detección es asistida: el recepcionista debe confirmar cada daño.
           </p>
 
           <div className="flex justify-end">

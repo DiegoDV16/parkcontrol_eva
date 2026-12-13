@@ -22,7 +22,7 @@ class EnsureRole
 
         $mapa = [
             1 => 'ADMINISTRADOR',
-            2 => 'OPERADOR',
+            2 => 'RECEPCIONISTA',
             3 => 'JEFATURA',
         ];
 

@@ -402,7 +402,7 @@ export function RecepcionPage() {
 
       {esJefatura ? (
         <div className="pc-card p-6 text-sm text-pc-muted">
-          Tu rol es de solo lectura. La recepción la realizan operadores o administradores.
+          Tu rol es de solo lectura. La recepción la realizan recepcionistas o administradores.
         </div>
       ) : (
                 <form onSubmit={enviar} className="space-y-4" noValidate>

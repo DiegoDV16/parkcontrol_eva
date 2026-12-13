@@ -47,7 +47,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::delete('/incidencias/{id}', [IncidenciaController::class, 'destroy']);
 });
 
-Route::middleware(['auth:sanctum', 'role:ADMINISTRADOR,OPERADOR'])->group(function (): void {
+Route::middleware(['auth:sanctum', 'role:ADMINISTRADOR,RECEPCIONISTA'])->group(function (): void {
     Route::post('/ingresos', [IngresoController::class, 'store']);
     Route::post('/mensuales', [MensualidadController::class, 'store']);
     Route::post('/movimientos', [MovimientoMensualController::class, 'store']);

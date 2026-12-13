@@ -132,7 +132,7 @@ function VistaDeteccion({
         <p className="text-xs text-pc-muted">
           Modelo: {resultado.modelo}
           {resultado.ms !== undefined ? ` · ${resultado.ms} ms` : ''}.
-          {' '}Detección asistida: el operador debe confirmar cada daño.
+          {' '}Detección asistida: el recepcionista debe confirmar cada daño.
         </p>
       )}
     </div>
@@ -854,7 +854,7 @@ export function FotosVehiculo({
             </div>
 
             <p className="text-xs text-pc-muted">
-              Detección asistida: el operador debe confirmar cada daño antes de registrar un cobro.
+              Detección asistida: el recepcionista debe confirmar cada daño antes de registrar un cobro.
             </p>
           </div>
         )}

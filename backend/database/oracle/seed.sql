@@ -3,7 +3,7 @@ ALTER SESSION SET NLS_TIMESTAMP_FORMAT = 'YYYY-MM-DD HH24:MI:SS';
 WHENEVER SQLERROR EXIT SQL.SQLCODE;
 
 INSERT INTO rol (rol) VALUES ('Administrador');
-INSERT INTO rol (rol) VALUES ('Operador');
+INSERT INTO rol (rol) VALUES ('Recepcionista');
 INSERT INTO rol (rol) VALUES ('Jefatura');
 
 INSERT INTO usuario (idRol, rut, nombres, apellidoPaterno, apellidoMaterno, correo, contrasena, estado)
@@ -12,9 +12,9 @@ SELECT idRol, '11.111.111-1', 'Administrador', 'ParkControl', NULL, 'admin@parkc
 FROM rol WHERE rol = 'Administrador';
 
 INSERT INTO usuario (idRol, rut, nombres, apellidoPaterno, apellidoMaterno, correo, contrasena, estado)
-SELECT idRol, '22.222.222-2', 'Operador', 'ParkControl', NULL, 'operador@parkcontrol.cl',
+SELECT idRol, '22.222.222-2', 'Recepcionista', 'ParkControl', NULL, 'operador@parkcontrol.cl',
        '$2y$12$PiB.41ew.S2HAcCrnkFTvew5W/48Cy3opRtIV2UEE7GP4.DGE3VNm', 1
-FROM rol WHERE rol = 'Operador';
+FROM rol WHERE rol = 'Recepcionista';
 
 INSERT INTO usuario (idRol, rut, nombres, apellidoPaterno, apellidoMaterno, correo, contrasena, estado)
 SELECT idRol, '33.333.333-3', 'Jefatura', 'ParkControl', NULL, 'jefatura@parkcontrol.cl',
@@ -22,9 +22,9 @@ SELECT idRol, '33.333.333-3', 'Jefatura', 'ParkControl', NULL, 'jefatura@parkcon
 FROM rol WHERE rol = 'Jefatura';
 
 INSERT INTO usuario (idRol, rut, nombres, apellidoPaterno, apellidoMaterno, correo, contrasena, estado)
-SELECT idRol, '11.222.333-4', 'Operador', 'de', 'Parkcontrol', 'operador1@gmail.com',
+SELECT idRol, '11.222.333-4', 'Recepcionista', 'de', 'Parkcontrol', 'operador1@gmail.com',
        '$2y$12$uVNqMB2SgMEDzBN1KJlJ1.NkIXHCJ6bQhia6uf5pRc8Wt3EomxSeS', 1
-FROM rol WHERE rol = 'Operador';
+FROM rol WHERE rol = 'Recepcionista';
 
 INSERT INTO categoria_servicio (categoria) VALUES ('CITY CAR');
 INSERT INTO categoria_servicio (categoria) VALUES ('SEDAN');
