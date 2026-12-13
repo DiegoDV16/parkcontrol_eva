@@ -12,6 +12,18 @@ class OpenSkyService
 
     private const STATES_URL = 'https://opensky-network.org/api/states/all';
 
+    // Aeropuerto El Tepual, Puerto Montt (PMC / SCTE).
+    private const AIRPORT_LAT = -41.4389;
+
+    private const AIRPORT_LON = -73.0975;
+
+    private const BBOX = [
+        'lamin' => -42.8,
+        'lomin' => -74.8,
+        'lamax' => -39.8,
+        'lomax' => -71.8,
+    ];
+
     /**
      * @return array<string, mixed>
      */
@@ -36,7 +48,7 @@ class OpenSkyService
             'encontrado' => false,
             'numero' => $numeroNormalizado,
             'candidatos' => $candidatos,
-            'mensaje' => 'El avión no está dentro del área de Santiago en este momento.',
+            'mensaje' => 'El avión no está dentro del área de Puerto Montt en este momento.',
             'actualizadoEn' => now()->toIso8601String(),
         ];
     }
@@ -46,30 +58,19 @@ class OpenSkyService
      */
     private function estadosCercanos(): array
     {
-        return Cache::remember('opensky:estados:scl', 60, function (): array {
+        return Cache::remember('opensky:estados:pmc', 60, function (): array {
             $token = $this->token();
+            $parametros = self::BBOX + ['extended' => 1];
 
             $respuesta = Http::timeout(20)
                 ->withToken($token)
-                ->get(self::STATES_URL, [
-                    'lamin' => -34.8,
-                    'lomin' => -72.0,
-                    'lamax' => -32.2,
-                    'lomax' => -69.6,
-                    'extended' => 1,
-                ]);
+                ->get(self::STATES_URL, $parametros);
 
             if ($respuesta->status() === 401) {
                 Cache::forget('opensky:token');
                 $respuesta = Http::timeout(20)
                     ->withToken($this->token())
-                    ->get(self::STATES_URL, [
-                        'lamin' => -34.8,
-                        'lomin' => -72.0,
-                        'lamax' => -32.2,
-                        'lomax' => -69.6,
-                        'extended' => 1,
-                    ]);
+                    ->get(self::STATES_URL, $parametros);
             }
 
             if (! $respuesta->successful()) {
@@ -121,7 +122,7 @@ class OpenSkyService
         $rumbo = isset($estado[10]) && $estado[10] !== null ? (float) $estado[10] : null;
         $enTierra = (bool) ($estado[8] ?? false);
         $distancia = $latitud !== null && $longitud !== null
-            ? $this->distanciaKm(-33.393, -70.786, $latitud, $longitud)
+            ? $this->distanciaKm(self::AIRPORT_LAT, self::AIRPORT_LON, $latitud, $longitud)
             : null;
         $velocidadKmh = $velocidad > 0 ? $velocidad * 3.6 : 0;
         $eta = null;

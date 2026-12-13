@@ -6,7 +6,7 @@ import { faPlane, faRotateRight, faSatelliteDish } from '@fortawesome/free-solid
 import { ApiError, listarIngresos, obtenerVueloEnVivo } from '../lib/api'
 import type { VueloEnVivo } from '../types'
 
-const SCL: [number, number] = [-33.393, -70.786]
+const PMC: [number, number] = [-41.4389, -73.0975]
 
 function estadoTexto(estado: VueloEnVivo['estado']): string {
   if (estado === 'aproximandose') return 'Aproximándose'
@@ -70,21 +70,21 @@ export function VueloEnVivoPage() {
     const contenedor = mapaContenedor.current
     if (!contenedor || mapa.current) return
 
-    const instancia = L.map(contenedor, { zoomControl: true }).setView(SCL, 9)
+    const instancia = L.map(contenedor, { zoomControl: true }).setView(PMC, 9)
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 18,
       attribution: '&copy; OpenStreetMap',
     }).addTo(instancia)
     mapa.current = instancia
 
-    L.circleMarker(SCL, {
+    L.circleMarker(PMC, {
       radius: 7,
       color: '#0F766E',
       fillColor: '#0F766E',
       fillOpacity: 0.9,
     })
       .addTo(instancia)
-      .bindTooltip('SCL · Santiago', { permanent: true, direction: 'top' })
+      .bindTooltip('PMC · Puerto Montt', { permanent: true, direction: 'top' })
 
     window.setTimeout(() => instancia.invalidateSize(), 150)
 
@@ -102,7 +102,7 @@ export function VueloEnVivoPage() {
         marcador.current.remove()
         marcador.current = null
       }
-      mapa.current.setView(SCL, 9)
+      mapa.current.setView(PMC, 9)
       return
     }
 
@@ -163,7 +163,7 @@ export function VueloEnVivoPage() {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-pc-muted">Radar SCL</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-pc-muted">Radar PMC</p>
           <h1 className="mt-1 text-xl font-bold">Vuelo en vivo</h1>
           <p className="mt-1 text-sm text-pc-muted">
             Posición y aproximación de los vuelos asociados a las recepciones activas.
@@ -247,7 +247,7 @@ export function VueloEnVivoPage() {
                     <p className="mt-1 text-lg font-bold">{resultado.velocidadKmh ? `${Math.round(resultado.velocidadKmh)} km/h` : '—'}</p>
                   </div>
                   <div className="rounded-lg border border-pc-border bg-pc-panel2/40 p-3">
-                    <p className="text-[10px] uppercase tracking-wide text-pc-muted">Distancia a SCL</p>
+                    <p className="text-[10px] uppercase tracking-wide text-pc-muted">Distancia a PMC</p>
                     <p className="mt-1 text-lg font-bold">{resultado.distanciaKm != null ? `${resultado.distanciaKm} km` : '—'}</p>
                   </div>
                   <div className="rounded-lg border border-pc-border bg-pc-panel2/40 p-3">
