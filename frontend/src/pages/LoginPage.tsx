@@ -17,13 +17,11 @@ import { ApiError } from '../lib/api'
 function MarcaParkControl({ compacto = false }: { compacto?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <span
-        className={`flex items-center justify-center rounded-xl bg-[#67E8C7] font-black text-[#0B2B2D] ${
-          compacto ? 'h-11 w-11 text-xl' : 'h-12 w-12 text-2xl'
-        }`}
-      >
-        P
-      </span>
+      <img
+        src="/brand/logo-mark.svg"
+        alt="ParkControl"
+        className={`shrink-0 rounded-xl ${compacto ? 'h-11 w-11' : 'h-12 w-12'}`}
+      />
       <div>
         <p className={`font-heading font-extrabold tracking-tight ${compacto ? 'text-lg' : 'text-xl'}`}>
           ParkControl

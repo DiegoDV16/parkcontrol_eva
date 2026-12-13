@@ -150,9 +150,7 @@ export function AppLayout() {
       {!barraOculta && (
       <aside className="hidden w-64 shrink-0 border-r border-[#1C494C] bg-[#0B2B2D] p-5 text-[#F8FAFC] lg:flex lg:flex-col">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#67E8C7] text-lg font-black text-[#0B2B2D]">
-            P
-          </span>
+          <img src="/brand/logo-mark.svg" alt="ParkControl" className="h-10 w-10 shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold tracking-tight">ParkControl</p>
             <p className="text-[10px] uppercase tracking-[0.18em] text-[#94B3B5]">Larga estadía</p>
@@ -188,7 +186,10 @@ export function AppLayout() {
           />
           <aside className="relative z-50 h-full w-72 border-r border-[#1C494C] bg-[#0B2B2D] p-5 text-[#F8FAFC]">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold">ParkControl</span>
+              <div className="flex items-center gap-2.5">
+                <img src="/brand/logo-mark.svg" alt="" className="h-8 w-8 rounded-lg" />
+                <span className="text-sm font-bold">ParkControl</span>
+              </div>
               <button
                 type="button"
                 onClick={() => setMenuAbierto(false)}
