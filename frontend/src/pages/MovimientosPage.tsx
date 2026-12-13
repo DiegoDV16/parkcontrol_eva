@@ -8,12 +8,23 @@ import {
   faCar,
   faClock,
   faImages,
+  faRobot,
   faUser,
 } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { Modal } from '../components/Modal'
-import { ApiError, crearMovimiento, listarMensualidades, listarMovimientos, registrarSalidaMovimiento, subirFotoMovimiento, urlArchivo } from '../lib/api'
-import type { Mensualidad, MovimientoMensual, MovimientosPagina } from '../types'
+import { CamaraFoto } from '../components/inspeccion/CamaraFoto'
+import {
+  ApiError,
+  crearMovimiento,
+  detectarDaniosMovimiento,
+  listarMensualidades,
+  listarMovimientos,
+  registrarSalidaMovimiento,
+  subirFotoMovimiento,
+  urlArchivo,
+} from '../lib/api'
+import type { DeteccionDanio, DeteccionDaniosResponse, Mensualidad, MovimientoMensual, MovimientosPagina } from '../types'
 
 function fechaHoy(): string {
   const partes = new Intl.DateTimeFormat('es-CL', {
@@ -46,6 +57,50 @@ function formatearFecha(fecha: string | null): string {
 function formatearFechaHora(fecha: string | null, hora: string | null): string {
   if (!fecha) return '—'
   return `${formatearFecha(fecha)} · ${hora ?? '--:--'}`
+}
+
+function FotoDetectada({
+  url,
+  ancho,
+  alto,
+  detecciones,
+  alt = 'Foto del vehículo',
+  clase = 'h-40',
+}: {
+  url: string
+  ancho?: number | null
+  alto?: number | null
+  detecciones?: DeteccionDanio[]
+  alt?: string
+  clase?: string
+}) {
+  const cajas = detecciones ?? []
+
+  return (
+    <div className="relative overflow-hidden rounded-lg border border-pc-border bg-pc-panel2">
+      <img src={urlArchivo(url)} alt={alt} className={`${clase} w-full object-cover`} />
+      {Boolean(ancho && alto) &&
+        cajas.map((deteccion, indice) => {
+          const [x1, y1, x2, y2] = deteccion.bbox
+          const left = (x1 / Number(ancho)) * 100
+          const top = (y1 / Number(alto)) * 100
+          const width = ((x2 - x1) / Number(ancho)) * 100
+          const height = ((y2 - y1) / Number(alto)) * 100
+
+          return (
+            <div
+              key={`${deteccion.clase}-${indice}`}
+              className="absolute border-2 border-pc-warn bg-pc-warn/10"
+              style={{ left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }}
+            >
+              <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-black/85 px-1.5 py-0.5 text-[10px] font-semibold text-pc-warn">
+                {deteccion.claseEs} · {Math.round(deteccion.confianza * 100)}%
+              </span>
+            </div>
+          )
+        })}
+    </div>
+  )
 }
 
 function SeccionMovimiento({
@@ -94,6 +149,11 @@ export function MovimientosPage() {
   const [fotosMovimiento, setFotosMovimiento] = useState<MovimientoMensual | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [errorModal, setErrorModal] = useState<string | null>(null)
+  const [camaraAbierta, setCamaraAbierta] = useState(false)
+  const [analizarIA, setAnalizarIA] = useState(true)
+  const [modalIA, setModalIA] = useState(false)
+  const [resultadosIA, setResultadosIA] = useState<Array<{ url: string; resultado: DeteccionDaniosResponse }>>([])
+  const [fallosIA, setFallosIA] = useState(0)
 
   useEffect(() => {
     setCargando(true)
@@ -127,6 +187,9 @@ export function MovimientosPage() {
   function abrirIngreso() {
     setFormIngreso({ idSuscripcion: '', fechaIngreso: fechaHoy() })
     setErrorModal(null)
+    setResultadosIA([])
+    setFallosIA(0)
+    setModalIA(false)
     limpiarFotos()
     setModalIngreso(true)
     setCargandoActivos(true)
@@ -143,14 +206,23 @@ export function MovimientosPage() {
     limpiarFotos()
   }
 
-  function agregarFotos(evento: ChangeEvent<HTMLInputElement>) {
-    const seleccionadas = Array.from(evento.target.files ?? []).filter((archivo) => archivo.type.startsWith('image/'))
-    if (seleccionadas.length === 0) return
-    const nuevasPreviews = seleccionadas.map((archivo) => URL.createObjectURL(archivo))
+  function agregarArchivos(seleccionadas: File[]) {
+    const imagenes = seleccionadas.filter((archivo) => archivo.type.startsWith('image/'))
+    if (imagenes.length === 0) return
+    const nuevasPreviews = imagenes.map((archivo) => URL.createObjectURL(archivo))
     previewsRef.current.push(...nuevasPreviews)
-    setFotos((previas) => [...previas, ...seleccionadas])
+    setFotos((previas) => [...previas, ...imagenes])
     setPreviews((previas) => [...previas, ...nuevasPreviews])
+  }
+
+  function agregarFotos(evento: ChangeEvent<HTMLInputElement>) {
+    agregarArchivos(Array.from(evento.target.files ?? []))
     evento.target.value = ''
+  }
+
+  function capturarFoto(archivo: File) {
+    agregarArchivos([archivo])
+    setCamaraAbierta(false)
   }
 
   function quitarFoto(indice: number) {
@@ -187,16 +259,37 @@ export function MovimientosPage() {
       })
       idMovimiento = respuesta.data.idMovimiento
 
-      let subidas = 0
+      const guardadas: Array<{ idFoto: number; url: string }> = []
       for (const foto of fotos) {
-        await subirFotoMovimiento(idMovimiento, foto)
-        subidas += 1
+        const subida = await subirFotoMovimiento(idMovimiento, foto)
+        guardadas.push({ idFoto: subida.data.idFoto, url: subida.data.url })
+      }
+
+      const resultados: Array<{ url: string; resultado: DeteccionDaniosResponse }> = []
+      let fallos = 0
+
+      if (analizarIA) {
+        for (const foto of guardadas) {
+          try {
+            const resultado = await detectarDaniosMovimiento(idMovimiento, foto.idFoto)
+            resultados.push({ url: foto.url, resultado })
+          } catch {
+            fallos += 1
+          }
+        }
       }
 
       setModalIngreso(false)
       limpiarFotos()
-      setAviso(`${respuesta.message} ${subidas} fotografía(s) guardada(s).`)
+      setResultadosIA(resultados)
+      setFallosIA(fallos)
       setVersion((actual) => actual + 1)
+
+      if (analizarIA) {
+        setModalIA(true)
+      } else {
+        setAviso(`${respuesta.message} ${guardadas.length} fotografía(s) guardada(s).`)
+      }
     } catch (fallo) {
       setVersion((actual) => actual + 1)
       if (idMovimiento !== null) {
@@ -442,12 +535,27 @@ export function MovimientosPage() {
           </SeccionMovimiento>
 
           <SeccionMovimiento icono={faCamera} titulo="Fotos del vehículo">
-            <label className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-pc-mint/40 bg-pc-mint/5 px-4 py-5 text-center transition hover:bg-pc-mint/10">
-              <FontAwesomeIcon icon={faCamera} className="h-5 w-5 text-pc-mint" />
-              <span className="text-sm font-semibold text-pc-mint">Agregar fotografías</span>
-              <span className="text-xs text-pc-muted">Puedes seleccionar varias imágenes del vehículo.</span>
-              <input type="file" accept="image/*" multiple className="hidden" onChange={agregarFotos} />
-            </label>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                className="flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-pc-mint/40 bg-pc-mint/5 px-4 py-4 text-center transition hover:bg-pc-mint/10"
+                onClick={() => setCamaraAbierta(true)}
+              >
+                <FontAwesomeIcon icon={faCamera} className="h-5 w-5 text-pc-mint" />
+                <span className="text-sm font-semibold text-pc-mint">Tomar foto</span>
+                <span className="text-xs text-pc-muted">Usa la cámara del dispositivo.</span>
+              </button>
+
+              <label className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-pc-border bg-pc-panel2/40 px-4 py-4 text-center transition hover:border-pc-mint/50 hover:bg-pc-panel2">
+                <FontAwesomeIcon icon={faImages} className="h-5 w-5 text-pc-muted" />
+                <span className="text-sm font-semibold text-pc-text">Subir archivo</span>
+                <span className="text-xs text-pc-muted">Selecciona una o varias imágenes.</span>
+                <input type="file" accept="image/*" multiple className="hidden" onChange={agregarFotos} />
+              </label>
+            </div>
+            <p className="mt-2 text-xs text-pc-muted">
+              La cámara requiere HTTPS o abrir la aplicación en localhost.
+            </p>
 
             {previews.length > 0 && (
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -467,6 +575,24 @@ export function MovimientosPage() {
               </div>
             )}
             <p className="mt-2 text-xs text-pc-muted">{fotos.length} fotografía(s) seleccionada(s).</p>
+
+            <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-lg border border-pc-mint/25 bg-pc-mint/5 p-3">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 accent-[#0F766E]"
+                checked={analizarIA}
+                onChange={(evento) => setAnalizarIA(evento.target.checked)}
+              />
+              <span>
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-pc-text">
+                  <FontAwesomeIcon icon={faRobot} className="h-3.5 w-3.5 text-pc-mint" />
+                  Analizar daños con IA
+                </span>
+                <span className="mt-0.5 block text-xs text-pc-muted">
+                  YOLO revisará cada foto después de guardar el ingreso.
+                </span>
+              </span>
+            </label>
           </SeccionMovimiento>
 
           {errorModal && (
@@ -477,10 +603,70 @@ export function MovimientosPage() {
             <button type="button" className="pc-btn-ghost" onClick={cerrarIngreso} disabled={guardando}>Cancelar</button>
             <button type="submit" className="pc-btn-primary" disabled={guardando || activos.length === 0}>
               <FontAwesomeIcon icon={faArrowRightToBracket} className="h-4 w-4" />
-              {guardando ? 'Guardando…' : 'Registrar ingreso'}
+              {guardando ? (analizarIA ? 'Guardando y analizando…' : 'Guardando…') : 'Registrar ingreso'}
             </button>
           </div>
         </form>
+      </Modal>
+
+      <CamaraFoto
+        abierto={camaraAbierta}
+        onCerrar={() => setCamaraAbierta(false)}
+        onCapturar={capturarFoto}
+      />
+
+      <Modal abierto={modalIA} titulo="Detección de daños" onCerrar={() => setModalIA(false)} ancho="max-w-3xl">
+        <div className="space-y-4">
+          <div className="rounded-lg border border-pc-mint/30 bg-pc-mint/5 px-4 py-3 text-sm text-pc-text">
+            El ingreso quedó registrado. La IA analizó {resultadosIA.length} fotografía(s).
+          </div>
+
+          {fallosIA > 0 && (
+            <div className="rounded-lg border border-pc-warn/40 bg-pc-warn/10 px-3 py-2 text-xs text-pc-warn">
+              {fallosIA} fotografía(s) no se pudieron analizar. Puedes revisarlas más tarde.
+            </div>
+          )}
+
+          {resultadosIA.map(({ url, resultado }) => {
+            const danios = resultado.detecciones ?? []
+            return (
+              <div key={resultado.idFoto} className="space-y-1.5">
+                <FotoDetectada
+                  url={url}
+                  ancho={resultado.ancho}
+                  alto={resultado.alto}
+                  detecciones={danios}
+                  clase="h-56"
+                  alt="Vehículo analizado por IA"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className={danios.length > 0 ? 'font-semibold text-pc-warn' : 'font-semibold text-pc-mint'}>
+                    {danios.length > 0 ? `${danios.length} daño(s) detectado(s)` : 'Sin daños detectados'}
+                  </span>
+                  <span className="text-pc-muted">
+                    {resultado.modelo} · {Math.round(resultado.ms ?? 0)} ms
+                  </span>
+                </div>
+              </div>
+            )
+          })}
+
+          {resultadosIA.length === 0 && (
+            <p className="rounded-lg border border-pc-border bg-pc-panel2 px-4 py-6 text-center text-sm text-pc-muted">
+              No se pudo completar el análisis de las fotografías.
+            </p>
+          )}
+
+          <p className="text-xs text-pc-muted">
+            La detección es asistida: el operador debe confirmar cada daño.
+          </p>
+
+          <div className="flex justify-end">
+            <button type="button" className="pc-btn-primary" onClick={() => setModalIA(false)}>
+              Aceptar
+            </button>
+          </div>
+        </div>
       </Modal>
 
       <Modal abierto={salida !== null} titulo="Registrar salida" onCerrar={() => !guardando && setSalida(null)} ancho="max-w-lg">
@@ -523,9 +709,20 @@ export function MovimientosPage() {
         {fotosMovimiento && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {fotosMovimiento.fotos.map((foto) => (
-              <a key={foto.idFoto} href={urlArchivo(foto.url)} target="_blank" rel="noreferrer" className="overflow-hidden rounded-lg border border-pc-border">
-                <img src={urlArchivo(foto.url)} alt="Foto del vehículo" className="h-40 w-full object-cover transition hover:scale-[1.02]" />
-              </a>
+              <div key={foto.idFoto} className="space-y-1.5">
+                <FotoDetectada
+                  url={foto.url}
+                  ancho={foto.ancho}
+                  alto={foto.alto}
+                  detecciones={foto.detecciones}
+                  clase="h-40"
+                />
+                <p className={`text-[11px] ${foto.detecciones?.length ? 'font-semibold text-pc-warn' : 'text-pc-muted'}`}>
+                  {foto.detecciones?.length
+                    ? `${foto.detecciones.length} daño(s) detectado(s)`
+                    : 'Sin análisis IA'}
+                </p>
+              </div>
             ))}
             {fotosMovimiento.fotos.length === 0 && (
               <p className="col-span-full py-6 text-center text-sm text-pc-muted">Este movimiento no tiene fotografías.</p>

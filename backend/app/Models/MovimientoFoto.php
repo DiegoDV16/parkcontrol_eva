@@ -16,7 +16,22 @@ class MovimientoFoto extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['idMovimiento', 'ruta', 'momento'];
+    protected $fillable = [
+        'idMovimiento',
+        'ruta',
+        'momento',
+        'deteccionesJson',
+        'modelo',
+        'ancho',
+        'alto',
+        'ms',
+    ];
+
+    protected $casts = [
+        'ancho' => 'integer',
+        'alto' => 'integer',
+        'ms' => 'float',
+    ];
 
     public function movimiento(): BelongsTo
     {

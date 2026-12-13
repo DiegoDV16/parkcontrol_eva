@@ -252,6 +252,11 @@ export interface MovimientoFoto {
   idFoto: number
   url: string
   momento: 'ingreso' | 'salida'
+  modelo?: string | null
+  ancho?: number | null
+  alto?: number | null
+  ms?: number | null
+  detecciones?: DeteccionDanio[]
 }
 
 export interface MovimientoMensual {

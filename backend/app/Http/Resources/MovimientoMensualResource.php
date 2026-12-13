@@ -47,6 +47,13 @@ class MovimientoMensualResource extends JsonResource
                 'idFoto' => (int) $foto->idFoto,
                 'url' => '/storage/'.$foto->ruta,
                 'momento' => $foto->momento,
+                'modelo' => $foto->modelo,
+                'ancho' => $foto->ancho,
+                'alto' => $foto->alto,
+                'ms' => $foto->ms,
+                'detecciones' => $foto->deteccionesJson
+                    ? json_decode($foto->deteccionesJson, true)
+                    : [],
             ])->values()),
         ];
     }

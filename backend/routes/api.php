@@ -53,6 +53,7 @@ Route::middleware(['auth:sanctum', 'role:ADMINISTRADOR,OPERADOR'])->group(functi
     Route::post('/movimientos', [MovimientoMensualController::class, 'store']);
     Route::post('/movimientos/{movimiento}/salida', [MovimientoMensualController::class, 'salida']);
     Route::post('/movimientos/{movimiento}/fotos', [MovimientoMensualController::class, 'storeFoto']);
+    Route::post('/movimientos/{movimiento}/fotos/{foto}/detectar', [MovimientoMensualController::class, 'detectar']);
     Route::delete('/movimiento-fotos/{foto}', [MovimientoMensualController::class, 'destroyFoto']);
     Route::put('/ingresos/{ingreso}', [IngresoController::class, 'update']);
     Route::post('/ingresos/{ingreso}/cobrar', [IngresoController::class, 'cobrar']);

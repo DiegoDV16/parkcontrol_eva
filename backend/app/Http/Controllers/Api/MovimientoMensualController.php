@@ -9,8 +9,10 @@ use App\Models\MovimientoFoto;
 use App\Models\MovimientoMensual;
 use App\Models\SuscripcionMensual;
 use Carbon\Carbon;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -174,5 +176,61 @@ class MovimientoMensualController extends Controller
         $foto->delete();
 
         return response()->json(['message' => 'Fotografía eliminada.']);
+    }
+
+    /**
+     * Analiza una fotografía del ingreso con el servicio YOLO.
+     */
+    public function detectar(MovimientoMensual $movimiento, MovimientoFoto $foto): JsonResponse
+    {
+        if ((int) $foto->idMovimiento !== (int) $movimiento->idMovimiento) {
+            abort(404);
+        }
+
+        $ruta = Storage::disk('public')->path($foto->ruta);
+
+        if (! is_file($ruta)) {
+            return response()->json(['message' => 'No se encontró el archivo de la fotografía.'], 404);
+        }
+
+        $url = rtrim((string) config('services.ml.url'), '/').'/predict';
+
+        try {
+            $respuesta = Http::timeout(120)
+                ->attach('file', file_get_contents($ruta), basename($ruta))
+                ->post($url);
+        } catch (ConnectionException) {
+            return response()->json([
+                'message' => 'El servicio de detección no está disponible. Inicia el servicio ML e inténtalo nuevamente.',
+            ], 503);
+        }
+
+        if (! $respuesta->successful()) {
+            return response()->json([
+                'message' => 'El servicio de detección no pudo analizar la fotografía.',
+            ], 503);
+        }
+
+        $resultado = $respuesta->json();
+        $detecciones = $resultado['detecciones'] ?? [];
+
+        $foto->update([
+            'deteccionesJson' => json_encode($detecciones),
+            'modelo' => $resultado['modelo'] ?? 'desconocido',
+            'ancho' => $resultado['ancho'] ?? null,
+            'alto' => $resultado['alto'] ?? null,
+            'ms' => $resultado['ms'] ?? null,
+        ]);
+
+        return response()->json([
+            'idFoto' => (int) $foto->idFoto,
+            'url' => '/storage/'.$foto->ruta,
+            'modelo' => $resultado['modelo'] ?? 'desconocido',
+            'ancho' => $resultado['ancho'] ?? null,
+            'alto' => $resultado['alto'] ?? null,
+            'detecciones' => $detecciones,
+            'ms' => $resultado['ms'] ?? null,
+            'nota' => $resultado['nota'] ?? null,
+        ]);
     }
 }

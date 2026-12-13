@@ -313,6 +313,16 @@ export function eliminarFotoMovimiento(idFoto: number): Promise<{ message: strin
   return request<{ message: string }>(`/movimiento-fotos/${idFoto}`, { method: 'DELETE' })
 }
 
+export function detectarDaniosMovimiento(
+  idMovimiento: number,
+  idFoto: number,
+): Promise<DeteccionDaniosResponse> {
+  return request<DeteccionDaniosResponse>(
+    `/movimientos/${idMovimiento}/fotos/${idFoto}/detectar`,
+    { method: 'POST' },
+  )
+}
+
 export function actualizarIngreso(
   idIngreso: number,
   datos: {
