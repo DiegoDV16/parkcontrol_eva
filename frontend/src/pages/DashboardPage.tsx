@@ -404,27 +404,16 @@ export function DashboardPage() {
               Sesión iniciada con el rol <span className="font-semibold text-pc-mint">{usuario.rol}</span>.
             </p>
           </div>
-          <span className="inline-flex items-center gap-2 self-start rounded-full border border-pc-mint/40 bg-pc-mint/10 px-3 py-1 text-xs font-semibold text-pc-mint">
-            <span className="h-2 w-2 rounded-full bg-pc-mint" /> Token Sanctum activo
-          </span>
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-2">
         <section className="pc-card p-5">
           <h2 className="mb-3 text-sm font-semibold">Tu cuenta</h2>
           <Dato etiqueta="RUT" valor={usuario.rut} />
           <Dato etiqueta="Correo" valor={usuario.correo} />
-          <Dato etiqueta="Rol" valor={`${usuario.rol} (#${usuario.idRol})`} />
+          <Dato etiqueta="Rol" valor={usuario.rol ?? ''} />
           <Dato etiqueta="Estado" valor={usuario.estado === 1 ? 'Activo' : 'Inactivo'} />
-        </section>
-
-        <section className="pc-card p-5">
-          <h2 className="mb-3 text-sm font-semibold">Conexión</h2>
-          <Dato etiqueta="API" valor="Laravel 12 · /api" />
-          <Dato etiqueta="Autenticación" valor="Sanctum (Bearer)" />
-          <Dato etiqueta="Base de datos" valor="Operativa" />
-          <Dato etiqueta="Sesión" valor="Token persistido" />
         </section>
 
         <section className="pc-card p-5">
