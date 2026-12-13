@@ -30,7 +30,22 @@ import type {
 } from '../types'
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api'
+const API_ORIGIN = API_URL.replace(/\/api\/?$/, '')
 const TOKEN_KEY = 'pc_token'
+
+/**
+ * En desarrollo las fotos se sirven con el proxy de Vite.
+ * En producción viven en el dominio de la API, no en el sitio estático.
+ */
+export function urlArchivo(url: string | null | undefined): string {
+  if (!url) return ''
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:') || url.startsWith('blob:')) {
+    return url
+  }
+
+  const ruta = url.startsWith('/') ? url : `/${url}`
+  return `${API_ORIGIN}${ruta}`
+}
 
 export class ApiError extends Error {
   status: number

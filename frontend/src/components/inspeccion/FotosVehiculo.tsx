@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Modal } from '../Modal'
-import { guardarCorrecciones } from '../../lib/api'
+import { guardarCorrecciones, urlArchivo } from '../../lib/api'
 import type { DeteccionDanio, DeteccionDaniosResponse, FotoInspeccion } from '../../types'
 import { CamaraFoto } from './CamaraFoto'
 
@@ -67,7 +67,7 @@ function VistaDeteccion({
         style={{ aspectRatio: `${resultado.ancho} / ${resultado.alto}` }}
       >
         <img
-          src={foto.url}
+          src={urlArchivo(foto.url)}
           alt="Fotografía analizada"
           className="h-full w-full object-contain"
         />
@@ -434,7 +434,7 @@ function CorrectorDeteccion({
             onPointerCancel={terminarCaja}
           >
             <img
-              src={foto.url}
+              src={urlArchivo(foto.url)}
               alt="Marca el daño no detectado"
               draggable={false}
               className="pointer-events-none h-full w-full object-contain select-none"
@@ -725,7 +725,7 @@ export function FotosVehiculo({
         <div className="mt-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {fotos.map((foto) => (
             <div key={`foto-${foto.idFoto}`} className="relative overflow-hidden rounded-xl border border-pc-border bg-pc-panel2">
-              <img src={foto.url} alt="Fotografía del vehículo" className="aspect-[4/3] w-full object-cover" />
+              <img src={urlArchivo(foto.url)} alt="Fotografía del vehículo" className="aspect-[4/3] w-full object-cover" />
               {!soloLectura && onEliminar && (
                 <button
                   type="button"
@@ -750,7 +750,7 @@ export function FotosVehiculo({
 
           {pendientes.map((foto) => (
             <div key={foto.id} className="relative overflow-hidden rounded-xl border border-pc-mint/50 bg-pc-panel2">
-              <img src={foto.url} alt="Fotografía pendiente" className="aspect-[4/3] w-full object-cover" />
+              <img src={urlArchivo(foto.url)} alt="Fotografía pendiente" className="aspect-[4/3] w-full object-cover" />
               <span className="absolute left-2 top-2 rounded bg-pc-mint/90 px-2 py-1 text-[10px] font-bold uppercase text-white">
                 Pendiente
               </span>

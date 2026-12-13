@@ -10,6 +10,9 @@ database/*.log
 # Stack Laravel (backend) + React (frontend)
 /composer.phar
 /backend/.env
+/backend/.env.*
+!/backend/.env.example
+!/backend/.env.render.example
 /backend/vendor/
 /backend/database/*.sqlite
 /backend/storage/logs/*.log

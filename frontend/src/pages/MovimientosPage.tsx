@@ -12,7 +12,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { Modal } from '../components/Modal'
-import { ApiError, crearMovimiento, listarMensualidades, listarMovimientos, registrarSalidaMovimiento, subirFotoMovimiento } from '../lib/api'
+import { ApiError, crearMovimiento, listarMensualidades, listarMovimientos, registrarSalidaMovimiento, subirFotoMovimiento, urlArchivo } from '../lib/api'
 import type { Mensualidad, MovimientoMensual, MovimientosPagina } from '../types'
 
 function fechaHoy(): string {
@@ -523,8 +523,8 @@ export function MovimientosPage() {
         {fotosMovimiento && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {fotosMovimiento.fotos.map((foto) => (
-              <a key={foto.idFoto} href={foto.url} target="_blank" rel="noreferrer" className="overflow-hidden rounded-lg border border-pc-border">
-                <img src={foto.url} alt="Foto del vehículo" className="h-40 w-full object-cover transition hover:scale-[1.02]" />
+              <a key={foto.idFoto} href={urlArchivo(foto.url)} target="_blank" rel="noreferrer" className="overflow-hidden rounded-lg border border-pc-border">
+                <img src={urlArchivo(foto.url)} alt="Foto del vehículo" className="h-40 w-full object-cover transition hover:scale-[1.02]" />
               </a>
             ))}
             {fotosMovimiento.fotos.length === 0 && (

@@ -66,6 +66,7 @@ return [
 
         'oracle' => [
             'driver' => 'oracle',
+            'tns' => env('DB_TNS', ''),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '1521'),
             'database' => env('DB_DATABASE', 'XEPDB1'),
