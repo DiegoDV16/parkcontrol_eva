@@ -34,6 +34,15 @@ export function PerfilPage() {
 
   if (!usuario) return null
 
+  const nombreRol =
+    usuario.idRol === 1
+      ? 'Administrador'
+      : usuario.idRol === 2
+        ? 'Recepcionista'
+        : usuario.idRol === 3
+          ? 'Jefatura'
+          : usuario.rol ?? 'Sin rol'
+
   async function guardarDatos(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     setGuardandoDatos(true)
@@ -130,7 +139,7 @@ export function PerfilPage() {
             </div>
             <div>
               <label htmlFor="pRol" className="pc-label">Rol</label>
-              <input id="pRol" className="pc-input opacity-60" value={usuario.rol ?? ''} disabled readOnly />
+              <input id="pRol" className="pc-input opacity-60" value={nombreRol} disabled readOnly />
             </div>
 
             <div className="flex justify-end border-t border-pc-border pt-4">
