@@ -124,6 +124,31 @@ export function LoginPage() {
               </div>
             ))}
           </div>
+
+          <div className="mt-5 rounded-2xl border border-white/[0.08] bg-white/[0.035] p-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#67E8C7]">
+                <FontAwesomeIcon icon={faCar} className="h-3 w-3" /> Vista del patio
+              </p>
+              <span className="text-[10px] uppercase tracking-[0.12em] text-[#94B3B5]">
+                Filas A–E
+              </span>
+            </div>
+            <div className="mt-3 grid grid-cols-10 gap-1.5" aria-hidden="true">
+              {[1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1].map((ocupado, indice) => (
+                <span
+                  key={indice}
+                  className={`h-2.5 rounded-[2px] ${
+                    ocupado ? 'bg-[#67E8C7]/70' : 'bg-white/15'
+                  }`}
+                />
+              ))}
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2 text-[10px] text-[#94B3B5]">
+              <span>Espacios y ocupación</span>
+              <span>siempre a la vista</span>
+            </div>
+          </div>
         </div>
 
         <div className="relative z-10 flex items-center justify-between gap-4 border-t border-white/10 pt-5 text-[10px] uppercase tracking-[0.16em] text-[#94B3B5]">
@@ -134,14 +159,25 @@ export function LoginPage() {
         </div>
       </aside>
 
-      <main className="relative flex min-h-screen min-w-0 items-center justify-center px-4 py-10 sm:px-8 lg:px-12">
-        <div className="w-full min-w-0 max-w-md">
+      <main className="relative flex min-h-screen min-w-0 items-center justify-center overflow-hidden px-4 py-10 sm:px-8 lg:px-12">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{
+            backgroundImage: 'radial-gradient(#E2E0D8 1px, transparent 1px)',
+            backgroundSize: '22px 22px',
+          }}
+          aria-hidden="true"
+        />
+        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-pc-mint/10 blur-3xl" />
+
+        <div className="relative z-10 w-full min-w-0 max-w-md">
           <div className="mb-7 flex justify-center lg:hidden">
             <MarcaParkControl compacto />
           </div>
 
           <div className="pc-card min-w-0 p-6 sm:p-8">
             <div className="mb-7">
+              <div className="mb-4 h-1 w-12 rounded-full bg-pc-mint" />
               <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-pc-mint">
                 <span className="h-1.5 w-1.5 rounded-full bg-pc-mint" />
                 Acceso al sistema
@@ -230,10 +266,15 @@ export function LoginPage() {
 
             <div className="mt-6 flex items-start gap-2.5 border-t border-pc-border pt-5 text-xs leading-5 text-pc-muted">
               <FontAwesomeIcon icon={faShieldHalved} className="mt-0.5 h-3.5 w-3.5 shrink-0 text-pc-mint" />
-              <p>
-                El rol se valida en el servidor. Tres intentos fallidos bloquean la cuenta
-                temporalmente.
-              </p>
+              <div>
+                <p>
+                  El rol se valida en el servidor. Tres intentos fallidos bloquean la cuenta
+                  temporalmente.
+                </p>
+                <p className="mt-2 text-pc-muted/80">
+                  ¿Problemas para ingresar? Contacta al administrador del sistema.
+                </p>
+              </div>
             </div>
           </div>
 
