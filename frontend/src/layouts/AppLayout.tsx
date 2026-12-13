@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faCar, faUsers } from '@fortawesome/free-solid-svg-icons'
+import { faCar, faMoneyBillWave, faUsers } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -24,6 +24,7 @@ const iconos: Record<string, string> = {
 const menu = [
   { clave: 'inicio', texto: 'Inicio', ruta: '/', disponible: true },
   { clave: 'usuarios', texto: 'Usuarios', ruta: '/usuarios', disponible: true },
+  { clave: 'precios', texto: 'Precios y sitios', ruta: '/precios-sitios', disponible: true },
   { clave: 'recepcion', texto: 'Recepción en patio', ruta: '/recepcion', disponible: true },
   { clave: 'vehiculos', texto: 'Vehículos activos', ruta: '/vehiculos', disponible: true },
   { clave: 'historial', texto: 'Historial de recepción', ruta: '/historial', disponible: true },
@@ -31,12 +32,12 @@ const menu = [
   { clave: 'movimientos', texto: 'Ingresos y salidas', ruta: '/movimientos', disponible: true },
   { clave: 'reportes', texto: 'Supervisión & KPIs', ruta: '/jefatura', disponible: true },
   { clave: 'perfil', texto: 'Mi perfil', ruta: '/perfil', disponible: true },
-  { clave: 'config', texto: 'Configuración', ruta: '/configuracion', disponible: true },
 ]
 
 const iconosFontAwesome: Record<string, IconDefinition> = {
   usuarios: faUsers,
   vehiculos: faCar,
+  precios: faMoneyBillWave,
 }
 
 function Icono({ nombre }: { nombre: string }) {
@@ -90,12 +91,13 @@ export function AppLayout() {
     <nav className="mt-6 flex flex-col gap-1">
       {menu
         .filter((item) => item.clave !== 'usuarios' || nivel === 1)
-        .filter((item) => item.clave !== 'config' || nivel === 1)
-        .filter((item) => item.clave !== 'recepcion' || nivel !== 3)
-        .filter((item) => item.clave !== 'vehiculos' || nivel === 1 || nivel === 2)
-        .filter((item) => item.clave !== 'mensuales' || nivel === 1 || nivel === 2)
-        .filter((item) => item.clave !== 'movimientos' || nivel === 1 || nivel === 2)
-        .filter((item) => item.clave !== 'reportes' || nivel !== 2)
+        .filter((item) => item.clave !== 'precios' || nivel === 1)
+        .filter((item) => item.clave !== 'recepcion' || nivel === 2)
+        .filter((item) => item.clave !== 'vehiculos' || nivel === 2)
+        .filter((item) => item.clave !== 'mensuales' || nivel === 2)
+        .filter((item) => item.clave !== 'movimientos' || nivel === 2)
+        .filter((item) => item.clave !== 'historial' || nivel === 2 || nivel === 3)
+        .filter((item) => item.clave !== 'reportes' || nivel === 1 || nivel === 3)
         .map((item) =>
         item.disponible ? (
           <NavLink

@@ -1,7 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { AppLayout } from './layouts/AppLayout'
-import { ConfiguracionPage } from './pages/ConfiguracionPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { FilasPage } from './pages/FilasPage'
 import { ForbiddenPage } from './pages/ForbiddenPage'
@@ -12,6 +11,7 @@ import { LoginPage } from './pages/LoginPage'
 import { MensualesPage } from './pages/MensualesPage'
 import { MovimientosPage } from './pages/MovimientosPage'
 import { PerfilPage } from './pages/PerfilPage'
+import { PreciosSitiosPage } from './pages/PreciosSitiosPage'
 import { RecepcionPage } from './pages/RecepcionPage'
 import { UsuariosPage } from './pages/UsuariosPage'
 import { VehiculosActivosPage } from './pages/VehiculosActivosPage'
@@ -37,7 +37,7 @@ export default function App() {
           </Route>
 
           <Route element={<ProtectedRoute roles={[1]} />}>
-            <Route path="configuracion" element={<ConfiguracionPage />} />
+            <Route path="precios-sitios" element={<PreciosSitiosPage />} />
             <Route path="usuarios" element={<UsuariosPage />} />
           </Route>
 

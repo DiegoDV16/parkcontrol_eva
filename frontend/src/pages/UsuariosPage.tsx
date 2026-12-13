@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Modal } from '../components/Modal'
+import { RolesPanel } from '../components/RolesPanel'
 import { useAuth } from '../auth/AuthContext'
 import {
   actualizarUsuario,
@@ -170,11 +171,15 @@ export function UsuariosPage() {
     void cargar()
   }, [cargar])
 
-  useEffect(() => {
+  const recargarRoles = useCallback(() => {
     listarRoles()
       .then((respuesta) => setRoles(respuesta.data))
       .catch(() => setRoles([{ idRol: 1, rol: 'Administrador' }, { idRol: 2, rol: 'Recepcionista' }]))
   }, [])
+
+  useEffect(() => {
+    void recargarRoles()
+  }, [recargarRoles])
 
   function aplicarFiltros(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -387,6 +392,8 @@ export function UsuariosPage() {
           </div>
         )}
       </div>
+
+      <RolesPanel onCambio={recargarRoles} />
 
       <Modal
         abierto={modal !== null}
