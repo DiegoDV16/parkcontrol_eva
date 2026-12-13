@@ -1,8 +1,18 @@
 # Identidad ParkControl
 
+## Concepto
+
+Identidad **Radar P** para una empresa de estacionamiento aeroportuario:
+
+- **P inclinada**: movimiento y precisión.
+- **Arcos de radar**: control y seguimiento.
+- **Punto coral**: señal activa.
+- **Barras inferiores**: marcas de pista.
+- **Wordmark en mayúsculas**: presencia corporativa.
+
 ## Archivos
 
-- `logo-mark.svg` / `logo-mark.png`: isotipo corporativo para favicon, app y avatares.
+- `logo-mark.svg` / `logo-mark.png`: isotipo para favicon, app y avatares.
 - `logo-horizontal.svg` / `.png`: logotipo para fondos claros.
 - `logo-horizontal-inverse.svg` / `.png`: logotipo para fondos oscuros.
 
@@ -10,19 +20,18 @@
 
 | Color | Hex | Uso |
 |---|---|---|
-| Verde profundo | `#0B2B2D` | Fondo principal y texto |
-| Verde bosque | `#103F3F` | Degradado del isotipo |
-| Verde ParkControl | `#0F766E` | Acento y enlaces |
-| Menta | `#67E8C7` | Barra de control y detalles |
+| Azul tinta | `#071C24` | Fondo principal |
+| Verde profundo | `#0E3A3A` | Degradado del isotipo |
+| Menta eléctrica | `#5CF2D6` | Acento y CONTROL |
+| Coral señal | `#FF7A59` | Punto de actividad |
 | Crema | `#F7F5EF` | Fondo claro |
 | Gris texto | `#627188` | Texto secundario |
 
 ## Tipografía
 
-- Títulos: **Manrope** ExtraBold, mayúsculas y tracking contenido.
+- Títulos: **Manrope** ExtraBold/Black, mayúsculas y tracking contenido.
 - Textos: **Inter**.
 - Tagline: mayúsculas con tracking amplio.
-- Composición: isotipo + divisor vertical + wordmark + tagline.
 
 ## Uso
 

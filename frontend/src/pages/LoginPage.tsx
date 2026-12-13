@@ -23,11 +23,11 @@ function MarcaParkControl({ compacto = false }: { compacto?: boolean }) {
         className={`shrink-0 rounded-xl ${compacto ? 'h-11 w-11' : 'h-12 w-12'}`}
       />
       <div>
-        <p className={`font-heading font-extrabold tracking-tight ${compacto ? 'text-lg' : 'text-xl'}`}>
-          ParkControl
+        <p className={`font-heading font-extrabold tracking-[0.08em] ${compacto ? 'text-base' : 'text-lg'}`}>
+          PARKCONTROL
         </p>
-        <p className="text-[10px] uppercase tracking-[0.22em] text-[#94B3B5]">
-          Larga estadía · aeropuerto
+        <p className="text-[10px] uppercase tracking-[0.16em] text-[#94B3B5]">
+          Estacionamiento aeroportuario
         </p>
       </div>
     </div>

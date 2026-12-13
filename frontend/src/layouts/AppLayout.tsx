@@ -152,7 +152,7 @@ export function AppLayout() {
         <div className="flex items-center gap-3">
           <img src="/brand/logo-mark.svg" alt="ParkControl" className="h-10 w-10 shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold tracking-tight">ParkControl</p>
+            <p className="text-sm font-bold tracking-[0.08em]">PARKCONTROL</p>
             <p className="text-[10px] uppercase tracking-[0.18em] text-[#94B3B5]">Larga estadía</p>
           </div>
           <button
@@ -188,7 +188,7 @@ export function AppLayout() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <img src="/brand/logo-mark.svg" alt="" className="h-8 w-8 rounded-lg" />
-                <span className="text-sm font-bold">ParkControl</span>
+                <span className="text-sm font-bold tracking-[0.08em]">PARKCONTROL</span>
               </div>
               <button
                 type="button"
