@@ -14,8 +14,6 @@ sequenceDiagram
     API->>ML: POST /predict
     ML-->>API: detecciones + bbox
     API->>M: INSERT inferencias_danio
-    R->>API: POST /inspeccion-fotos/{id}/correcciones
-    API->>M: INSERT correcciones_danio
     R->>API: POST /ingresos/{id}/cobrar
     API->>ORA: pkg_parkcontrol.cerrar_ingreso
     ORA-->>API: monto + dias + pago

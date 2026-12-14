@@ -237,7 +237,7 @@
         <div class="metric"><b>26</b><span>tablas Oracle</span></div>
         <div class="metric"><b>3</b><span>triggers</span></div>
         <div class="metric"><b>1</b><span>package</span></div>
-        <div class="metric"><b>3</b><span>colecciones Mongo activas</span></div>
+        <div class="metric"><b>2</b><span>colecciones Mongo activas</span></div>
         <div class="metric"><b>2</b><span>motores integrados</span></div>
       </div>
     </div>
@@ -286,7 +286,7 @@
           <p class="small">Guarda incidencias del patio y el resultado de la IA: detecciones con cajas, confianza y clases variables. Es información de apoyo, no el estado financiero del vehículo.</p>
           <ul class="clean small">
             <li>Documentos con arreglos anidados.</li>
-            <li>Escritura rápida de inferencias y correcciones.</li>
+            <li>Escritura rápida de inferencias de la IA.</li>
             <li>Esquema adaptable a nuevos modelos YOLO.</li>
             <li>Si falla el log, el cobro no se bloquea.</li>
           </ul>
@@ -313,7 +313,7 @@
         <a class="diagram-link" href="bd-diagrams/arquitectura.svg" target="_blank" rel="noopener" title="Abrir diagrama en tamaño completo"><img class="diagram-img" src="bd-diagrams/arquitectura.svg" alt="Arquitectura híbrida de ParkControl" /></a>
         <figcaption>La API centraliza el acceso. MongoDB no reemplaza a Oracle: lo complementa para datos no transaccionales.</figcaption>
       </figure>
-      <div class="grid-3" style="margin-top:16px">
+      <div class="grid-2" style="margin-top:16px">
         <div class="card flat"><span class="tag dark">Capa 1</span><h4 style="margin-top:8px">Frontend</h4><p class="small muted">React + Vite. Nunca habla directo con las bases: solo con Laravel mediante Sanctum.</p></div>
         <div class="card flat"><span class="tag">Capa 2</span><h4 style="margin-top:8px">Laravel</h4><p class="small muted">Valida, aplica reglas, elige la conexión <code>oracle</code> o <code>mongodb</code> y compone la respuesta.</p></div>
         <div class="card flat"><span class="tag coral">Capa 3</span><h4 style="margin-top:8px">Datos y ML</h4><p class="small muted">Oracle para el negocio; MongoDB para evidencia; FastAPI/YOLO para detectar daños; storage para imágenes.</p></div>
@@ -620,7 +620,7 @@ parkcontrol_20261214_004702.log</code></div>
           <h2>Documentos para la evidencia de inspección</h2>
           <p>Base <code>parkcontrol</code>, conexión Laravel <code>mongodb</code>, paquete <code>mongodb/laravel-mongodb</code>. Desliza el diagrama si tu pantalla es angosta.</p>
         </div>
-        <span class="tag mongo">3 colecciones activas</span>
+        <span class="tag mongo">2 colecciones activas</span>
       </div>
 
       <figure class="diagram wide">
@@ -641,12 +641,6 @@ parkcontrol_20261214_004702.log</code></div>
           <h4 style="margin-top:8px"><code>inferencias_danio</code></h4>
           <p class="small">Resultado del modelo YOLO: modelo, dimensiones, latencia y arreglo <code>detecciones</code> con clase, confianza y bbox.</p>
           <p class="tiny muted">Escritura desde <code>FotoInspeccionController::detectar</code><br />Documentos actuales: 108</p>
-        </article>
-        <article class="card">
-          <span class="tag mongo">Colección</span>
-          <h4 style="margin-top:8px"><code>correcciones_danio</code></h4>
-          <p class="small">Correcciones humanas para reentrenamiento: falso positivo, otro tipo, daño no detectado, bbox y parte del vehículo.</p>
-          <p class="tiny muted">Escritura desde <code>FotoInspeccionController::corregir</code><br />Documentos actuales: 13</p>
         </article>
       </div>
 
@@ -741,8 +735,7 @@ parkcontrol_20261214_004702.log</code></div>
           <h4>Qué queda en MongoDB</h4>
           <ul class="clean small">
             <li><code>inferencias_danio</code>: lo que detectó YOLO.</li>
-            <li><code>correcciones_danio</code>: lo que corrigió el operador.</li>
-            <li><code>incidencias</code>: eventos operativos del patio.</li>
+                        <li><code>incidencias</code>: eventos operativos del patio.</li>
             <li>Referencias a <code>idFoto</code> e <code>idIngreso</code>.</li>
           </ul>
         </div>
@@ -764,9 +757,9 @@ parkcontrol_20261214_004702.log</code></div>
             <tr><td>Transacciones</td><td>ACID, <code>FOR UPDATE</code>, rollback.</td><td>Operaciones atómicas por documento; no se usa para el cobro.</td></tr>
             <tr><td>Integridad</td><td>Constraints reales entre tablas.</td><td>Referencias lógicas validadas por la aplicación.</td></tr>
             <tr><td>Esquema</td><td>Definido y versionado con migraciones SQL.</td><td>Flexible; el arreglo <code>detecciones</code> puede variar.</td></tr>
-            <tr><td>Uso en ParkControl</td><td>Usuarios, vehículos, ingresos, pagos, tarifas, mensualidades.</td><td>Inferencias, correcciones e incidencias.</td></tr>
+            <tr><td>Uso en ParkControl</td><td>Usuarios, vehículos, ingresos, pagos, tarifas, mensualidades.</td><td>Inferencias e incidencias.</td></tr>
             <tr><td>Riesgo si falla</td><td>Crítico: no se puede cobrar ni consultar el patio.</td><td>Degradación: se pierde el log de IA, pero la operación continúa.</td></tr>
-            <tr><td>Reportes</td><td>KPIs, ocupación y recaudación.</td><td>Evidencia de daños y dataset de reentrenamiento.</td></tr>
+            <tr><td>Reportes</td><td>KPIs, ocupación y recaudación.</td><td>Evidencia de daños para revisión.</td></tr>
           </tbody>
         </table>
       </div>
@@ -877,7 +870,7 @@ db.incidencias.findOne();</code></div>
           <div class="flow">
             <div class="flow-step"><div class="flow-num">1</div><div><b>Problema</b><p>Un parking necesita controlar cupos, cobros y evidencia de daños.</p></div></div>
             <div class="flow-step"><div class="flow-num">2</div><div><b>Oracle</b><p>Modelo relacional con 26 tablas, FKs, triggers y package para la operación transaccional.</p></div></div>
-            <div class="flow-step"><div class="flow-num">3</div><div><b>MongoDB</b><p>Documentos para inferencias, correcciones e incidencias; datos anidados y flexibles.</p></div></div>
+            <div class="flow-step"><div class="flow-num">3</div><div><b>MongoDB</b><p>Documentos para inferencias e incidencias; datos anidados y flexibles.</p></div></div>
             <div class="flow-step"><div class="flow-num">4</div><div><b>Integración</b><p>Laravel usa ambos; IDs lógicos; si falla Mongo, el cobro continúa.</p></div></div>
             <div class="flow-step"><div class="flow-num">5</div><div><b>Cierre</b><p>Dos motores, una operación: consistencia donde importa, flexibilidad donde se necesita.</p></div></div>
           </div>
@@ -897,7 +890,7 @@ db.incidencias.findOne();</code></div>
             <span class="pill">3 triggers</span>
             <span class="pill">1 package</span>
             <span class="pill">1 cursor</span>
-            <span class="pill">3 colecciones</span>
+            <span class="pill">2 colecciones</span>
           </div>
         </div>
       </div>
@@ -928,7 +921,7 @@ db.incidencias.findOne();</code></div>
           <ul class="clean small">
             <li><a href="../backend/config/database.php">config/database.php</a> · conexión <code>mongodb</code>.</li>
             <li><a href="../backend/app/Models/InferenciaDanio.php">InferenciaDanio.php</a> · modelo de inferencias.</li>
-            <li><a href="../backend/app/Http/Controllers/Api/FotoInspeccionController.php">FotoInspeccionController.php</a> · escritura de inferencias y correcciones.</li>
+            <li><a href="../backend/app/Http/Controllers/Api/FotoInspeccionController.php">FotoInspeccionController.php</a> · escritura de inferencias de la IA.</li>
             <li><a href="../backend/app/Http/Controllers/Api/IncidenciaController.php">IncidenciaController.php</a> · CRUD de incidencias.</li>
           </ul>
         </div>
