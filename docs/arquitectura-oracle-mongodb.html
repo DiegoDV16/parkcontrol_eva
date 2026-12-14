@@ -288,7 +288,7 @@
             <li>Documentos con arreglos anidados.</li>
             <li>Escritura rápida de inferencias de la IA.</li>
             <li>Esquema adaptable a nuevos modelos YOLO.</li>
-            <li>Si falla el log, el cobro no se bloquea.</li>
+            <li>Si falla el log, la operación no se bloquea.</li>
           </ul>
         </article>
       </div>
@@ -374,7 +374,7 @@
             <tr><td rowspan="5">Operación</td><td><code>ingreso</code></td><td>Estadía ocasional: entrada, salida, vuelo, montos y estado.</td><td>N → 1 <code>vehiculo</code> / <code>cliente</code> / <code>fila</code> / <code>usuario</code></td></tr>
             <tr><td><code>ingreso_accesorio</code></td><td>Detalle de adicionales comprados en un ingreso.</td><td>N → 1 <code>ingreso</code> / <code>servicioextra</code></td></tr>
             <tr><td><code>inspeccion_foto</code></td><td>Ruta de la foto de inspección del vehículo.</td><td>N → 1 <code>ingreso</code></td></tr>
-            <tr><td><code>pago</code></td><td>Método, monto, vuelto y referencia del cobro.</td><td>N → 1 <code>ingreso</code> / <code>usuario</code></td></tr>
+            <tr><td><code>pago</code></td><td>Método, monto, vuelto y referencia del pago.</td><td>N → 1 <code>ingreso</code> / <code>usuario</code></td></tr>
             <tr><td><code>auditoria</code></td><td>Bitácora de acciones administrativas.</td><td>N → 1 <code>usuario</code></td></tr>
             <tr><td rowspan="3">Mensual</td><td><code>suscripcion_mensual</code></td><td>Contrato mensual por cliente y vehículo.</td><td>N → 1 <code>cliente</code> / <code>vehiculo</code></td></tr>
             <tr><td><code>movimiento_mensual</code></td><td>Entradas y salidas del cliente mensual.</td><td>N → 1 <code>suscripcion_mensual</code></td></tr>
@@ -480,7 +480,7 @@
     );
   <span class="k">END IF</span>;
 <span class="k">END</span>;</code></div>
-        <p class="tiny muted" style="margin-top:8px">La solicitud queda en estado <code>pendiente</code>. El índice único <code>UQ_BACKUP_DIARIO</code> impide más de una por fecha. El respaldo real se ejecuta fuera de la transacción para no bloquear el cobro.</p>
+        <p class="tiny muted" style="margin-top:8px">La solicitud queda en estado <code>pendiente</code>. El índice único <code>UQ_BACKUP_DIARIO</code> impide más de una por fecha. El respaldo real se ejecuta fuera de la transacción para no bloquear la operación.</p>
       </article>
 
       <div class="grid-2" style="margin-top:16px">
@@ -716,9 +716,9 @@ parkcontrol_20261214_004702.log</code></div>
         </div>
       </div>
       <figure class="diagram wide">
-        <div class="diagram-head"><b>Secuencia de recepción + inspección + cobro</b><span>Del formulario al pago</span></div>
-        <a class="diagram-link" href="bd-diagrams/flujo-inspeccion.svg" target="_blank" rel="noopener" title="Abrir diagrama en tamaño completo"><img class="diagram-img" src="bd-diagrams/flujo-inspeccion.svg" alt="Secuencia de recepción, inspección y cobro" /></a>
-        <figcaption>La foto y la inferencia son evidencia; el ingreso y el pago son la transacción. Por eso viven en motores distintos.</figcaption>
+        <div class="diagram-head"><b>Secuencia de recepción + inspección + inferencia</b><span>Del formulario a la evidencia</span></div>
+        <a class="diagram-link" href="bd-diagrams/flujo-inspeccion.svg" target="_blank" rel="noopener" title="Abrir diagrama en tamaño completo"><img class="diagram-img" src="bd-diagrams/flujo-inspeccion.svg" alt="Secuencia de recepción, inspección e inferencia" /></a>
+        <figcaption>La foto y la inferencia son evidencia; el ingreso es la transacción. Por eso viven en motores distintos.</figcaption>
       </figure>
 
       <div class="grid-2" style="margin-top:16px">
@@ -754,11 +754,11 @@ parkcontrol_20261214_004702.log</code></div>
           <thead><tr><th>Criterio</th><th>Oracle</th><th>MongoDB</th></tr></thead>
           <tbody>
             <tr><td>Modelo</td><td>Relacional, tablas y claves foráneas.</td><td>Documental, colecciones y documentos BSON.</td></tr>
-            <tr><td>Transacciones</td><td>ACID, <code>FOR UPDATE</code>, rollback.</td><td>Operaciones atómicas por documento; no se usa para el cobro.</td></tr>
+            <tr><td>Transacciones</td><td>ACID, <code>FOR UPDATE</code>, rollback.</td><td>Operaciones atómicas por documento; no se usa para operaciones transaccionales.</td></tr>
             <tr><td>Integridad</td><td>Constraints reales entre tablas.</td><td>Referencias lógicas validadas por la aplicación.</td></tr>
             <tr><td>Esquema</td><td>Definido y versionado con migraciones SQL.</td><td>Flexible; el arreglo <code>detecciones</code> puede variar.</td></tr>
             <tr><td>Uso en ParkControl</td><td>Usuarios, vehículos, ingresos, pagos, tarifas, mensualidades.</td><td>Inferencias e incidencias.</td></tr>
-            <tr><td>Riesgo si falla</td><td>Crítico: no se puede cobrar ni consultar el patio.</td><td>Degradación: se pierde el log de IA, pero la operación continúa.</td></tr>
+            <tr><td>Riesgo si falla</td><td>Crítico: no se puede operar ni consultar el patio.</td><td>Degradación: se pierde el log de IA, pero la operación continúa.</td></tr>
             <tr><td>Reportes</td><td>KPIs, ocupación y recaudación.</td><td>Evidencia de daños para revisión.</td></tr>
           </tbody>
         </table>
@@ -776,7 +776,7 @@ parkcontrol_20261214_004702.log</code></div>
       <div class="qa">
         <details open>
           <summary>¿Por qué no usar solo MongoDB?</summary>
-          <p>Porque el cobro, la capacidad y los pagos requieren transacciones, claves foráneas y consistencia fuerte. MongoDB sería posible, pero el modelo relacional representa mejor las relaciones entre cliente, vehículo, ingreso, fila y pago, y permite reportes SQL claros.</p>
+          <p>Porque la operación, la capacidad y los pagos requieren transacciones, claves foráneas y consistencia fuerte. MongoDB sería posible, pero el modelo relacional representa mejor las relaciones entre cliente, vehículo, ingreso, fila y pago, y permite reportes SQL claros.</p>
         </details>
         <details>
           <summary>¿Por qué no usar solo Oracle?</summary>
@@ -796,7 +796,7 @@ parkcontrol_20261214_004702.log</code></div>
         </details>
         <details>
           <summary>¿Qué pasa si falla MongoDB?</summary>
-          <p>La creación de la inferencia está dentro de un <code>try/catch</code> que reporta la excepción pero no interrumpe la respuesta al usuario. El ingreso, la foto y el cobro siguen en Oracle. Es una decisión consciente de degradación.</p>
+          <p>La creación de la inferencia está dentro de un <code>try/catch</code> que reporta la excepción pero no interrumpe la respuesta al usuario. El ingreso y la foto siguen en Oracle; la operación no depende de MongoDB. Es una decisión consciente de degradación.</p>
         </details>
         <details>
           <summary>¿Dónde se guardan las imágenes?</summary>
@@ -868,10 +868,10 @@ db.incidencias.findOne();</code></div>
       <div class="grid-2">
         <div class="card">
           <div class="flow">
-            <div class="flow-step"><div class="flow-num">1</div><div><b>Problema</b><p>Un parking necesita controlar cupos, cobros y evidencia de daños.</p></div></div>
+            <div class="flow-step"><div class="flow-num">1</div><div><b>Problema</b><p>Un parking necesita controlar cupos, pagos y evidencia de daños.</p></div></div>
             <div class="flow-step"><div class="flow-num">2</div><div><b>Oracle</b><p>Modelo relacional con 26 tablas, FKs, triggers y package para la operación transaccional.</p></div></div>
             <div class="flow-step"><div class="flow-num">3</div><div><b>MongoDB</b><p>Documentos para inferencias e incidencias; datos anidados y flexibles.</p></div></div>
-            <div class="flow-step"><div class="flow-num">4</div><div><b>Integración</b><p>Laravel usa ambos; IDs lógicos; si falla Mongo, el cobro continúa.</p></div></div>
+            <div class="flow-step"><div class="flow-num">4</div><div><b>Integración</b><p>Laravel usa ambos; IDs lógicos; si falla Mongo, la operación continúa.</p></div></div>
             <div class="flow-step"><div class="flow-num">5</div><div><b>Cierre</b><p>Dos motores, una operación: consistencia donde importa, flexibilidad donde se necesita.</p></div></div>
           </div>
         </div>
@@ -883,7 +883,7 @@ db.incidencias.findOne();</code></div>
             <li>“El package encapsula la lógica PL/SQL”.</li>
             <li>“El cursor devuelve la ocupación ya calculada”.</li>
             <li>“No hay FK entre bases: hay un contrato de IDs”.</li>
-            <li>“MongoDB no bloquea el cobro si falla”.</li>
+            <li>“MongoDB no bloquea la operación si falla”.</li>
           </ul>
           <div class="pill-row">
             <span class="pill">26 tablas</span>

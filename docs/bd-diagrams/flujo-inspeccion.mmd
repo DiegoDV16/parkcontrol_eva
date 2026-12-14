@@ -14,6 +14,3 @@ sequenceDiagram
     API->>ML: POST /predict
     ML-->>API: detecciones + bbox
     API->>M: INSERT inferencias_danio
-    R->>API: POST /ingresos/{id}/cobrar
-    API->>ORA: pkg_parkcontrol.cerrar_ingreso
-    ORA-->>API: monto + dias + pago
