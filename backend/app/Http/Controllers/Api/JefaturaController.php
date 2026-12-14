@@ -3,9 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\FilaResource;
 use App\Http\Resources\IngresoResource;
-use App\Models\Fila;
 use App\Models\Ingreso;
 use App\Services\ObjetosOracleService;
 use Carbon\Carbon;
@@ -23,23 +21,39 @@ class JefaturaController extends Controller
      */
     public function ocupacion(): JsonResponse
     {
-        $filas = array_map(function (object $fila): array {
+        $filas = $this->ocupacionPorFila()->map(fn (array $fila): array => [
+            'idFila' => $fila['idFila'],
+            'fila' => $fila['fila'],
+            'capacidad' => $fila['capacidadTotal'],
+            'ocupadas' => $fila['ocupadas'],
+            'libres' => $fila['libres'],
+        ])->values();
+
+        return response()->json([
+            'data' => $filas,
+            'origen' => 'Oracle pkg_parkcontrol.ocupacion_filas (SYS_REFCURSOR)',
+        ]);
+    }
+
+    /**
+     * Normaliza las filas que devuelve el cursor de ocupación de Oracle.
+     *
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    private function ocupacionPorFila()
+    {
+        return collect($this->objetosOracle->ocupacionFilas())->map(function (object $fila): array {
             $capacidad = (int) ($fila->capacidadtotal ?? $fila->capacidadTotal ?? 0);
             $ocupadas = (int) ($fila->ocupadas ?? 0);
 
             return [
                 'idFila' => (int) ($fila->idfila ?? $fila->idFila ?? 0),
                 'fila' => $fila->fila ?? '',
-                'capacidad' => $capacidad,
+                'capacidadTotal' => $capacidad,
                 'ocupadas' => $ocupadas,
                 'libres' => max(0, (int) ($fila->libres ?? ($capacidad - $ocupadas))),
             ];
-        }, $this->objetosOracle->ocupacionFilas());
-
-        return response()->json([
-            'data' => array_values($filas),
-            'origen' => 'Oracle pkg_parkcontrol.ocupacion_filas (SYS_REFCURSOR)',
-        ]);
+        })->values();
     }
 
     /**
@@ -62,9 +76,9 @@ class JefaturaController extends Controller
             ->orderByDesc('idIngreso')
             ->get();
 
-        $filas = Fila::withCount(['ingresosActivos as ocupadas'])
-            ->orderBy('fila')
-            ->get();
+        // Las barras de ocupación se alimentan del cursor SYS_REFCURSOR,
+        // no de un conteo duplicado en Eloquent.
+        $filas = $this->ocupacionPorFila();
 
         $capacidad = (int) $filas->sum('capacidadTotal');
         $ocupadas = (int) $filas->sum('ocupadas');
@@ -137,7 +151,7 @@ class JefaturaController extends Controller
                 'ingresosHoy' => $ingresosHoy,
                 'llegadasProximas' => $vuelos->where('estado', 'PRÓXIMO')->count(),
             ],
-            'filas' => FilaResource::collection($filas)->resolve(),
+            'filas' => $filas,
             'estadias' => IngresoResource::collection($activos)->resolve(),
             'vuelos' => $vuelos,
             'recaudacion' => [
