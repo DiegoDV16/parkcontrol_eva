@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de estudio · ParkControl Oracle + MongoDB</title>
+<style>
+  :root{
+    --ink:#111827; --muted:#6b7280; --line:#e5e7eb; --paper:#faf9f7;
+    --card:#fff; --purple:#6d28d9; --purple-soft:#f5f3ff;
+    --green:#047857; --green-soft:#ecfdf5;
+    --red:#b91c1c; --red-soft:#fef2f2;
+    --mono:"Cascadia Mono","Consolas",ui-monospace,monospace;
+    --serif:Georgia,"Iowan Old Style",serif;
+    --sans:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6}
+  code{font-family:var(--mono);font-size:.86em;background:#f1ede4;padding:.08em .34em;border-radius:4px;color:#5a3410}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 22px}
+
+  header{padding:46px 0 26px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--purple);font-weight:700;margin:0 0 12px}
+  h1{font-family:var(--serif);font-weight:600;font-size:clamp(1.9rem,4vw,2.7rem);margin:0 0 8px;line-height:1.12}
+  .lede{max-width:75ch;color:#3e4756;margin:12px 0 18px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0}
+  .chips li{font-size:.78rem;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:#414b5a}
+  .chips b{color:var(--purple)}
+
+  section{margin:38px 0}
+  h2{font-family:var(--serif);font-size:1.35rem;margin:0 0 6px}
+  .note{color:var(--muted);font-size:.88rem;margin:0 0 16px}
+
+  .grid{display:grid;gap:12px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g4{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:760px){.g2,.g4{grid-template-columns:1fr}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .card h3{margin:0 0 6px;font-size:1rem}
+  .card p{margin:0;font-size:.9rem;color:#3d4653}
+  .card ul{margin:6px 0 0;padding-left:18px;font-size:.86rem;color:#3d4653}
+  .card .tag{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--purple)}
+
+  table{width:100%;border-collapse:collapse;font-size:.86rem;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid #efeae0;vertical-align:top}
+  th{background:#f4f0e7;font-size:.7rem;letter-spacing:.09em;text-transform:uppercase;color:#5c6675}
+  tr:last-child td{border-bottom:none}
+  .table-wrap{overflow-x:auto;border-radius:10px}
+
+  pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:16px 18px;overflow:auto;font-family:var(--mono);font-size:.82rem;line-height:1.55;margin:0}
+  pre .k{color:#c4b5fd}
+  pre .s{color:#86efac}
+
+  .quote{font-family:var(--serif);font-size:1.05rem;line-height:1.7;background:#fffdf8;border-left:3px solid var(--purple);border-radius:0 8px 8px 0;padding:14px 18px}
+  .quote p{margin:0 0 8px}
+  .quote p:last-child{margin:0}
+
+  .progress{display:flex;align-items:center;gap:12px;margin:0 0 14px;flex-wrap:wrap}
+  .bar{flex:1;height:6px;background:#e8e2d6;border-radius:3px;overflow:hidden;min-width:120px}
+  .bar i{display:block;height:100%;width:0;background:var(--purple);transition:width .2s}
+  .progress b{font-family:var(--mono);font-size:.85rem}
+  button{font:inherit;font-size:.8rem;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer}
+  button:hover{background:#fffdf8}
+
+  details.q{background:#fff;border:1px solid var(--line);border-radius:10px;margin:0 0 8px;overflow:hidden}
+  details.q summary{cursor:pointer;padding:12px 16px;font-weight:600;font-size:.92rem;list-style:none;display:flex;gap:10px;align-items:flex-start}
+  details.q summary::-webkit-details-marker{display:none}
+  details.q summary::before{content:"+";color:var(--purple);font-weight:800;width:14px;flex:none}
+  details.q[open] summary::before{content:"−"}
+  details.q[open] summary{border-bottom:1px solid var(--line);background:#fcfbf8}
+  details.q .a{padding:12px 16px 14px;font-size:.9rem;color:#333c49}
+  details.q .a p{margin:0 0 8px}
+  details.q .a p:last-child{margin:0}
+  details.q .a ul{margin:6px 0 0;padding-left:1.1em}
+
+  .warn{background:var(--red-soft);border:1px solid #f3cccc;border-left:3px solid var(--red);border-radius:8px;padding:12px 16px;font-size:.88rem}
+  .ok{background:var(--green-soft);border:1px solid #c9e9d9;border-left:3px solid var(--green);border-radius:8px;padding:12px 16px;font-size:.88rem}
+  .warn p,.ok p{margin:0 0 8px}
+  .warn p:last-child,.ok p:last-child{margin:0}
+  footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0 46px;font-size:.78rem;color:#8a92a0}
+
+  @media print{
+    body{background:#fff;font-size:11pt}
+    .progress,button{display:none}
+    details.q{break-inside:avoid}
+    details.q .a{display:block !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">Taller de Bases de Datos · Evaluación Final Transversal</p>
+    <h1>Guía de estudio · ParkControl Oracle + MongoDB</h1>
+    <p class="lede">
+      Una guía autocontenida para entender y defender cómo ParkControl usa Oracle para la
+      operación transaccional, MongoDB para la evidencia documental y Laravel para conectar
+      ambos mundos. Incluye Incidencias, fotos opcionales, cursor de Jefatura, IA de inspección
+      y la secuencia de demo de 10 minutos.
+    </p>
+    <ul class="chips">
+      <li><b>26</b> tablas Oracle</li>
+      <li><b>3</b> triggers</li>
+      <li><b>1</b> package</li>
+      <li><b>2</b> colecciones Mongo activas</li>
+      <li><b>10</b> minutos de demo</li>
+    </ul>
+  </header>
+
+  <section>
+    <h2>Lo que van a evaluar</h2>
+    <p class="note">Los ejes de la evaluación, en el orden en que conviene mostrarlos.</p>
+    <div class="grid g4">
+      <div class="card">
+        <span class="tag">Eje 1</span>
+        <h3>Aplicación full stack</h3>
+        <p>React + Vite en la interfaz; Laravel 12 + Sanctum en la API; Oracle y MongoDB como motores; FastAPI + YOLO para inspección asistida.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Eje 2</span>
+        <h3>Objetos Oracle con propósito</h3>
+        <p>Trigger de login, función de tarifa, procedimiento con cursor para ocupación y package que encapsula la lógica. Cada uno se ve en una acción real.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Eje 3</span>
+        <h3>MongoDB integrado</h3>
+        <p>Dos colecciones activas: <code>incidencias</code> e <code>inferencias_danio</code>. CRUD real, fotos opcionales y resultados de YOLO.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Eje 4</span>
+        <h3>Defensa individual</h3>
+        <p>La demo alterna uso de la aplicación y revisión de código. Cada integrante debe explicar qué objeto se ejecuta, dónde se ve y por qué está en ese motor.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>La explicación de 60 segundos</h2>
+    <p class="note">Para partir sin leer la pantalla.</p>
+    <div class="quote">
+      <p>ParkControl usa dos motores porque los datos no se comportan igual: la operación necesita consistencia y la evidencia necesita flexibilidad.</p>
+      <p>Oracle guarda clientes, vehículos, ingresos, tarifas, ocupación y mensualidades. Ahí viven las claves foráneas, las transacciones y los objetos PL/SQL.</p>
+      <p>MongoDB guarda incidencias y las inferencias que devuelve YOLO. Son documentos con arreglos, con campos que pueden variar y con relaciones lógicas por <code>idIngreso</code>, <code>idFoto</code> e <code>idUsuario</code>.</p>
+      <p>Laravel es el punto de encuentro: valida, decide qué motor usar y expone la API. No hay transacción distribuida entre Oracle y MongoDB; la integración es por IDs lógicos y la inferencia no bloquea la operación si Mongo falla.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Arquitectura en una mirada</h2>
+    <p class="note">Cada capa tiene una responsabilidad concreta.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Capa</th><th>Responsabilidad</th><th>Evidencia</th></tr></thead>
+        <tbody>
+          <tr><td><b>React + Vite</b></td><td>Interfaz, rutas protegidas por rol y consumo de la API.</td><td>Login, Recepción, Jefatura e Incidencias.</td></tr>
+          <tr><td><b>Laravel 12</b></td><td>Autenticación con Sanctum, validación, reglas y orquestación entre motores.</td><td>Controladores y servicios como <code>IncidenciaController</code> y <code>ObjetosOracleService</code>.</td></tr>
+          <tr><td><b>Oracle XE 21c</b></td><td>Verdad transaccional: ACID, FK, triggers, función, cursor, procedimiento y package.</td><td>26 tablas; Jefatura muestra barras de ocupación calculadas por cursor.</td></tr>
+          <tr><td><b>MongoDB 7</b></td><td>Evidencia documental: incidencias y resultados de inferencia.</td><td><code>incidencias</code> (CRUD + fotos) e <code>inferencias_danio</code>.</td></tr>
+          <tr><td><b>FastAPI + YOLO</b></td><td>Servicio de inspección que analiza una foto y devuelve detecciones.</td><td>Arreglo de clases, confianza y bbox guardado en MongoDB.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="ok" style="margin-top:14px">
+      <b>Idea para defender:</b> Oracle impone las reglas del negocio; MongoDB guarda la evidencia que cambia de forma. Los dos se complementan, no compiten.
+    </div>
+  </section>
+
+  <section>
+    <h2>Oracle: el núcleo que no puede fallar</h2>
+    <p class="note">La parte donde el orden, las relaciones y la concurrencia importan.</p>
+    <div class="grid g4">
+      <div class="card"><span class="tag">Modelo</span><h3>26 tablas</h3><p>Claves primarias, claves foráneas y columnas <code>identity</code> para la operación y la seguridad.</p></div>
+      <div class="card"><span class="tag">Automatización</span><h3>3 triggers</h3><p><code>TRG_INTENTO_LOGIN_BLOQUEO</code>, <code>TRG_USUARIO_ACTUALIZADO</code> y <code>TRG_BACKUP_CIERRE_INGRESO</code>.</p></div>
+      <div class="card"><span class="tag">Lógica</span><h3>1 package</h3><p><code>PKG_PARKCONTROL</code> agrupa tarifa, ocupación, consultas y ciclo de respaldo.</p></div>
+      <div class="card"><span class="tag">Consistencia</span><h3>ACID + FK</h3><p>La operación se protege con transacciones y relaciones reales; los reportes salen de SQL.</p></div>
+    </div>
+    <div class="table-wrap" style="margin-top:14px">
+      <table>
+        <thead><tr><th>Grupo</th><th>Qué guarda</th></tr></thead>
+        <tbody>
+          <tr><td><b>Seguridad</b></td><td><code>rol</code>, <code>usuario</code>, <code>intento_login</code>, <code>auditoria</code>.</td></tr>
+          <tr><td><b>Clientes y vehículos</b></td><td><code>cliente</code>, <code>vehiculo</code>, <code>marca</code>, <code>modelo</code>, <code>tipo_vehiculo</code>.</td></tr>
+          <tr><td><b>Operación</b></td><td><code>ingreso</code>, <code>ingreso_accesorio</code>, <code>inspeccion_foto</code>, <code>fila</code> y <code>estadia</code>.</td></tr>
+          <tr><td><b>Mensualidades</b></td><td><code>suscripcion_mensual</code>, <code>movimiento_mensual</code> y <code>movimiento_foto</code>.</td></tr>
+          <tr><td><b>Tarifas y configuración</b></td><td><code>categoria_servicio</code>, <code>tarifa_servicio</code>, <code>tarifa_estadia</code> y <code>configuracion</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Objetos Oracle que sí se usan</h2>
+    <p class="note">No están de adorno: cada uno se ejecuta desde una acción de la aplicación.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Objeto</th><th>Qué hace</th><th>Dónde se ve</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>TRG_INTENTO_LOGIN_BLOQUEO</code></td>
+            <td>Cuenta los intentos fallidos de los últimos 15 minutos y, al tercero, bloquea la cuenta.</td>
+            <td>Login fallido.</td>
+          </tr>
+          <tr>
+            <td><code>FN_CALCULAR_TARIFA</code></td>
+            <td>Calcula estadía y servicio de lavado. Laravel la invoca a través de <code>PKG_PARKCONTROL.CALCULAR_TARIFA</code>.</td>
+            <td>Estimación de la tarifa en Recepción.</td>
+          </tr>
+          <tr>
+            <td><code>PR_OCUPACION_FILAS</code> + <code>SYS_REFCURSOR</code></td>
+            <td>Devuelve fila, capacidad, ocupadas y libres. Laravel lo consume con <code>executeProcedureWithCursor</code>.</td>
+            <td>Las barras de ocupación de Jefatura, vía <code>JefaturaController::resumen</code>.</td>
+          </tr>
+          <tr>
+            <td><code>PKG_PARKCONTROL</code></td>
+            <td>Fachada PL/SQL para tarifa, ocupación, consultas y backup. Evita duplicar reglas en PHP.</td>
+            <td>ObjetosOracleService y controladores.</td>
+          </tr>
+          <tr>
+            <td><code>TRG_BACKUP_CIERRE_INGRESO</code></td>
+            <td>Encola una solicitud diaria en <code>backup_control</code>; el índice único impide duplicarla.</td>
+            <td>Script de PowerShell que ejecuta Data Pump.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:14px">El trigger de respaldo no ejecuta <code>expdp</code> por sí mismo: registra la solicitud y un proceso externo la procesa. Es la separación correcta entre transacción y respaldo.</p>
+    <pre><span class="k">OPEN</span> p_cursor <span class="k">FOR</span>
+<span class="k">SELECT</span> f.fila, f.capacidadTotal,
+       <span class="k">COUNT</span>(i.idIngreso) ocupadas,
+       <span class="k">GREATEST</span>(0, f.capacidadTotal - <span class="k">COUNT</span>(i.idIngreso)) libres
+<span class="k">FROM</span> fila f
+<span class="k">LEFT JOIN</span> ingreso i
+  <span class="k">ON</span> i.idFilaEstacionamiento = f.idFila
+ <span class="k">AND</span> i.fechaTermino <span class="k">IS NULL</span>
+<span class="k">GROUP BY</span> f.fila, f.capacidadTotal;</pre>
+  </section>
+
+  <section>
+    <h2>MongoDB: la evidencia documental</h2>
+    <p class="note">Base <code>parkcontrol</code>, conexión Laravel <code>mongodb</code>. Las dos colecciones activas tienen propósitos distintos.</p>
+    <div class="grid g2">
+      <div class="card">
+        <span class="tag">Colección activa</span>
+        <h3><code>incidencias</code></h3>
+        <p>Tipo, gravedad, estado, patente, fila, descripción, <code>reportadoPor</code> y <code>fotos</code> opcionales.</p>
+        <p><small><code>CRUD</code> · 3 documentos</small></p>
+      </div>
+      <div class="card">
+        <span class="tag">Colección activa</span>
+        <h3><code>inferencias_danio</code></h3>
+        <p>Modelo, dimensiones, latencia y un arreglo <code>detecciones</code> con clase, confianza y bbox.</p>
+        <p><small>YOLO · 108 documentos</small></p>
+      </div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div>
+        <p class="note" style="margin-bottom:8px">Documento de incidencia con fotos opcionales:</p>
+        <pre>{
+  <span class="s">"tipo"</span>: <span class="s">"danio"</span>,
+  <span class="s">"gravedad"</span>: <span class="s">"media"</span>,
+  <span class="s">"estado"</span>: <span class="s">"en_revision"</span>,
+  <span class="s">"patente"</span>: <span class="s">"HXTR21"</span>,
+  <span class="s">"fotos"</span>: [
+    <span class="s">"incidencias/archivo.jpg"</span>
+  ],
+  <span class="s">"reportadoPor"</span>: {
+    <span class="s">"idUsuario"</span>: 2,
+    <span class="s">"nombre"</span>: <span class="s">"Recepcionista ParkControl"</span>
+  }
+}</pre>
+      </div>
+      <div>
+        <p class="note" style="margin-bottom:8px">Documento de inferencia de YOLO:</p>
+        <pre>{
+  <span class="s">"idFoto"</span>: 1,
+  <span class="s">"idIngreso"</span>: 23,
+  <span class="s">"modelo"</span>: <span class="s">"carDD-autoPS-v3"</span>,
+  <span class="s">"detecciones"</span>: [{
+    <span class="s">"clase"</span>: <span class="s">"tire_flat"</span>,
+    <span class="s">"confianza"</span>: 0.9541,
+    <span class="s">"bbox"</span>: [609.48, 299.09, 891.98, 573.41]
+  }],
+  <span class="s">"ms"</span>: 137.3
+}</pre>
+      </div>
+    </div>
+    <div class="ok" style="margin-top:14px">
+      <b>Relación entre motores:</b> no hay FK entre Oracle y MongoDB. Se usan IDs lógicos: <code>idIngreso</code>, <code>idFoto</code> e <code>idUsuario</code>. Laravel valida que existan antes de escribir la evidencia.
+    </div>
+    <div class="warn" style="margin-top:12px">
+      <b>Deuda detectada:</b> existe la colección legacy <code>inferencia_danios</code> con 1 documento; conviene migrarla o eliminarla.
+    </div>
+  </section>
+
+  <section>
+    <h2>Incidencias: CRUD real + fotos opcionales</h2>
+    <p class="note">La pantalla <code>/incidencias</code> está disponible solo para el rol Recepcionista.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Caso</th><th>Operación</th></tr></thead>
+        <tbody>
+          <tr><td>Recepcionista registra una incidencia</td><td><code>POST /api/incidencias</code></td></tr>
+          <tr><td>Se consulta el registro del patio</td><td><code>GET /api/incidencias</code></td></tr>
+          <tr><td>Se corrige estado, gravedad o descripción</td><td><code>PUT /api/incidencias/{id}</code></td></tr>
+          <tr><td>Se elimina una incidencia</td><td><code>DELETE /api/incidencias/{id}</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="ok">
+        <b>Fotos opcionales:</b>
+        <ul>
+          <li>Hasta 5 fotos por incidencia.</li>
+          <li>JPG, PNG o WEBP; máximo 10 MB cada una.</li>
+          <li>Al editar se conservan, agregan o quitan fotos existentes.</li>
+          <li>Al eliminar la incidencia se borran sus archivos del storage.</li>
+          <li>Los documentos antiguos sin <code>fotos</code> siguen funcionando.</li>
+        </ul>
+      </div>
+      <div class="warn">
+        <b>Qué no es:</b> Incidencias no es un módulo transaccional. Su propósito es registrar evidencia operativa; la operación del estacionamiento sigue en Oracle.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>IA de inspección</h2>
+    <p class="note">Detección asistida, con decisión humana.</p>
+    <div class="grid g4">
+      <div class="card"><span class="tag">01 · Foto</span><h3>Evidencia</h3><p>El recepcionista registra la foto del vehículo en la inspección.</p></div>
+      <div class="card"><span class="tag">02 · YOLO</span><h3>Detección</h3><p>FastAPI analiza la imagen con el modelo preentrenado.</p></div>
+      <div class="card"><span class="tag">03 · Resultado</span><h3>Arreglo</h3><p>Clase, confianza y bbox se devuelven en un arreglo JSON.</p></div>
+      <div class="card"><span class="tag">04 · MongoDB</span><h3>Evidencia</h3><p>Se guarda en <code>inferencias_danio</code>; la operación continúa si falla.</p></div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="ok">
+        <b>No hay reentrenamiento.</b> El proyecto usa un modelo ya entrenado; no entrena, no reentrena y no administra correcciones dentro de la aplicación.
+      </div>
+      <div class="warn">
+        <b>Degradación controlada.</b> Si MongoDB falla, la inspección y la operación principal siguen; la excepción se registra y no se bloquea el flujo.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Demo de 10 minutos</h2>
+    <p class="note">La secuencia alterna aplicación, objeto de base de datos y código fuente.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tiempo</th><th>Pantalla</th><th>Qué mostrar</th><th>Código / objeto</th></tr></thead>
+        <tbody>
+          <tr><td><b>0:00–1:45</b></td><td>Login</td><td>3 intentos fallidos → cuenta bloqueada</td><td><code>TRG_INTENTO_LOGIN_BLOQUEO</code></td></tr>
+          <tr><td><b>1:45–3:45</b></td><td>Recepción</td><td>Estimar tarifa de estadía + servicio</td><td><code>FN_CALCULAR_TARIFA</code> / <code>PKG_PARKCONTROL</code></td></tr>
+          <tr><td><b>3:45–6:00</b></td><td>Jefatura</td><td>Barras de ocupación por fila</td><td><code>PR_OCUPACION_FILAS</code> + <code>SYS_REFCURSOR</code></td></tr>
+          <tr><td><b>6:00–8:15</b></td><td>Incidencias</td><td>Crear, editar, eliminar y agregar/quitar foto</td><td><code>IncidenciaController</code> + MongoDB</td></tr>
+          <tr><td><b>8:15–10:00</b></td><td>Arquitectura</td><td>Decisiones, IDs lógicos y cierre</td><td>Oracle / MongoDB / Laravel</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note" style="margin-top:12px">Usa un usuario de prueba para los 3 intentos fallidos; no bloquees la cuenta administrativa antes de la demo.</p>
+  </section>
+
+  <section>
+    <h2>Preguntas de defensa</h2>
+    <p class="note">Intenta responder en voz alta antes de abrir cada tarjeta.</p>
+    <div class="progress">
+      <span>Abiertas: <b id="count">0 / 0</b></span>
+      <span class="bar"><i id="bar"></i></span>
+      <button id="all">Abrir todas</button>
+      <button id="none">Cerrar todas</button>
+    </div>
+
+    <details class="q"><summary>¿Por qué usar Oracle y MongoDB?</summary>
+      <div class="a"><p>Porque los datos tienen naturalezas distintas. Oracle garantiza consistencia para operación, cupos, tarifas y relaciones; MongoDB permite guardar evidencia flexible: incidencias con fotos opcionales y detecciones YOLO con arreglos de tamaño variable.</p></div></details>
+
+    <details class="q"><summary>¿Por qué no guardar todo en MongoDB?</summary>
+      <div class="a"><p>Porque la operación necesita transacciones, claves foráneas, constraints y bloqueos. El aforo y las relaciones cliente–vehículo–ingreso se defienden mejor en el modelo relacional.</p></div></details>
+
+    <details class="q"><summary>¿Por qué no guardar todo en Oracle?</summary>
+      <div class="a"><p>Porque las detecciones son arreglos variables de clases, confianza y bbox, y las incidencias admiten fotos opcionales y campos que pueden cambiar. Mongo evita migrar tablas por cada variación del modelo o del documento.</p></div></details>
+
+    <details class="q"><summary>¿Cómo se relacionan Oracle y MongoDB si no hay FK entre ellos?</summary>
+      <div class="a"><p>Con IDs lógicos: <code>idIngreso</code>, <code>idFoto</code> e <code>idUsuario</code>. Laravel valida que el ingreso o la foto existan y luego escribe la inferencia. No hay transacción distribuida; la inferencia se maneja como evidencia no crítica.</p></div></details>
+
+    <details class="q"><summary>¿Dónde se usa la función <code>FN_CALCULAR_TARIFA</code>?</summary>
+      <div class="a"><p>En la estimación de la recepción. Laravel la llama a través de <code>PKG_PARKCONTROL.CALCULAR_TARIFA</code>; el cálculo de estadía y servicio queda en Oracle y no se duplica en PHP. También puede verse en el servicio <code>ObjetosOracleService</code>.</p></div></details>
+
+    <details class="q"><summary>¿Dónde se usa el cursor?</summary>
+      <div class="a"><p><code>PR_OCUPACION_FILAS</code> abre un <code>SYS_REFCURSOR</code> con fila, capacidad, ocupadas y libres. Laravel lo consume con <code>executeProcedureWithCursor</code> y alimenta las barras de ocupación de Jefatura mediante <code>JefaturaController::resumen</code>.</p></div></details>
+
+    <details class="q"><summary>¿Qué hace el package <code>PKG_PARKCONTROL</code>?</summary>
+      <div class="a"><p>Es la fachada PL/SQL que agrupa tarifa, ocupación, consultas y el ciclo de backup. Laravel lo consume en lugar de duplicar lógica de negocio en PHP.</p></div></details>
+
+    <details class="q"><summary>¿Qué pasa si MongoDB falla?</summary>
+      <div class="a"><p>La operación principal en Oracle y la pantalla de Jefatura siguen funcionando. La escritura de la inferencia está en un <code>try/catch</code>: se registra el error y no se interrumpe el flujo. Es una degradación consciente.</p></div></details>
+
+    <details class="q"><summary>¿Cómo protege el sistema el login?</summary>
+      <div class="a"><p>El trigger compuesto <code>TRG_INTENTO_LOGIN_BLOQUEO</code> cuenta los intentos fallidos de los últimos 15 minutos. Al tercer fallo bloquea la cuenta; un login exitoso limpia el contador. Se demuestra con tres intentos fallidos.</p></div></details>
+
+    <details class="q"><summary>¿Cómo funciona el respaldo diario?</summary>
+      <div class="a"><p>Al cerrar un ingreso, <code>TRG_BACKUP_CIERRE_INGRESO</code> encola una solicitud en <code>backup_control</code>. Un índice único impide más de una solicitud por día. Un script de PowerShell ejecuta Data Pump solo si hay una solicitud pendiente; el trigger no ejecuta <code>expdp</code>.</p></div></details>
+
+    <details class="q"><summary>¿Qué rol ve Incidencias y cómo maneja las fotos?</summary>
+      <div class="a"><p>Solo el rol Recepcionista. El CRUD se apoya en la colección <code>incidencias</code>. Las fotos son opcionales: máximo 5, JPG/PNG/WEBP y 10 MB cada una. Al editar se pueden conservar, agregar o quitar; al eliminar la incidencia se borran los archivos asociados.</p></div></details>
+
+    <details class="q"><summary>¿La IA reentrena o aprende de las correcciones?</summary>
+      <div class="a"><p>No. El proyecto usa un modelo preentrenado y solo infiere. No entrena, no reentrena y no administra correcciones dentro de la aplicación. El flujo de retraining fue retirado del alcance.</p></div></details>
+  </section>
+
+  <section>
+    <h2>Lo que NO debes decir</h2>
+    <div class="warn">
+      <p><b>"MongoDB reemplaza a Oracle."</b> → No: Oracle conserva la operación y la consistencia; Mongo guarda evidencia flexible.</p>
+      <p><b>"MongoDB no tiene esquema."</b> → No lo obliga por defecto, pero se puede validar con <code>$jsonSchema</code>. La diferencia es que el esquema no exige <code>ALTER TABLE</code> para variar.</p>
+      <p><b>"El trigger de backup ejecuta expdp."</b> → Falso: el trigger encola; el script externo ejecuta Data Pump.</p>
+      <p><b>"El cursor se calcula en PHP."</b> → Falso: Oracle calcula y devuelve el <code>SYS_REFCURSOR</code>; Laravel lo consume.</p>
+      <p><b>"La IA reentrena sola."</b> → Falso: solo se usa inferencia con el modelo preentrenado.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Chuleta final</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Números</h3>
+        <p>26 tablas Oracle · 3 triggers · 1 package · 2 colecciones Mongo activas · 2 motores.</p>
+      </div>
+      <div class="card">
+        <h3>Objetos clave</h3>
+        <p><code>TRG_INTENTO_LOGIN_BLOQUEO</code> · <code>FN_CALCULAR_TARIFA</code> · <code>PR_OCUPACION_FILAS</code> · <code>PKG_PARKCONTROL</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Incidencias</h3>
+        <p>Solo Recepcionista · CRUD en MongoDB · fotos opcionales (5 / 10 MB) · JPG, PNG o WEBP.</p>
+      </div>
+      <div class="card">
+        <h3>Frase de cierre</h3>
+        <p>"Oracle impone las reglas. MongoDB guarda la evidencia. Laravel conecta ambos mundos."</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    ParkControl · Guía de estudio para la Evaluación Final Transversal · Taller de Bases de Datos.
+    Actualizada con el estado del proyecto en main. Imprimir con Ctrl+P después de abrir las tarjetas.
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var cards = Array.prototype.slice.call(document.querySelectorAll("details.q"));
+  var total = cards.length;
+  var count = document.getElementById("count");
+  var bar = document.getElementById("bar");
+  count.textContent = "0 / " + total;
+
+  function update() {
+    var open = 0;
+    for (var i = 0; i < cards.length; i++) if (cards[i].open) open++;
+    count.textContent = open + " / " + total;
+    bar.style.width = (open / total * 100) + "%";
+  }
+
+  cards.forEach(function (c) { c.addEventListener("toggle", update); });
+
+  document.getElementById("all").addEventListener("click", function () {
+    cards.forEach(function (c) { c.open = true; });
+  });
+  document.getElementById("none").addEventListener("click", function () {
+    cards.forEach(function (c) { c.open = false; });
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
