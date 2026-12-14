@@ -183,7 +183,7 @@ Abrir `http://127.0.0.1:4173`. En Windows, si `npm` es bloqueado por la polític
 | `trg_intento_login_bloqueo` | Trigger compound | Cuenta fallos desde el último éxito y bloquea al tercero | `AuthController::login` inserta en `intento_login` |
 | `fn_calcular_tarifa` | Función | Calcula estadía + servicio realizado (sin servicio, aspirado, lavado o lavado y aspirado), categoría y "muy sucio" | `TarifaService::tarifaBaseOracle`, `IngresoController::estimar`, `preview` y `pr_cerrar_ingreso` |
 | `pr_cerrar_ingreso` | Procedimiento | Cierra el ingreso, recalcula estadía + servicio guardado + accesorios, registra `pago` y libera la fila | `ObjetosOracleService::cerrarIngreso` desde `POST /api/ingresos/{id}/cobrar` |
-| `pr_ocupacion_filas` | Procedimiento con `SYS_REFCURSOR` | Devuelve fila, capacidad, ocupadas y libres | `GET /api/jefatura/ocupacion` y tabla del panel de Jefatura |
+| `pr_ocupacion_filas` | Procedimiento con `SYS_REFCURSOR` | Devuelve fila, capacidad, ocupadas y libres | `GET /api/jefatura/ocupacion` y barras de Jefatura vía `GET /api/jefatura/resumen` |
 
 ### Trigger de bloqueo
 
@@ -247,7 +247,7 @@ EXEC pr_ocupacion_filas(:c)
 PRINT c
 ```
 
-La API lo consume con `DB::connection('oracle')->executeProcedureWithCursor('pr_ocupacion_filas')` y el panel de Jefatura muestra la tabla con la etiqueta **Cursor Oracle**.
+La API lo consume con `DB::connection('oracle')->executeProcedureWithCursor('pkg_parkcontrol.ocupacion_filas')`; el panel de Jefatura usa esas filas para las barras de ocupación.
 
 ## Detección de daños con CarDD (PoC)
 
