@@ -226,9 +226,14 @@ export function IncidenciasPage() {
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold">Incidencias operativas</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-bold">Incidencias operativas</h1>
+            <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-800">
+              MongoDB · incidencias
+            </span>
+          </div>
           <p className="text-sm text-pc-muted">
-            Registro y seguimiento de las incidencias del patio.
+            Registro y seguimiento documental de las incidencias del patio.
           </p>
         </div>
         <button type="button" className="pc-btn-primary" onClick={() => setModal({ incidencia: null })}>
@@ -265,9 +270,9 @@ export function IncidenciasPage() {
           <h2 className="text-sm font-semibold">Registro de incidencias</h2>
           <div className="flex items-center gap-2">
             <span className="rounded-full border border-pc-mint/40 bg-pc-mint/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-pc-mint">
-              Registro operativo
+              MongoDB
             </span>
-            <span className="text-xs text-pc-muted">Incidencias del patio</span>
+            <span className="text-xs text-pc-muted">Colección incidencias</span>
           </div>
         </div>
 

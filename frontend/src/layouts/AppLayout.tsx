@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faCar, faMoneyBillWave, faUsers } from '@fortawesome/free-solid-svg-icons'
+import { faCar, faClipboardList, faMoneyBillWave, faUsers } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -28,6 +28,7 @@ const menu = [
   { clave: 'recepcion', texto: 'Recepción en patio', ruta: '/recepcion', disponible: true },
   { clave: 'vehiculos', texto: 'Vehículos activos', ruta: '/vehiculos', disponible: true },
   { clave: 'historial', texto: 'Historial de recepción', ruta: '/historial', disponible: true },
+  { clave: 'incidencias', texto: 'Incidencias', ruta: '/incidencias', disponible: true },
   { clave: 'mensuales', texto: 'Clientes mensuales', ruta: '/mensuales', disponible: true },
   { clave: 'movimientos', texto: 'Ingresos y salidas', ruta: '/movimientos', disponible: true },
   { clave: 'reportes', texto: 'Supervisión & KPIs', ruta: '/jefatura', disponible: true },
@@ -38,6 +39,7 @@ const iconosFontAwesome: Record<string, IconDefinition> = {
   usuarios: faUsers,
   vehiculos: faCar,
   precios: faMoneyBillWave,
+  incidencias: faClipboardList,
 }
 
 function Icono({ nombre }: { nombre: string }) {
