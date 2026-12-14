@@ -329,7 +329,7 @@ export function IncidenciasPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[920px] text-left text-sm">
+          <table className="w-full min-w-[1000px] text-left text-sm">
             <thead className="border-b border-pc-border text-[11px] uppercase tracking-wide text-pc-muted">
               <tr>
                 <th className="px-4 py-3">Fecha</th>
@@ -358,10 +358,10 @@ export function IncidenciasPage() {
               )}
               {!cargando && incidencias.map((incidencia) => (
                 <tr key={incidencia.id} className="border-b border-pc-border/60 last:border-0">
-                  <td className="px-4 py-3 text-xs">{incidencia.fechaEvento?.slice(0, 10)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs">{incidencia.fechaEvento?.slice(0, 10)}</td>
                   <td className="px-4 py-3">{TIPOS.find((item) => item.valor === incidencia.tipo)?.texto ?? incidencia.tipo}</td>
                   <td className="px-4 py-3">
-                    <span className={`rounded-full border px-2 py-1 text-[10px] font-semibold uppercase ${COLOR_GRAVEDAD[incidencia.gravedad]}`}>
+                    <span className={`inline-flex whitespace-nowrap rounded-full border px-2 py-1 text-[10px] font-semibold uppercase ${COLOR_GRAVEDAD[incidencia.gravedad]}`}>
                       {incidencia.gravedad}
                     </span>
                   </td>
@@ -371,7 +371,7 @@ export function IncidenciasPage() {
                   </td>
                   <td className="max-w-[280px] px-4 py-3 text-xs">{incidencia.descripcion}</td>
                   <td className="px-4 py-3">
-                    <span className={`rounded-full border px-2 py-1 text-[10px] font-semibold uppercase ${COLOR_ESTADO[incidencia.estado]}`}>
+                    <span className={`inline-flex whitespace-nowrap rounded-full border px-2 py-1 text-[10px] font-semibold uppercase ${COLOR_ESTADO[incidencia.estado]}`}>
                       {ESTADOS.find((item) => item.valor === incidencia.estado)?.texto ?? incidencia.estado}
                     </span>
                   </td>
