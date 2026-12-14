@@ -24,6 +24,10 @@ class IncidenciaRequest extends FormRequest
             'fila' => ['nullable', 'string', 'max:15'],
             'fechaEvento' => ['required', 'date'],
             'descripcion' => ['required', 'string', 'max:1000'],
+            'fotos' => ['nullable', 'array', 'max:5'],
+            'fotos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'fotosEliminar' => ['nullable', 'array'],
+            'fotosEliminar.*' => ['string', 'max:255'],
         ];
     }
 
@@ -42,6 +46,10 @@ class IncidenciaRequest extends FormRequest
             'fechaEvento.date' => 'La fecha del evento no es válida.',
             'descripcion.required' => 'Describe brevemente lo que ocurrió.',
             'descripcion.max' => 'La descripción no puede superar los 1000 caracteres.',
+            'fotos.max' => 'Puedes adjuntar como máximo 5 fotos.',
+            'fotos.*.image' => 'Cada adjunto debe ser una imagen.',
+            'fotos.*.mimes' => 'Las fotos deben ser JPG, PNG o WEBP.',
+            'fotos.*.max' => 'Cada foto no puede superar los 10 MB.',
         ];
     }
 }

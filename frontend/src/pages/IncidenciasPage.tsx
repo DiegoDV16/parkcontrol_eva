@@ -6,6 +6,7 @@ import {
   crearIncidencia,
   eliminarIncidencia,
   listarIncidencias,
+  urlArchivo,
 } from '../lib/api'
 import type {
   EstadoIncidencia,
@@ -78,6 +79,10 @@ function IncidenciaFormulario({ incidencia, guardando, error, onGuardar, onCance
   const [fila, setFila] = useState(incidencia?.fila ?? '')
   const [fechaEvento, setFechaEvento] = useState(incidencia?.fechaEvento?.slice(0, 10) ?? fechaHoy())
   const [descripcion, setDescripcion] = useState(incidencia?.descripcion ?? '')
+  const [fotosNuevas, setFotosNuevas] = useState<File[]>([])
+  const [fotosExistentes, setFotosExistentes] = useState<string[]>(
+    () => (incidencia?.fotos ?? []).map((foto) => foto.ruta),
+  )
 
   function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -90,6 +95,12 @@ function IncidenciaFormulario({ incidencia, guardando, error, onGuardar, onCance
       fila: fila.trim() || null,
       fechaEvento,
       descripcion: descripcion.trim(),
+      fotos: fotosNuevas,
+      fotosEliminar: incidencia
+        ? (incidencia.fotos ?? [])
+            .map((foto) => foto.ruta)
+            .filter((ruta) => !fotosExistentes.includes(ruta))
+        : undefined,
     })
   }
 
@@ -149,6 +160,47 @@ function IncidenciaFormulario({ incidencia, guardando, error, onGuardar, onCance
           <textarea id="iDescripcion" className="pc-input" rows={4} maxLength={1000} required
             value={descripcion} onChange={(evento) => setDescripcion(evento.target.value)}
             placeholder="Describe el hecho, la ubicación y la acción tomada." />
+        </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="iFotos" className="pc-label">Fotos (opcional)</label>
+          <input
+            id="iFotos"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            className="pc-input"
+            onChange={(evento) => setFotosNuevas(Array.from(evento.target.files ?? []))}
+          />
+          <p className="mt-1 text-xs text-pc-muted">Puedes adjuntar hasta 5 fotos JPG, PNG o WEBP de hasta 10 MB cada una.</p>
+
+          {fotosExistentes.length > 0 && (
+            <div className="mt-3">
+              <p className="mb-2 text-xs font-semibold text-pc-muted">Fotos actuales</p>
+              <div className="flex flex-wrap gap-2">
+                {fotosExistentes.map((ruta) => {
+                  const foto = incidencia?.fotos?.find((item) => item.ruta === ruta)
+                  return foto ? (
+                    <div key={ruta} className="relative overflow-hidden rounded-lg border border-pc-border">
+                      <img src={urlArchivo(foto.url)} alt="Foto de la incidencia" className="h-24 w-32 object-cover" />
+                      <button
+                        type="button"
+                        className="absolute right-1 top-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                        onClick={() => setFotosExistentes((actuales) => actuales.filter((item) => item !== ruta))}
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  ) : null
+                })}
+              </div>
+            </div>
+          )}
+
+          {fotosNuevas.length > 0 && (
+            <p className="mt-2 text-xs text-pc-muted">
+              Nuevas fotos: {fotosNuevas.map((foto) => foto.name).join(', ')}
+            </p>
+          )}
         </div>
       </div>
 
@@ -286,6 +338,7 @@ export function IncidenciasPage() {
                 <th className="px-4 py-3">Ubicación</th>
                 <th className="px-4 py-3">Descripción</th>
                 <th className="px-4 py-3">Estado</th>
+                <th className="px-4 py-3">Fotos</th>
                 <th className="px-4 py-3">Reportó</th>
                 <th className="px-4 py-3 text-right">Acciones</th>
               </tr>
@@ -293,12 +346,12 @@ export function IncidenciasPage() {
             <tbody>
               {cargando && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-pc-muted">Cargando incidencias…</td>
+                  <td colSpan={9} className="px-4 py-8 text-center text-pc-muted">Cargando incidencias…</td>
                 </tr>
               )}
               {!cargando && incidencias.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-pc-muted">
+                  <td colSpan={9} className="px-4 py-8 text-center text-pc-muted">
                     Todavía no hay incidencias. Crea la primera para probar el CRUD.
                   </td>
                 </tr>
@@ -321,6 +374,22 @@ export function IncidenciasPage() {
                     <span className={`rounded-full border px-2 py-1 text-[10px] font-semibold uppercase ${COLOR_ESTADO[incidencia.estado]}`}>
                       {ESTADOS.find((item) => item.valor === incidencia.estado)?.texto ?? incidencia.estado}
                     </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {incidencia.fotos && incidencia.fotos.length > 0 ? (
+                      <div className="flex items-center gap-1">
+                        {incidencia.fotos.slice(0, 2).map((foto) => (
+                          <a key={foto.ruta} href={urlArchivo(foto.url)} target="_blank" rel="noopener">
+                            <img src={urlArchivo(foto.url)} alt="Foto de incidencia" className="h-10 w-12 rounded object-cover" />
+                          </a>
+                        ))}
+                        {incidencia.fotos.length > 2 && (
+                          <span className="text-[11px] text-pc-muted">+{incidencia.fotos.length - 2}</span>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-xs text-pc-muted">—</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-xs">{incidencia.reportadoPor?.nombre ?? '—'}</td>
                   <td className="px-4 py-3 text-right">

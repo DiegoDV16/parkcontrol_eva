@@ -7,6 +7,7 @@ use App\Http\Requests\IncidenciaRequest;
 use App\Models\Incidencia;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class IncidenciaController extends Controller
 {
@@ -29,9 +30,15 @@ class IncidenciaController extends Controller
     public function store(IncidenciaRequest $request): JsonResponse
     {
         $datos = $request->validated();
+        unset($datos['fotos'], $datos['fotosEliminar']);
         $datos['estado'] = $datos['estado'] ?? 'abierta';
         $datos['patente'] = isset($datos['patente']) ? strtoupper($datos['patente']) : null;
         $datos['reportadoPor'] = $this->reportadoPor($request);
+
+        $fotos = $this->guardarFotos($request);
+        if ($fotos !== []) {
+            $datos['fotos'] = $fotos;
+        }
 
         $incidencia = Incidencia::create($datos);
 
@@ -53,8 +60,22 @@ class IncidenciaController extends Controller
         }
 
         $datos = $request->validated();
+        unset($datos['fotos'], $datos['fotosEliminar']);
         $datos['estado'] = $datos['estado'] ?? $incidencia->estado ?? 'abierta';
         $datos['patente'] = isset($datos['patente']) ? strtoupper($datos['patente']) : null;
+
+        $actuales = collect($incidencia->fotos ?? [])->filter()->values()->all();
+        $eliminar = collect($request->input('fotosEliminar', []))->filter()->values()->all();
+        $conservadas = array_values(array_diff($actuales, $eliminar));
+
+        foreach (array_intersect($actuales, $eliminar) as $ruta) {
+            Storage::disk('public')->delete($ruta);
+        }
+
+        $nuevas = $this->guardarFotos($request);
+        if ($nuevas !== [] || $request->has('fotosEliminar')) {
+            $datos['fotos'] = array_values(array_merge($conservadas, $nuevas));
+        }
 
         $incidencia->fill($datos);
         $incidencia->save();
@@ -76,9 +97,31 @@ class IncidenciaController extends Controller
             return response()->json(['message' => 'La incidencia no existe.'], 404);
         }
 
+        foreach ($incidencia->fotos ?? [] as $ruta) {
+            Storage::disk('public')->delete($ruta);
+        }
+
         $incidencia->delete();
 
         return response()->json(['message' => 'Incidencia eliminada de MongoDB.']);
+    }
+
+    /**
+     * Guarda las fotos opcionales en el disco público y devuelve sus rutas.
+     *
+     * @return array<int, string>
+     */
+    private function guardarFotos(Request $request): array
+    {
+        $rutas = [];
+
+        foreach ($request->file('fotos', []) as $foto) {
+            if ($foto && $foto->isValid()) {
+                $rutas[] = $foto->store('incidencias', 'public');
+            }
+        }
+
+        return $rutas;
     }
 
     /**
@@ -112,6 +155,10 @@ class IncidenciaController extends Controller
             'fila' => $incidencia->fila,
             'fechaEvento' => $incidencia->fechaEvento,
             'descripcion' => $incidencia->descripcion,
+            'fotos' => collect($incidencia->fotos ?? [])->filter()->map(fn (string $ruta): array => [
+                'ruta' => $ruta,
+                'url' => '/storage/'.$ruta,
+            ])->values(),
             'reportadoPor' => $incidencia->reportadoPor,
             'creadoEn' => $incidencia->created_at?->toIso8601String(),
             'actualizadoEn' => $incidencia->updated_at?->toIso8601String(),

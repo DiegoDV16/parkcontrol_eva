@@ -76,7 +76,7 @@ async function request<T>(path: string, options: RequestInit = {}, withAuth = tr
   const headers = new Headers(options.headers)
   headers.set('Accept', 'application/json')
 
-  if (options.body && !headers.has('Content-Type')) {
+  if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
 
@@ -537,10 +537,32 @@ export function listarIncidencias(): Promise<{ data: Incidencia[]; origen: strin
   return request<{ data: Incidencia[]; origen: string }>('/incidencias')
 }
 
+function incidenciaFormData(datos: IncidenciaPayload, esActualizacion = false): FormData {
+  const formulario = new FormData()
+  if (esActualizacion) formulario.append('_method', 'PUT')
+  formulario.append('tipo', datos.tipo)
+  formulario.append('gravedad', datos.gravedad)
+  formulario.append('estado', datos.estado)
+  formulario.append('patente', datos.patente ?? '')
+  formulario.append('fila', datos.fila ?? '')
+  formulario.append('fechaEvento', datos.fechaEvento)
+  formulario.append('descripcion', datos.descripcion)
+
+  for (const foto of datos.fotos ?? []) {
+    formulario.append('fotos[]', foto, foto.name || 'foto.jpg')
+  }
+
+  for (const ruta of datos.fotosEliminar ?? []) {
+    formulario.append('fotosEliminar[]', ruta)
+  }
+
+  return formulario
+}
+
 export function crearIncidencia(datos: IncidenciaPayload): Promise<{ data: Incidencia; message: string }> {
   return request<{ data: Incidencia; message: string }>('/incidencias', {
     method: 'POST',
-    body: JSON.stringify(datos),
+    body: incidenciaFormData(datos),
   })
 }
 
@@ -549,8 +571,8 @@ export function actualizarIncidencia(
   datos: IncidenciaPayload,
 ): Promise<{ data: Incidencia; message: string }> {
   return request<{ data: Incidencia; message: string }>(`/incidencias/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(datos),
+    method: 'POST',
+    body: incidenciaFormData(datos, true),
   })
 }
 

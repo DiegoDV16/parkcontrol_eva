@@ -19,5 +19,6 @@ class Incidencia extends Model
         'fechaEvento',
         'descripcion',
         'reportadoPor',
+        'fotos',
     ];
 }

@@ -451,6 +451,7 @@ export interface Incidencia {
   fila: string | null
   fechaEvento: string
   descripcion: string
+  fotos?: Array<{ ruta: string; url: string }>
   reportadoPor: { idUsuario: number; nombre: string }
   creadoEn: string | null
   actualizadoEn: string | null
@@ -464,6 +465,8 @@ export interface IncidenciaPayload {
   fila?: string | null
   fechaEvento: string
   descripcion: string
+  fotos?: File[]
+  fotosEliminar?: string[]
 }
 
 export interface UsuarioPayload {
