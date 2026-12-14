@@ -99,6 +99,7 @@ export function AppLayout() {
         .filter((item) => item.clave !== 'mensuales' || nivel === 2)
         .filter((item) => item.clave !== 'movimientos' || nivel === 2)
         .filter((item) => item.clave !== 'historial' || nivel === 2 || nivel === 3)
+        .filter((item) => item.clave !== 'incidencias' || nivel === 2)
         .filter((item) => item.clave !== 'reportes' || nivel === 1 || nivel === 3)
         .map((item) =>
         item.disponible ? (

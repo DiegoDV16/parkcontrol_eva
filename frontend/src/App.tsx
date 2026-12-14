@@ -28,7 +28,6 @@ export default function App() {
           <Route path="perfil" element={<PerfilPage />} />
           <Route path="filas" element={<FilasPage />} />
           <Route path="historial" element={<HistorialPage />} />
-          <Route path="incidencias" element={<IncidenciasPage />} />
 
           <Route element={<ProtectedRoute roles={[1, 2]} />}>
             <Route path="recepcion" element={<RecepcionPage />} />
@@ -36,6 +35,10 @@ export default function App() {
             <Route path="mensuales" element={<MensualesPage />} />
             <Route path="movimientos" element={<MovimientosPage />} />
             <Route path="inspeccion" element={<InspeccionPage />} />
+          </Route>
+
+          <Route element={<ProtectedRoute roles={[2]} />}>
+            <Route path="incidencias" element={<IncidenciasPage />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={[1]} />}>
