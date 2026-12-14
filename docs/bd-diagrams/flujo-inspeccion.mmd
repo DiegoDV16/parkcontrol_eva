@@ -1,0 +1,21 @@
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Inter, Segoe UI, Arial','primaryColor':'#F7F5EF','primaryTextColor':'#071C24','primaryBorderColor':'#0F766E','lineColor':'#7C8C9C','secondaryColor':'#E8F5F1','tertiaryColor':'#FFFFFF'}}}%%
+sequenceDiagram
+    autonumber
+    participant R as Recepción
+    participant API as Laravel
+    participant ORA as Oracle
+    participant ML as YOLO
+    participant M as MongoDB
+
+    R->>API: POST /ingresos
+    API->>ORA: INSERT ingreso + accesorios
+    R->>API: POST /ingresos/{id}/fotos
+    API->>ORA: INSERT inspeccion_foto
+    API->>ML: POST /predict
+    ML-->>API: detecciones + bbox
+    API->>M: INSERT inferencias_danio
+    R->>API: POST /inspeccion-fotos/{id}/correcciones
+    API->>M: INSERT correcciones_danio
+    R->>API: POST /ingresos/{id}/cobrar
+    API->>ORA: pkg_parkcontrol.cerrar_ingreso
+    ORA-->>API: monto + dias + pago

@@ -1,0 +1,67 @@
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Inter, Segoe UI, Arial','primaryColor':'#F7F5EF','primaryTextColor':'#071C24','primaryBorderColor':'#0F766E','lineColor':'#7C8C9C','secondaryColor':'#E8F5F1','tertiaryColor':'#FFFFFF'}}}%%
+erDiagram
+    ROL ||--o{ USUARIO : asigna
+    USUARIO ||--o{ INTENTO_LOGIN : registra
+    USUARIO ||--o{ AUDITORIA : genera
+    CLIENTE ||--o{ SUSCRIPCION_MENSUAL : contrata
+    VEHICULO ||--o{ SUSCRIPCION_MENSUAL : asocia
+    SUSCRIPCION_MENSUAL ||--o{ MOVIMIENTO_MENSUAL : registra
+    MOVIMIENTO_MENSUAL ||--o{ MOVIMIENTO_FOTO : documenta
+
+    ROL {
+        NUMBER idRol PK
+        VARCHAR rol
+        NUMBER nivelAcceso
+    }
+    USUARIO {
+        NUMBER idUsuario PK
+        NUMBER idRol FK
+        VARCHAR correo
+    }
+    INTENTO_LOGIN {
+        NUMBER idIntento PK
+        NUMBER idUsuario FK
+        NUMBER exitoso
+        TIMESTAMP creadoEn
+    }
+    AUDITORIA {
+        NUMBER idAuditoria PK
+        NUMBER idUsuario FK
+        VARCHAR accion
+        VARCHAR entidad
+    }
+    PERSONAL_ACCESS_TOKENS {
+        NUMBER id PK
+        VARCHAR tokenable_type
+        NUMBER tokenable_id
+        VARCHAR name
+    }
+    CLIENTE {
+        NUMBER idCliente PK
+        VARCHAR rut
+        VARCHAR nombres
+    }
+    VEHICULO {
+        NUMBER idVehiculo PK
+        NUMBER idCliente FK
+        VARCHAR patente
+    }
+    SUSCRIPCION_MENSUAL {
+        NUMBER idSuscripcion PK
+        NUMBER idCliente FK
+        NUMBER idVehiculo FK
+        DATE fechaInicio
+        DATE fechaFin
+        VARCHAR estado
+    }
+    MOVIMIENTO_MENSUAL {
+        NUMBER idMovimiento PK
+        NUMBER idSuscripcion FK
+        DATE fechaIngreso
+        DATE fechaSalida
+    }
+    MOVIMIENTO_FOTO {
+        NUMBER idFoto PK
+        NUMBER idMovimiento FK
+        VARCHAR momento
+    }

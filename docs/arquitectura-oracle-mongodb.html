@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ParkControl · Arquitectura Oracle + MongoDB</title>
+  <meta name="description" content="Guía de estudio de la arquitectura de datos de ParkControl: Oracle, triggers, cursores, package y MongoDB." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #071c24;
+      --ink-2: #0e2f35;
+      --teal: #0f766e;
+      --teal-2: #0b5f59;
+      --mint: #67e8c7;
+      --mint-soft: #e8f7f3;
+      --cream: #f7f5ef;
+      --paper: #ffffff;
+      --line: #dfe5e4;
+      --muted: #61737d;
+      --coral: #ff7a59;
+      --amber: #b45309;
+      --shadow: 0 18px 50px rgba(7, 28, 36, .08);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 8% 0%, rgba(15,118,110,.08), transparent 28rem),
+        radial-gradient(circle at 96% 4%, rgba(103,232,199,.16), transparent 32rem),
+        var(--cream);
+      color: var(--ink);
+      font-family: Inter, "Segoe UI", system-ui, sans-serif;
+      line-height: 1.65;
+    }
+    a { color: var(--teal); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    h1, h2, h3, h4 { font-family: Manrope, Inter, "Segoe UI", sans-serif; line-height: 1.15; margin: 0; }
+    h2 { font-size: clamp(1.55rem, 2.4vw, 2.1rem); letter-spacing: -.035em; }
+    h3 { font-size: 1.15rem; letter-spacing: -.02em; }
+    h4 { font-size: .98rem; }
+    p { margin: .55rem 0 0; }
+    code { font-family: "Cascadia Code", Consolas, "Courier New", monospace; }
+    .page { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: var(--ink);
+      color: #f8faf5;
+      padding: 46px 0 38px;
+      border-bottom: 1px solid rgba(103,232,199,.25);
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      width: 520px; height: 520px; border-radius: 50%;
+      border: 1px solid rgba(103,232,199,.16);
+      right: -180px; top: -230px;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 340px; height: 340px; border-radius: 50%;
+      border: 1px solid rgba(255,122,89,.16);
+      right: -60px; top: -130px;
+    }
+    .brandline { display: flex; align-items: center; gap: 12px; }
+    .brandmark {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #0e3a3a, #071c24);
+      border: 1px solid #1c494c;
+      display: grid; place-items: center;
+      color: #fff; font-family: Manrope, sans-serif; font-weight: 800; font-size: 1.35rem;
+      position: relative;
+    }
+    .brandmark::after {
+      content: ""; position: absolute; width: 3px; height: 24px; border-radius: 3px;
+      background: var(--mint); right: 7px; top: 10px;
+    }
+    .brandname { font-family: Manrope, sans-serif; font-weight: 800; letter-spacing: .08em; font-size: .9rem; }
+    .brandsub { color: #94b3b5; font-size: .63rem; letter-spacing: .18em; text-transform: uppercase; }
+    .eyebrow {
+      margin-top: 34px; color: var(--mint); font-size: .7rem; font-weight: 800;
+      letter-spacing: .2em; text-transform: uppercase;
+    }
+    .hero h1 {
+      margin-top: 10px; font-size: clamp(2rem, 5vw, 4rem); letter-spacing: -.055em;
+      max-width: 900px;
+    }
+    .hero h1 span { color: var(--mint); }
+    .hero .lead { max-width: 820px; color: #b7c9c9; font-size: 1.02rem; margin-top: 12px; }
+    .metrics { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; margin-top: 30px; }
+    .metric {
+      border: 1px solid rgba(148,179,181,.22); background: rgba(255,255,255,.035);
+      border-radius: 12px; padding: 12px 14px;
+    }
+    .metric b { display: block; font-family: Manrope, sans-serif; font-size: 1.4rem; color: #fff; }
+    .metric span { color: #94b3b5; font-size: .68rem; text-transform: uppercase; letter-spacing: .1em; }
+    .toc {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(247,245,239,.93); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .toc-inner { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0; scrollbar-width: none; }
+    .toc-inner::-webkit-scrollbar { display: none; }
+    .toc a {
+      flex: 0 0 auto; color: #41545c; font-size: .72rem; font-weight: 700;
+      padding: 7px 11px; border-radius: 999px; border: 1px solid transparent;
+    }
+    .toc a:hover { background: #fff; border-color: var(--line); text-decoration: none; color: var(--teal); }
+    main { padding: 34px 0 80px; }
+    section { scroll-margin-top: 70px; margin-top: 46px; }
+    section:first-child { margin-top: 0; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    .kicker { color: var(--teal); font-size: .68rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+    .section-head p { color: var(--muted); max-width: 720px; font-size: .9rem; margin-top: 5px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+    .card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 22px; box-shadow: var(--shadow);
+    }
+    .card.flat { box-shadow: none; }
+    .card h3 { display: flex; align-items: center; gap: 9px; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 5px; border-radius: 999px;
+      padding: 3px 8px; font-size: .62rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+      border: 1px solid #cfe3df; background: var(--mint-soft); color: var(--teal-2);
+    }
+    .tag.oracle { background: #eef5ff; border-color: #d6e3f5; color: #1d4f91; }
+    .tag.mongo { background: #ecfbf2; border-color: #c9ecd9; color: #166534; }
+    .tag.coral { background: #fff2ee; border-color: #ffd7cc; color: #b43a21; }
+    .tag.dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .muted { color: var(--muted); }
+    .small { font-size: .82rem; }
+    .tiny { font-size: .72rem; }
+    .mono { font-family: "Cascadia Code", Consolas, monospace; }
+    .lead { font-size: 1rem; color: #41545c; }
+    .callout {
+      border-left: 4px solid var(--teal); background: #fff; border-radius: 0 14px 14px 0;
+      padding: 15px 18px; margin-top: 16px; font-size: .9rem;
+    }
+    .callout.warn { border-left-color: var(--amber); background: #fffbeb; }
+    .callout.coral { border-left-color: var(--coral); background: #fff7f4; }
+    .callout b { color: var(--ink); }
+    ul.clean { margin: 10px 0 0; padding-left: 18px; }
+    ul.clean li { margin: 5px 0; color: #3f5058; }
+    ul.clean li::marker { color: var(--teal); }
+    .diagram {
+      background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 18px; overflow: auto;
+    }
+    .diagram-link { display: block; }
+    .diagram-img { display: block; width: 100%; height: auto; min-width: 720px; }
+    .diagram.wide .diagram-img { min-width: 1280px; }
+    .diagram.xwide .diagram-img { min-width: 1500px; }
+    .diagram-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 10px;
+    }
+    .diagram-head b { font-family: Manrope, sans-serif; font-size: .9rem; }
+    .diagram-head span { color: var(--muted); font-size: .7rem; }
+    figcaption { color: var(--muted); font-size: .76rem; margin-top: 10px; }
+    .code {
+      background: #071c24; color: #dff8f0; border-radius: 14px; padding: 16px 18px;
+      overflow-x: auto; font-size: .75rem; line-height: 1.65; border: 1px solid #183c40;
+      margin-top: 12px;
+    }
+    .code code { white-space: pre; }
+    .code .c { color: #7fa7a4; }
+    .code .k { color: #67e8c7; }
+    .code .s { color: #ffd29d; }
+    .code .n { color: #ff9d82; }
+    table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #edf0ee; text-align: left; vertical-align: top; }
+    th { background: #f4f8f6; color: #41545c; font-size: .65rem; text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    td code { background: #f2f6f4; border: 1px solid #e2eae6; padding: 1px 5px; border-radius: 5px; font-size: .72rem; }
+    .flow { display: grid; gap: 10px; margin-top: 14px; }
+    .flow-step { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; }
+    .flow-num {
+      width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--ink); color: var(--mint); font-size: .7rem; font-weight: 800;
+    }
+    .flow-step p { margin: 2px 0 0; color: #465860; font-size: .85rem; }
+    .qa { display: grid; gap: 10px; }
+    details {
+      background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 13px 15px;
+    }
+    details summary { cursor: pointer; font-weight: 700; font-size: .88rem; color: var(--ink); }
+    details p { color: #4d6068; font-size: .84rem; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .pill { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 9px; font-size: .68rem; color: #4c5f67; }
+    .footer { border-top: 1px solid var(--line); padding: 24px 0 0; color: var(--muted); font-size: .75rem; display: flex; justify-content: space-between; gap: 16px; }
+    .highlight { color: var(--teal); font-weight: 700; }
+    .big-number { font-family: Manrope, sans-serif; font-size: 1.7rem; font-weight: 800; color: var(--teal); }
+    .split { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; }
+    @media (max-width: 900px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .grid-3, .split { grid-template-columns: 1fr; }
+      .page { width: min(100% - 24px, 1240px); }
+      .hero { padding-top: 30px; }
+    }
+    @media print {
+      body { background: #fff; }
+      .toc { display: none; }
+      .hero { background: #071c24 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .diagram, .card { box-shadow: none; break-inside: avoid; }
+      section { break-inside: avoid; }
+      .diagram svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="page">
+      <div class="brandline">
+        <div class="brandmark">P</div>
+        <div>
+          <div class="brandname">PARKCONTROL</div>
+          <div class="brandsub">Arquitectura de datos · EFT</div>
+        </div>
+      </div>
+      <div class="eyebrow">Guía de estudio para la presentación</div>
+      <h1>Oracle + MongoDB:<br /><span>dos motores, una operación.</span></h1>
+      <p class="lead">
+        Cómo ParkControl separa la verdad transaccional del patio (Oracle) de los datos
+        documentales y flexibles de inspección (MongoDB), incluyendo triggers, cursores
+        y el package <code>PKG_PARKCONTROL</code>.
+      </p>
+      <div class="metrics">
+        <div class="metric"><b>25</b><span>tablas Oracle</span></div>
+        <div class="metric"><b>2</b><span>triggers</span></div>
+        <div class="metric"><b>1</b><span>package</span></div>
+        <div class="metric"><b>3</b><span>colecciones Mongo activas</span></div>
+        <div class="metric"><b>2</b><span>motores integrados</span></div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="Índice">
+    <div class="page toc-inner">
+      <a href="#resumen">Resumen</a>
+      <a href="#arquitectura">Arquitectura</a>
+      <a href="#oracle">Modelo Oracle</a>
+      <a href="#objetos">Triggers · Cursores · Package</a>
+      <a href="#mongo">MongoDB</a>
+      <a href="#flujo">Flujo completo</a>
+      <a href="#comparativa">Comparativa</a>
+      <a href="#defensa">Defensa</a>
+      <a href="#checklist">Checklist</a>
+      <a href="#fuentes">Fuentes</a>
+    </div>
+  </nav>
+
+  <main class="page">
+    <section id="resumen">
+      <div class="section-head">
+        <div>
+          <div class="kicker">01 · Resumen ejecutivo</div>
+          <h2>¿Por qué dos bases de datos?</h2>
+          <p>La decisión no es “usar dos motores porque sí”: cada uno resuelve un tipo de dato distinto.</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <article class="card">
+          <span class="tag oracle">Oracle · núcleo transaccional</span>
+          <h3 style="margin-top:10px">La verdad del negocio</h3>
+          <p class="small">Guarda usuarios, clientes, vehículos, ingresos, tarifas, pagos, mensualidades y auditoría. Es la fuente de verdad para todo lo que implica dinero, cupos y estados.</p>
+          <ul class="clean small">
+            <li>Integridad referencial con claves foráneas.</li>
+            <li>Transacciones ACID y bloqueo de filas.</li>
+            <li>Cálculo de tarifas y cierre de ingresos.</li>
+            <li>Reportes de ocupación y recaudación.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <span class="tag mongo">MongoDB · datos documentales</span>
+          <h3 style="margin-top:10px">La evidencia flexible</h3>
+          <p class="small">Guarda incidencias del patio y el resultado de la IA: detecciones con cajas, confianza y clases variables. Es información de apoyo, no el estado financiero del vehículo.</p>
+          <ul class="clean small">
+            <li>Documentos con arreglos anidados.</li>
+            <li>Escritura rápida de inferencias y correcciones.</li>
+            <li>Esquema adaptable a nuevos modelos YOLO.</li>
+            <li>Si falla el log, el cobro no se bloquea.</li>
+          </ul>
+        </article>
+      </div>
+      <div class="callout">
+        <b>Idea para defender:</b> Oracle asegura que el negocio siga siendo correcto; MongoDB permite
+        guardar evidencia rica y cambiante sin llenar el modelo relacional de columnas opcionales.
+        La relación entre ambos es <b>lógica</b> mediante <code>idIngreso</code>, <code>idFoto</code> e
+        <code>idUsuario</code>, no mediante una clave foránea distribuida.
+      </div>
+    </section>
+
+    <section id="arquitectura">
+      <div class="section-head">
+        <div>
+          <div class="kicker">02 · Arquitectura</div>
+          <h2>El recorrido de una operación</h2>
+          <p>React consume la API; Laravel decide qué motor usar; el servicio YOLO complementa la inspección.</p>
+        </div>
+      </div>
+      <figure class="diagram">
+        <div class="diagram-head"><b>Arquitectura híbrida de ParkControl</b><span>React · Laravel · Oracle · MongoDB · YOLO</span></div>
+        <a class="diagram-link" href="bd-diagrams/arquitectura.svg" target="_blank" rel="noopener" title="Abrir diagrama en tamaño completo"><img class="diagram-img" src="bd-diagrams/arquitectura.svg" alt="Arquitectura híbrida de ParkControl" /></a>
+        <figcaption>La API centraliza el acceso. MongoDB no reemplaza a Oracle: lo complementa para datos no transaccionales.</figcaption>
+      </figure>
+      <div class="grid-3" style="margin-top:16px">
+        <div class="card flat"><span class="tag dark">Capa 1</span><h4 style="margin-top:8px">Frontend</h4><p class="small muted">React + Vite. Nunca habla directo con las bases: solo con Laravel mediante Sanctum.</p></div>
+        <div class="card flat"><span class="tag">Capa 2</span><h4 style="margin-top:8px">Laravel</h4><p class="small muted">Valida, aplica reglas, elige la conexión <code>oracle</code> o <code>mongodb</code> y compone la respuesta.</p></div>
+        <div class="card flat"><span class="tag coral">Capa 3</span><h4 style="margin-top:8px">Datos y ML</h4><p class="small muted">Oracle para el negocio; MongoDB para evidencia; FastAPI/YOLO para detectar daños; storage para imágenes.</p></div>
+      </div>
+    </section>
+
+    <section id="oracle">
+      <div class="section-head">
+        <div>
+          <div class="kicker">03 · Oracle Database XE 21c</div>
+          <h2>Modelo relacional del patio</h2>
+          <p>25 tablas agrupadas en seis módulos. Los diagramas se separaron en tres vistas; puedes desplazarlos horizontalmente o abrirlos en una pestaña.</p>
+        </div>
+        <span class="tag oracle">25 tablas · 2 triggers · 1 package</span>
+      </div>
+
+      <h3>Vista A · Personas, vehículos y operación</h3>
+      <figure class="diagram wide">
+        <div class="diagram-head"><b>Núcleo operativo</b><span>PK · FK · cardinalidades</span></div>
+        <a class="diagram-link" href="bd-diagrams/oracle-operacion.svg" target="_blank" rel="noopener" title="Abrir diagrama en tamaño completo"><img class="diagram-img" src="bd-diagrams/oracle-operacion.svg" alt="Diagrama ER del núcleo operativo Oracle" /></a>
+        <figcaption>Un cliente puede tener varios vehículos; cada vehículo puede generar varios ingresos. La fila y el usuario completan el contexto operativo.</figcaption>
+      </figure>
+
+      <h3 style="margin-top:24px">Vista B · Tarifas, servicios y configuración</h3>
+      <figure class="diagram">
+        <div class="diagram-head"><b>Catálogo comercial</b><span>Precios parametrizables</span></div>
+        <a class="diagram-link" href="bd-diagrams/oracle-tarifas.svg" target="_blank" rel="noopener" title="Abrir diagrama en tamaño completo"><img class="diagram-img" src="bd-diagrams/oracle-tarifas.svg" alt="Diagrama ER de tarifas y configuración Oracle" /></a>
+        <figcaption>La estadía se resuelve por rangos en <code>tarifa_estadia</code>; los servicios y lavados se cruzan por categoría y tipo.</figcaption>
+      </figure>
+
+      <h3 style="margin-top:24px">Vista C · Mensualidades y seguridad</h3>
+      <figure class="diagram wide">
+        <div class="diagram-head"><b>Suscripciones y control de acceso</b><span>Historial mensual + intentos de login</span></div>
+        <a class="diagram-link" href="bd-diagrams/oracle-mensual-seguridad.svg" target="_blank" rel="noopener" title="Abrir diagrama en tamaño completo"><img class="diagram-img" src="bd-diagrams/oracle-mensual-seguridad.svg" alt="Diagrama ER de mensualidades y seguridad Oracle" /></a>
+        <figcaption>La mensualidad es una entidad propia; los movimientos y sus fotos cuelgan de la suscripción. La seguridad se audita con intentos y bitácora.</figcaption>
+      </figure>
+
+      <div class="callout" style="margin-top:18px">
+        <b>Regla de lectura:</b> las líneas del diagrama son claves foráneas reales de Oracle. Los identificadores
+        son <code>NUMBER GENERATED BY DEFAULT AS IDENTITY</code>, por lo que no hace falta administrar secuencias manualmente.
+      </div>
+
+      <h3 style="margin-top:26px">Diccionario de las 25 tablas</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Módulo</th><th>Tabla</th><th>Propósito</th><th>Relación clave</th></tr></thead>
+          <tbody>
+            <tr><td rowspan="3">Seguridad</td><td><code>rol</code></td><td>Define nombre, descripción y nivel de acceso.</td><td>1 → N <code>usuario</code></td></tr>
+            <tr><td><code>usuario</code></td><td>Cuentas del sistema, estado y bloqueo.</td><td>N → 1 <code>rol</code></td></tr>
+            <tr><td><code>intento_login</code></td><td>Registro de intentos exitosos/fallidos.</td><td>N → 1 <code>usuario</code></td></tr>
+            <tr><td rowspan="4">Catálogo</td><td><code>cliente</code></td><td>Persona titular del vehículo.</td><td>1 → N <code>vehiculo</code></td></tr>
+            <tr><td><code>marca</code></td><td>Fabricante del vehículo.</td><td>1 → N <code>modelo</code></td></tr>
+            <tr><td><code>modelo</code></td><td>Modelo, tipo y categoría tarifaria.</td><td>N → 1 <code>marca</code> / <code>tipovehiculo</code> / <code>categoria_servicio</code></td></tr>
+            <tr><td><code>tipovehiculo</code></td><td>Tipo de vehículo y categoría por defecto.</td><td>1 → N <code>modelo</code></td></tr>
+            <tr><td rowspan="3">Patio</td><td><code>fila</code></td><td>Filas/sectores y capacidad total.</td><td>1 → N <code>ingreso</code></td></tr>
+            <tr><td><code>vehiculo</code></td><td>Patente, año, color y relaciones de catálogo.</td><td>N → 1 <code>cliente</code> / <code>modelo</code></td></tr>
+            <tr><td><code>servicioextra</code></td><td>Alzadores, silla de bebé y otros adicionales.</td><td>1 → N <code>ingreso_accesorio</code></td></tr>
+            <tr><td rowspan="5">Operación</td><td><code>ingreso</code></td><td>Estadía ocasional: entrada, salida, vuelo, montos y estado.</td><td>N → 1 <code>vehiculo</code> / <code>cliente</code> / <code>fila</code> / <code>usuario</code></td></tr>
+            <tr><td><code>ingreso_accesorio</code></td><td>Detalle de adicionales comprados en un ingreso.</td><td>N → 1 <code>ingreso</code> / <code>servicioextra</code></td></tr>
+            <tr><td><code>inspeccion_foto</code></td><td>Ruta de la foto de inspección del vehículo.</td><td>N → 1 <code>ingreso</code></td></tr>
+            <tr><td><code>pago</code></td><td>Método, monto, vuelto y referencia del cobro.</td><td>N → 1 <code>ingreso</code> / <code>usuario</code></td></tr>
+            <tr><td><code>auditoria</code></td><td>Bitácora de acciones administrativas.</td><td>N → 1 <code>usuario</code></td></tr>
+            <tr><td rowspan="3">Mensual</td><td><code>suscripcion_mensual</code></td><td>Contrato mensual por cliente y vehículo.</td><td>N → 1 <code>cliente</code> / <code>vehiculo</code></td></tr>
+            <tr><td><code>movimiento_mensual</code></td><td>Entradas y salidas del cliente mensual.</td><td>N → 1 <code>suscripcion_mensual</code></td></tr>
+            <tr><td><code>movimiento_foto</code></td><td>Fotos y metadatos de detección del movimiento.</td><td>N → 1 <code>movimiento_mensual</code></td></tr>
+            <tr><td>Sesión</td><td><code>personal_access_tokens</code></td><td>Tokens de Sanctum para la API.</td><td>Relación polimórfica con usuario</td></tr>
+            <tr><td rowspan="5">Tarifas</td><td><code>categoria_servicio</code></td><td>Categoría tarifaria (City Car, SUV, etc.).</td><td>1 → N <code>tarifa_servicio</code></td></tr>
+            <tr><td><code>tarifa_servicio</code></td><td>Precio normal y muy sucio por categoría.</td><td>N → 1 <code>categoria_servicio</code></td></tr>
+            <tr><td><code>tarifa_estadia</code></td><td>Rangos de días con precio fijo o por día.</td><td>Tabla paramétrica independiente</td></tr>
+            <tr><td><code>tipo_servicio_lavado</code></td><td>Tipos de lavado disponibles.</td><td>1 → N <code>tarifa_servicio_lavado</code></td></tr>
+            <tr><td><code>tarifa_servicio_lavado</code></td><td>Matriz categoría × tipo de lavado.</td><td>N → 1 <code>categoria_servicio</code> / <code>tipo_servicio_lavado</code></td></tr>
+            <tr><td>Configuración</td><td><code>configuracion</code></td><td>Parámetros como el monto mensual.</td><td>Clave primaria <code>clave</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="split" style="margin-top:18px">
+        <div class="card flat">
+          <h4>Índices que importan</h4>
+          <p class="small muted">Además de las PK/UK, el esquema define índices para las consultas del patio:</p>
+          <div class="pill-row">
+            <span class="pill"><code>ingreso(estado)</code></span>
+            <span class="pill"><code>ingreso(fechaInicio, fechaTermino)</code></span>
+            <span class="pill"><code>ingreso(fila)</code></span>
+            <span class="pill"><code>pago(fechaPago)</code></span>
+            <span class="pill"><code>intento_login(usuario, creadoEn)</code></span>
+            <span class="pill"><code>suscripcion_mensual(fechaFin)</code></span>
+          </div>
+        </div>
+        <div class="card flat">
+          <h4>Qué se calcula en Oracle</h4>
+          <ul class="clean small">
+            <li>Días cobrables con prórroga de 5 horas.</li>
+            <li>Precio de estadía + lavado + accesorios.</li>
+            <li>Cierre del ingreso y registro del pago.</li>
+            <li>Ocupación por fila mediante cursor.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="objetos">
+      <div class="section-head">
+        <div>
+          <div class="kicker">04 · Programabilidad Oracle</div>
+          <h2>Triggers, cursores y package</h2>
+          <p>Estos objetos concentran reglas que no deberían depender de que el frontend “se acuerde” de ejecutarlas.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <span class="tag dark">Trigger 1</span>
+          <h3 style="margin-top:9px"><code>trg_usuario_actualizado</code></h3>
+          <p class="small">Antes de cada <code>UPDATE</code> sobre <code>usuario</code>, actualiza automáticamente la columna <code>actualizadoEn</code>.</p>
+          <div class="code"><code><span class="k">CREATE OR REPLACE TRIGGER</span> trg_usuario_actualizado
+<span class="k">BEFORE UPDATE ON</span> usuario
+<span class="k">FOR EACH ROW</span>
+<span class="k">BEGIN</span>
+  :NEW.actualizadoEn := <span class="n">CURRENT_TIMESTAMP</span>;
+<span class="k">END</span>;</code></div>
+          <p class="tiny muted" style="margin-top:8px">Evita que distintos controladores actualicen la fecha de forma inconsistente.</p>
+        </article>
+
+        <article class="card">
+          <span class="tag dark">Trigger 2</span>
+          <h3 style="margin-top:9px"><code>trg_intento_login_bloqueo</code></h3>
+          <p class="small">Trigger compuesto (<code>COMPOUND TRIGGER</code>) sobre <code>intento_login</code>. Acumula filas y, al final del statement, cuenta fallos y bloquea la cuenta.</p>
+          <ul class="clean small">
+            <li>Si el intento es exitoso: reinicia contador y bloqueo.</li>
+            <li>Si falla: cuenta los fallos de los últimos 15 minutos.</li>
+            <li>Con 3 fallos: <code>bloqueado = 1</code> y registra <code>bloqueadoEn</code>.</li>
+          </ul>
+          <div class="code"><code><span class="c">-- Lógica resumida del AFTER STATEMENT</span>
+<span class="k">UPDATE</span> usuario
+   <span class="k">SET</span> intentosFallidos = <span class="n">LEAST</span>(v_fallos, 3),
+       bloqueado = <span class="k">CASE WHEN</span> v_fallos >= 3 <span class="k">THEN</span> 1 <span class="k">ELSE</span> bloqueado <span class="k">END</span>
+ <span class="k">WHERE</span> idUsuario = v_id;</code></div>
+          <p class="tiny muted" style="margin-top:8px">El enfoque compuesto evita el error de tabla mutante típico de un trigger <code>FOR EACH ROW</code> que consulta su propia tabla.</p>
+        </article>
+      </div>
+
+      <div class="grid-2" style="margin-top:16px">
+        <article class="card">
+          <span class="tag">Cursor</span>
+          <h3 style="margin-top:9px">Ocupación con <code>SYS_REFCURSOR</code></h3>
+          <p class="small">El procedimiento <code>PR_OCUPACION_FILAS</code> abre un cursor con la capacidad, ocupadas y libres por fila. El package lo expone y Laravel lo consume.</p>
+          <div class="code"><code><span class="k">CREATE OR REPLACE PROCEDURE</span> pr_ocupacion_filas (
+    p_cursor <span class="k">OUT SYS_REFCURSOR</span>
+) <span class="k">IS</span>
+<span class="k">BEGIN</span>
+    <span class="k">OPEN</span> p_cursor <span class="k">FOR</span>
+        <span class="k">SELECT</span> f.idFila,
+               f.fila,
+               f.capacidadTotal,
+               <span class="n">COUNT</span>(i.idIngreso) <span class="k">AS</span> ocupadas,
+               <span class="n">GREATEST</span>(0, f.capacidadTotal - <span class="n">COUNT</span>(i.idIngreso)) <span class="k">AS</span> libres
+          <span class="k">FROM</span> fila f
+          <span class="k">LEFT JOIN</span> ingreso i
+            <span class="k">ON</span> i.idFilaEstacionamiento = f.idFila
+           <span class="k">AND</span> i.fechaTermino <span class="k">IS NULL</span>
+         <span class="k">GROUP BY</span> f.idFila, f.fila, f.capacidadTotal;
+<span class="k">END</span>;</code></div>
+        </article>
+
+        <article class="card">
+          <span class="tag">Consumo desde Laravel</span>
+          <h3 style="margin-top:9px">Cursor → arreglo PHP</h3>
+          <p class="small">Yajra/OCI8 permite ejecutar el procedimiento y transformar el <code>SYS_REFCURSOR</code> en filas. El controlador de jefatura lo usa para pintar las barras de ocupación.</p>
+          <div class="code"><code><span class="c">// ObjetosOracleService.php</span>
+<span class="k">return</span> DB::connection(<span class="s">'oracle'</span>)
+    -><span class="n">executeProcedureWithCursor</span>(
+        <span class="s">'pkg_parkcontrol.ocupacion_filas'</span>
+    );</code></div>
+          <p class="tiny muted" style="margin-top:8px">También existe <code>PKG_PARKCONTROL.LISTAR_INGRESOS_ABIERTOS</code>, un cursor explícito de ejemplo con joins a vehículo, cliente y fila.</p>
+        </article>
+      </div>
+
+      <h3 style="margin-top:26px"><code>PKG_PARKCONTROL</code>: la fachada de PL/SQL</h3>
+      <div class="card">
+        <p class="small">El package encapsula las operaciones que Laravel necesita. Internamente reutiliza los objetos existentes, pero la API del paquete queda estable y se puede evolucionar sin cambiar cada controlador.</p>
+        <div class="code"><code><span class="k">CREATE OR REPLACE PACKAGE</span> pkg_parkcontrol <span class="k">AS</span>
+    <span class="k">FUNCTION</span> calcular_tarifa (
+        p_dias <span class="k">NUMBER</span>, p_categoria <span class="k">NUMBER</span>,
+        p_muy_sucio <span class="k">NUMBER</span>, p_servicio_lavado <span class="k">NUMBER DEFAULT NULL</span>
+    ) <span class="k">RETURN NUMBER</span>;
+
+    <span class="k">PROCEDURE</span> cerrar_ingreso (
+        p_id_ingreso <span class="k">IN NUMBER</span>, p_fecha_regreso <span class="k">IN DATE</span>,
+        p_hora_regreso <span class="k">IN VARCHAR2</span>, p_metodo <span class="k">IN VARCHAR2</span>,
+        p_id_usuario <span class="k">IN NUMBER</span>, p_referencia <span class="k">IN VARCHAR2</span>,
+        p_monto <span class="k">OUT NUMBER</span>, p_minutos <span class="k">OUT NUMBER</span>, p_dias <span class="k">OUT NUMBER</span>
+    );
+
+    <span class="k">PROCEDURE</span> ocupacion_filas (p_cursor <span class="k">OUT SYS_REFCURSOR</span>);
+    <span class="k">PROCEDURE</span> listar_ingresos_abiertos (p_cursor <span class="k">OUT SYS_REFCURSOR</span>);
+    <span class="k">FUNCTION</span> total_recaudado (p_fecha <span class="k">DATE</span>) <span class="k">RETURN NUMBER</span>;
+<span class="k">END</span> pkg_parkcontrol;</code></div>
+        <div class="grid-3" style="margin-top:14px">
+          <div><div class="big-number">01</div><p class="small"><b>Calcular tarifa</b><br />Delegación a <code>fn_calcular_tarifa</code>.</p></div>
+          <div><div class="big-number">02</div><p class="small"><b>Cerrar ingreso</b><br />Bloqueo, cálculo y pago en una transacción.</p></div>
+          <div><div class="big-number">03</div><p class="small"><b>Consultar</b><br />Cursores de ocupación y de ingresos abiertos.</p></div>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top:16px">
+        <b>Cómo se usa desde Laravel:</b> el servicio <code>ObjetosOracleService</code> llama
+        <code>pkg_parkcontrol.calcular_tarifa</code> y <code>pkg_parkcontrol.cerrar_ingreso</code>.
+        Así la lógica crítica vive en Oracle y no se duplica en PHP.
+      </div>
+    </section>
+
+    <section id="mongo">
+      <div class="section-head">
+        <div>
+          <div class="kicker">05 · MongoDB 7</div>
+          <h2>Documentos para la evidencia de inspección</h2>
+          <p>Base <code>parkcontrol</code>, conexión Laravel <code>mongodb</code>, paquete <code>mongodb/laravel-mongodb</code>. Desliza el diagrama si tu pantalla es angosta.</p>
+        </div>
+        <span class="tag mongo">3 colecciones activas</span>
+      </div>
+
+      <figure class="diagram wide">
+        <div class="diagram-head"><b>Colecciones y referencias lógicas</b><span>MongoDB no tiene FK hacia Oracle</span></div>
+        <a class="diagram-link" href="bd-diagrams/mongo-colecciones.svg" target="_blank" rel="noopener" title="Abrir diagrama en tamaño completo"><img class="diagram-img" src="bd-diagrams/mongo-colecciones.svg" alt="Colecciones y referencias lógicas en MongoDB" /></a>
+        <figcaption>Las flechas punteadas son referencias por ID que valida la aplicación; no son constraints de MongoDB.</figcaption>
+      </figure>
+
+      <div class="grid-3" style="margin-top:16px">
+        <article class="card">
+          <span class="tag mongo">Colección</span>
+          <h4 style="margin-top:8px"><code>incidencias</code></h4>
+          <p class="small">Incidencias operativas del patio: tipo, gravedad, estado, patente, fila, descripción y usuario que reporta.</p>
+          <p class="tiny muted">CRUD: <code>/api/incidencias</code><br />Documentos actuales: 3</p>
+        </article>
+        <article class="card">
+          <span class="tag mongo">Colección</span>
+          <h4 style="margin-top:8px"><code>inferencias_danio</code></h4>
+          <p class="small">Resultado del modelo YOLO: modelo, dimensiones, latencia y arreglo <code>detecciones</code> con clase, confianza y bbox.</p>
+          <p class="tiny muted">Escritura desde <code>FotoInspeccionController::detectar</code><br />Documentos actuales: 108</p>
+        </article>
+        <article class="card">
+          <span class="tag mongo">Colección</span>
+          <h4 style="margin-top:8px"><code>correcciones_danio</code></h4>
+          <p class="small">Correcciones humanas para reentrenamiento: falso positivo, otro tipo, daño no detectado, bbox y parte del vehículo.</p>
+          <p class="tiny muted">Escritura desde <code>FotoInspeccionController::corregir</code><br />Documentos actuales: 13</p>
+        </article>
+      </div>
+
+      <div class="split" style="margin-top:16px">
+        <div class="card">
+          <h4>Documento real de <code>inferencias_danio</code></h4>
+          <div class="code"><code>{
+  <span class="s">"_id"</span>: ObjectId(<span class="s">"..."</span>),
+  <span class="s">"idFoto"</span>: 1,
+  <span class="s">"idIngreso"</span>: 23,
+  <span class="s">"modelo"</span>: <span class="s">"carDD-autoPS-v3"</span>,
+  <span class="s">"ancho"</span>: 1000,
+  <span class="s">"alto"</span>: 667,
+  <span class="s">"detecciones"</span>: [
+    {
+      <span class="s">"clase"</span>: <span class="s">"tire_flat"</span>,
+      <span class="s">"claseEs"</span>: <span class="s">"Neumático bajo"</span>,
+      <span class="s">"confianza"</span>: 0.9541,
+      <span class="s">"bbox"</span>: [609.48, 299.09, 891.98, 573.41]
+    }
+  ],
+  <span class="s">"ms"</span>: 137.3,
+  <span class="s">"idUsuario"</span>: 1
+}</code></div>
+        </div>
+        <div class="card">
+          <h4>¿Por qué este dato no va en Oracle?</h4>
+          <ul class="clean small">
+            <li>La cantidad de detecciones es variable.</li>
+            <li>Cada modelo puede agregar clases o campos.</li>
+            <li>El bbox es un arreglo de cuatro números.</li>
+            <li>Es un log de apoyo, no una entidad contable.</li>
+            <li>Se escribe muchas veces por foto y por modelo.</li>
+          </ul>
+          <div class="callout coral" style="margin-top:12px">
+            <b>Consistencia:</b> si MongoDB falla al guardar la inferencia, el controlador captura la excepción
+            y la inspección continúa. El negocio no depende de ese log.
+          </div>
+        </div>
+      </div>
+
+      <div class="callout warn" style="margin-top:16px">
+        <b>Deuda técnica detectada:</b> existe una colección antigua <code>inferencia_danios</code> con 1 documento,
+        mientras el código activo usa <code>inferencias_danio</code>. Para la entrega final conviene migrar o eliminar
+        la colección antigua y dejar una sola convención.
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h4>Modelo Laravel y conexión</h4>
+        <div class="code"><code><span class="k">use</span> MongoDB\Laravel\Eloquent\Model;
+
+<span class="k">class</span> InferenciaDanio <span class="k">extends</span> Model
+{
+    <span class="k">protected</span> $connection = <span class="s">'mongodb'</span>;
+    <span class="k">protected</span> $table = <span class="s">'inferencias_danio'</span>;
+
+    <span class="k">protected</span> $fillable = [
+        <span class="s">'idFoto'</span>, <span class="s">'idIngreso'</span>, <span class="s">'modelo'</span>,
+        <span class="s">'ancho'</span>, <span class="s">'alto'</span>, <span class="s">'detecciones'</span>,
+        <span class="s">'ms'</span>, <span class="s">'idUsuario'</span>,
+    ];
+}</code></div>
+        <p class="tiny muted" style="margin-top:8px">Configuración: <code>config/database.php → connections.mongodb</code>, variables <code>MONGODB_URI</code> y <code>MONGODB_DATABASE</code>.</p>
+      </div>
+    </section>
+
+    <section id="flujo">
+      <div class="section-head">
+        <div>
+          <div class="kicker">06 · Flujo integrado</div>
+          <h2>Una inspección, dos motores</h2>
+          <p>Este es el ejemplo más claro para explicar la convivencia de Oracle y MongoDB.</p>
+        </div>
+      </div>
+      <figure class="diagram wide">
+        <div class="diagram-head"><b>Secuencia de recepción + inspección + cobro</b><span>Del formulario al pago</span></div>
+        <a class="diagram-link" href="bd-diagrams/flujo-inspeccion.svg" target="_blank" rel="noopener" title="Abrir diagrama en tamaño completo"><img class="diagram-img" src="bd-diagrams/flujo-inspeccion.svg" alt="Secuencia de recepción, inspección y cobro" /></a>
+        <figcaption>La foto y la inferencia son evidencia; el ingreso y el pago son la transacción. Por eso viven en motores distintos.</figcaption>
+      </figure>
+
+      <div class="grid-2" style="margin-top:16px">
+        <div class="card">
+          <h4>Qué queda en Oracle</h4>
+          <ul class="clean small">
+            <li><code>ingreso</code>, <code>ingreso_accesorio</code> y <code>pago</code>.</li>
+            <li><code>inspeccion_foto</code> con la ruta del archivo.</li>
+            <li>Estado del vehículo y ocupación de la fila.</li>
+            <li>Monto, días y método de pago.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Qué queda en MongoDB</h4>
+          <ul class="clean small">
+            <li><code>inferencias_danio</code>: lo que detectó YOLO.</li>
+            <li><code>correcciones_danio</code>: lo que corrigió el operador.</li>
+            <li><code>incidencias</code>: eventos operativos del patio.</li>
+            <li>Referencias a <code>idFoto</code> e <code>idIngreso</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="comparativa">
+      <div class="section-head">
+        <div>
+          <div class="kicker">07 · Comparativa</div>
+          <h2>Por qué cada motor hace su parte</h2>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Criterio</th><th>Oracle</th><th>MongoDB</th></tr></thead>
+          <tbody>
+            <tr><td>Modelo</td><td>Relacional, tablas y claves foráneas.</td><td>Documental, colecciones y documentos BSON.</td></tr>
+            <tr><td>Transacciones</td><td>ACID, <code>FOR UPDATE</code>, rollback.</td><td>Operaciones atómicas por documento; no se usa para el cobro.</td></tr>
+            <tr><td>Integridad</td><td>Constraints reales entre tablas.</td><td>Referencias lógicas validadas por la aplicación.</td></tr>
+            <tr><td>Esquema</td><td>Definido y versionado con migraciones SQL.</td><td>Flexible; el arreglo <code>detecciones</code> puede variar.</td></tr>
+            <tr><td>Uso en ParkControl</td><td>Usuarios, vehículos, ingresos, pagos, tarifas, mensualidades.</td><td>Inferencias, correcciones e incidencias.</td></tr>
+            <tr><td>Riesgo si falla</td><td>Crítico: no se puede cobrar ni consultar el patio.</td><td>Degradación: se pierde el log de IA, pero la operación continúa.</td></tr>
+            <tr><td>Reportes</td><td>KPIs, ocupación y recaudación.</td><td>Evidencia de daños y dataset de reentrenamiento.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="defensa">
+      <div class="section-head">
+        <div>
+          <div class="kicker">08 · Preparación de defensa</div>
+          <h2>Preguntas probables del docente</h2>
+          <p>Respuestas cortas, con la justificación técnica.</p>
+        </div>
+      </div>
+      <div class="qa">
+        <details open>
+          <summary>¿Por qué no usar solo MongoDB?</summary>
+          <p>Porque el cobro, la capacidad y los pagos requieren transacciones, claves foráneas y consistencia fuerte. MongoDB sería posible, pero el modelo relacional representa mejor las relaciones entre cliente, vehículo, ingreso, fila y pago, y permite reportes SQL claros.</p>
+        </details>
+        <details>
+          <summary>¿Por qué no usar solo Oracle?</summary>
+          <p>Las detecciones de IA son un arreglo variable de clases, confianzas y cajas. Guardarlo en Oracle obligaría a tablas auxiliares o columnas CLOB/JSON con menos flexibilidad. MongoDB permite guardar el documento completo y adaptarse a nuevos modelos sin migrar el esquema relacional.</p>
+        </details>
+        <details>
+          <summary>¿Cómo se relacionan Oracle y MongoDB si no hay FK entre ellos?</summary>
+          <p>Con identificadores lógicos: <code>idIngreso</code>, <code>idFoto</code> e <code>idUsuario</code>. Laravel conoce ambos modelos y valida la existencia del ingreso/foto antes de escribir la inferencia. No se usan transacciones distribuidas porque el dato de MongoDB es evidencia no crítica.</p>
+        </details>
+        <details>
+          <summary>¿Qué hace exactamente el package?</summary>
+          <p>Expone una fachada PL/SQL con <code>calcular_tarifa</code>, <code>cerrar_ingreso</code>, <code>ocupacion_filas</code>, <code>listar_ingresos_abiertos</code> y <code>total_recaudado</code>. Laravel llama al package en lugar de repetir la lógica o depender de objetos sueltos.</p>
+        </details>
+        <details>
+          <summary>¿Para qué se usa un cursor?</summary>
+          <p><code>PR_OCUPACION_FILAS</code> abre un <code>SYS_REFCURSOR</code> con la ocupación por fila. Laravel lo consume y lo transforma en JSON. Es más eficiente y encapsulado que traer todas las filas y contar en PHP.</p>
+        </details>
+        <details>
+          <summary>¿Qué pasa si falla MongoDB?</summary>
+          <p>La creación de la inferencia está dentro de un <code>try/catch</code> que reporta la excepción pero no interrumpe la respuesta al usuario. El ingreso, la foto y el cobro siguen en Oracle. Es una decisión consciente de degradación.</p>
+        </details>
+        <details>
+          <summary>¿Dónde se guardan las imágenes?</summary>
+          <p>Los archivos van al disco de storage (<code>storage/app/public/inspecciones</code> o <code>movimientos</code>). Oracle y MongoDB guardan rutas y metadatos, no el binario de la imagen.</p>
+        </details>
+        <details>
+          <summary>¿Qué mejorarías antes de producción?</summary>
+          <p>Eliminar la colección legacy <code>inferencia_danios</code>, agregar índices en MongoDB por <code>idIngreso</code>/<code>idFoto</code>, definir respaldo y monitoreo para ambos motores, y documentar el contrato de IDs entre bases.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="checklist">
+      <div class="section-head">
+        <div>
+          <div class="kicker">09 · Checklist técnico</div>
+          <h2>Comandos para demostrar en vivo</h2>
+          <p>Si el docente pide evidencia, estos comandos muestran los objetos y las colecciones reales.</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h4>Oracle</h4>
+          <div class="code"><code><span class="c">-- Objetos del esquema</span>
+<span class="k">SELECT</span> object_name, object_type, status
+  <span class="k">FROM</span> user_objects
+ <span class="k">WHERE</span> object_name <span class="k">IN</span> (
+   <span class="s">'PKG_PARKCONTROL'</span>,
+   <span class="s">'TRG_USUARIO_ACTUALIZADO'</span>,
+   <span class="s">'TRG_INTENTO_LOGIN_BLOQUEO'</span>,
+   <span class="s">'PR_OCUPACION_FILAS'</span>
+ )
+ <span class="k">ORDER BY</span> object_type, object_name;
+
+<span class="c">-- Probar la función del package</span>
+<span class="k">SELECT</span> pkg_parkcontrol.calcular_tarifa(1, 1, 0, 3)
+  <span class="k">FROM</span> dual;</code></div>
+        </div>
+        <div class="card">
+          <h4>MongoDB</h4>
+          <div class="code"><code><span class="c">// Colecciones y documentos</span>
+<span class="k">use</span> parkcontrol;
+
+db.getCollectionNames()
+  .forEach(c =&gt; print(c, db.getCollection(c).countDocuments()));
+
+<span class="c">// Ver una inferencia</span>
+db.inferencias_danio.findOne();
+
+<span class="c">// Ver una incidencia</span>
+db.incidencias.findOne();</code></div>
+        </div>
+      </div>
+      <div class="callout" style="margin-top:16px">
+        <b>Frase de cierre:</b> “Oracle guarda la operación que no puede fallar; MongoDB guarda la evidencia
+        que necesita flexibilidad. Laravel es el punto de encuentro y los IDs son el contrato entre ambos”.
+      </div>
+    </section>
+
+    <section id="guion">
+      <div class="section-head">
+        <div>
+          <div class="kicker">10 · Guion corto</div>
+          <h2>Cómo presentarlo en 3 minutos</h2>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="flow">
+            <div class="flow-step"><div class="flow-num">1</div><div><b>Problema</b><p>Un parking necesita controlar cupos, cobros y evidencia de daños.</p></div></div>
+            <div class="flow-step"><div class="flow-num">2</div><div><b>Oracle</b><p>Modelo relacional con 25 tablas, FKs, triggers y package para la operación transaccional.</p></div></div>
+            <div class="flow-step"><div class="flow-num">3</div><div><b>MongoDB</b><p>Documentos para inferencias, correcciones e incidencias; datos anidados y flexibles.</p></div></div>
+            <div class="flow-step"><div class="flow-num">4</div><div><b>Integración</b><p>Laravel usa ambos; IDs lógicos; si falla Mongo, el cobro continúa.</p></div></div>
+            <div class="flow-step"><div class="flow-num">5</div><div><b>Cierre</b><p>Dos motores, una operación: consistencia donde importa, flexibilidad donde se necesita.</p></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h4>Frases clave</h4>
+          <ul class="clean small">
+            <li>“Oracle es la fuente de verdad del negocio”.</li>
+            <li>“MongoDB es el libro de evidencia de la IA”.</li>
+            <li>“El package encapsula la lógica PL/SQL”.</li>
+            <li>“El cursor devuelve la ocupación ya calculada”.</li>
+            <li>“No hay FK entre bases: hay un contrato de IDs”.</li>
+            <li>“MongoDB no bloquea el cobro si falla”.</li>
+          </ul>
+          <div class="pill-row">
+            <span class="pill">25 tablas</span>
+            <span class="pill">2 triggers</span>
+            <span class="pill">1 package</span>
+            <span class="pill">1 cursor</span>
+            <span class="pill">3 colecciones</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="fuentes">
+      <div class="section-head">
+        <div>
+          <div class="kicker">11 · Fuentes del proyecto</div>
+          <h2>Archivos para revisar</h2>
+          <p>Rutas relativas al repositorio, útiles si el docente pide mostrar el código durante la presentación.</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card flat">
+          <h4>Oracle</h4>
+          <ul class="clean small">
+            <li><a href="../backend/database/oracle/schema.sql">schema.sql</a> · 25 tablas, triggers, función, procedimientos y package.</li>
+            <li><a href="../backend/database/oracle/migrations/013_pkg_parkcontrol.sql">013_pkg_parkcontrol.sql</a> · migración del package.</li>
+            <li><a href="../backend/app/Services/ObjetosOracleService.php">ObjetosOracleService.php</a> · consumo de función, procedimiento y cursor.</li>
+          </ul>
+        </div>
+        <div class="card flat">
+          <h4>MongoDB</h4>
+          <ul class="clean small">
+            <li><a href="../backend/config/database.php">config/database.php</a> · conexión <code>mongodb</code>.</li>
+            <li><a href="../backend/app/Models/InferenciaDanio.php">InferenciaDanio.php</a> · modelo de inferencias.</li>
+            <li><a href="../backend/app/Http/Controllers/Api/FotoInspeccionController.php">FotoInspeccionController.php</a> · escritura de inferencias y correcciones.</li>
+            <li><a href="../backend/app/Http/Controllers/Api/IncidenciaController.php">IncidenciaController.php</a> · CRUD de incidencias.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer">
+      <span>ParkControl · Guía de arquitectura de datos · Oracle XE 21c + MongoDB 7</span>
+      <span>Documento de estudio · 2026</span>
+    </div>
+  </main>
+</body>
+</html>

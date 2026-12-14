@@ -1,0 +1,96 @@
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Inter, Segoe UI, Arial','primaryColor':'#F7F5EF','primaryTextColor':'#071C24','primaryBorderColor':'#0F766E','lineColor':'#7C8C9C','secondaryColor':'#E8F5F1','tertiaryColor':'#FFFFFF'}}}%%
+erDiagram
+    ROL ||--o{ USUARIO : asigna
+    USUARIO ||--o{ INGRESO : registra
+    USUARIO ||--o{ PAGO : cobra
+    CLIENTE ||--o{ VEHICULO : posee
+    CLIENTE ||--o{ INGRESO : realiza
+    MARCA ||--o{ MODELO : agrupa
+    TIPOVEHICULO ||--o{ MODELO : clasifica
+    MODELO ||--o{ VEHICULO : define
+    CATEGORIA_SERVICIO ||--o{ MODELO : clasifica
+    FILA ||--o{ INGRESO : ubica
+    INGRESO ||--o{ INGRESO_ACCESORIO : agrega
+    SERVICIOEXTRA ||--o{ INGRESO_ACCESORIO : detalla
+    INGRESO ||--o{ PAGO : genera
+    INGRESO ||--o{ INSPECCION_FOTO : documenta
+
+    ROL {
+        NUMBER idRol PK
+        VARCHAR rol
+        NUMBER nivelAcceso
+    }
+    USUARIO {
+        NUMBER idUsuario PK
+        NUMBER idRol FK
+        VARCHAR rut
+        VARCHAR correo
+        NUMBER estado
+        NUMBER bloqueado
+    }
+    CLIENTE {
+        NUMBER idCliente PK
+        VARCHAR rut
+        VARCHAR nombres
+        VARCHAR telefono
+    }
+    VEHICULO {
+        NUMBER idVehiculo PK
+        NUMBER idCliente FK
+        VARCHAR patente
+        NUMBER idModelo FK
+        NUMBER idTipoVehiculo FK
+    }
+    MARCA {
+        NUMBER idMarca PK
+        VARCHAR marca
+    }
+    MODELO {
+        NUMBER idModelo PK
+        NUMBER idMarca FK
+        NUMBER idTipoVehiculo FK
+        NUMBER idCategoriaServicio FK
+    }
+    TIPOVEHICULO {
+        NUMBER idTipoVehiculo PK
+        VARCHAR tipoVehiculo
+        NUMBER idCategoriaServicio FK
+    }
+    FILA {
+        NUMBER idFila PK
+        VARCHAR fila
+        NUMBER capacidadTotal
+    }
+    INGRESO {
+        NUMBER idIngreso PK
+        NUMBER idVehiculo FK
+        NUMBER idCliente FK
+        NUMBER idFilaEstacionamiento FK
+        NUMBER idUsuario FK
+        VARCHAR estado
+        DATE fechaInicio
+        NUMBER montoTotal
+    }
+    INGRESO_ACCESORIO {
+        NUMBER idIngresoAccesorio PK
+        NUMBER idIngreso FK
+        NUMBER idServicioExtra FK
+        NUMBER subtotal
+    }
+    SERVICIOEXTRA {
+        NUMBER idServicioExtra PK
+        VARCHAR servicioExtra
+        NUMBER valor
+    }
+    PAGO {
+        NUMBER idPago PK
+        NUMBER idIngreso FK
+        NUMBER idUsuario FK
+        VARCHAR metodo
+        NUMBER monto
+    }
+    INSPECCION_FOTO {
+        NUMBER idFoto PK
+        NUMBER idIngreso FK
+        VARCHAR ruta
+    }

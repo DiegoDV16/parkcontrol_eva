@@ -1,0 +1,15 @@
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Inter, Segoe UI, Arial','primaryColor':'#F7F5EF','primaryTextColor':'#071C24','primaryBorderColor':'#0F766E','lineColor':'#7C8C9C','secondaryColor':'#E8F5F1','tertiaryColor':'#FFFFFF'}}}%%
+flowchart LR
+    API["Laravel<br/>controladores"] --> INC["incidencias<br/><small>tipo · gravedad · estado<br/>patente · fila · reportadoPor</small>"]
+    API --> INF["inferencias_danio<br/><small>idFoto · idIngreso · modelo<br/>detecciones[] · bbox · ms</small>"]
+    API --> COR["correcciones_danio<br/><small>idFoto · accion · clase<br/>bbox · confianza · nota</small>"]
+    ORA["Oracle<br/>ingreso · inspeccion_foto"] -. "idIngreso / idFoto" .-> INF
+    ORA -. "idIngreso / idFoto" .-> COR
+    INF -. "corrige" .-> COR
+
+    classDef app fill:#0F766E,color:#FFFFFF,stroke:#0B5F59;
+    classDef mongo fill:#071C24,color:#FFFFFF,stroke:#67E8C7;
+    classDef oracle fill:#EEF5FF,color:#1D4F91,stroke:#B9D2F0;
+    class API app;
+    class INC,INF,COR mongo;
+    class ORA oracle;

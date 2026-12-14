@@ -1,0 +1,47 @@
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Inter, Segoe UI, Arial','primaryColor':'#F7F5EF','primaryTextColor':'#071C24','primaryBorderColor':'#0F766E','lineColor':'#7C8C9C','secondaryColor':'#E8F5F1','tertiaryColor':'#FFFFFF'}}}%%
+erDiagram
+    CATEGORIA_SERVICIO ||--o{ TARIFA_SERVICIO : define
+    CATEGORIA_SERVICIO ||--o{ TARIFA_SERVICIO_LAVADO : tarifa
+    TIPO_SERVICIO_LAVADO ||--o{ TARIFA_SERVICIO_LAVADO : aplica
+    CATEGORIA_SERVICIO ||--o{ MODELO : clasifica
+
+    CATEGORIA_SERVICIO {
+        NUMBER idCategoriaServicio PK
+        VARCHAR categoria
+    }
+    TARIFA_SERVICIO {
+        NUMBER idTarifaServicio PK
+        NUMBER idCategoriaServicio FK
+        NUMBER precioNormal
+        NUMBER precioMuySucio
+        NUMBER activo
+    }
+    TARIFA_ESTADIA {
+        NUMBER idTarifaEstadia PK
+        NUMBER desdeDia
+        NUMBER hastaDia
+        NUMBER precio
+        NUMBER porDia
+    }
+    TIPO_SERVICIO_LAVADO {
+        NUMBER idTipoServicioLavado PK
+        VARCHAR codigo
+        VARCHAR nombre
+    }
+    TARIFA_SERVICIO_LAVADO {
+        NUMBER idTarifaServicioLavado PK
+        NUMBER idCategoriaServicio FK
+        NUMBER idTipoServicioLavado FK
+        NUMBER precioNormal
+        NUMBER precioMuySucio
+    }
+    CONFIGURACION {
+        VARCHAR clave PK
+        VARCHAR valor
+        VARCHAR descripcion
+    }
+    SERVICIOEXTRA {
+        NUMBER idServicioExtra PK
+        VARCHAR servicioExtra
+        NUMBER valor
+    }

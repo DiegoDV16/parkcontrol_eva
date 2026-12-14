@@ -1,0 +1,16 @@
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Inter, Segoe UI, Arial','primaryColor':'#F7F5EF','primaryTextColor':'#071C24','primaryBorderColor':'#0F766E','lineColor':'#7C8C9C','secondaryColor':'#E8F5F1','tertiaryColor':'#FFFFFF'}}}%%
+flowchart LR
+    UI["React + Vite<br/>Dashboard"] --> API["Laravel 12<br/>Sanctum · API REST"]
+    API --> ORA[("Oracle XE 21c<br/>25 tablas · ACID")]
+    API --> MONGO[("MongoDB 7<br/>documentos flexibles")]
+    API --> ML["FastAPI + YOLO<br/>detección de daños"]
+    API --> FILES["Storage<br/>fotos e imágenes"]
+    ML --> MONGO
+    ORA -. "idIngreso / idFoto" .-> MONGO
+
+    classDef app fill:#0F766E,color:#FFFFFF,stroke:#0B5F59;
+    classDef db fill:#071C24,color:#FFFFFF,stroke:#0F766E;
+    classDef ext fill:#F7F5EF,color:#071C24,stroke:#94A3B8;
+    class UI,API,ML app;
+    class ORA,MONGO db;
+    class FILES ext;
