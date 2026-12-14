@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ParkControl · Flujo de la aplicación y la base de datos</title>
+  <style>
+    :root {
+      --bg1: #0b1020;
+      --bg2: #111a33;
+      --glass: rgba(255,255,255,.06);
+      --glass-border: rgba(255,255,255,.12);
+      --ink: #e8ecf8;
+      --muted: #9aa6c7;
+      --blue: #60a5fa;
+      --violet: #a78bfa;
+      --teal: #2dd4bf;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --code-bg: #070b18;
+      --ease: cubic-bezier(.2,.8,.2,1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: radial-gradient(1200px 800px at 10% 10%, #1b2a55 0%, transparent 60%),
+                  radial-gradient(900px 700px at 90% 90%, #3b1b5c 0%, transparent 55%),
+                  linear-gradient(160deg, var(--bg1), var(--bg2));
+      color: var(--ink);
+    }
+
+    /* ---------- Fondo animado ---------- */
+    .blobs { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .blob { position: absolute; width: 420px; height: 420px; border-radius: 50%; filter: blur(70px); opacity: .32; animation: float 16s ease-in-out infinite; }
+    .blob.b1 { background: var(--blue); top: -120px; left: -80px; }
+    .blob.b2 { background: var(--violet); bottom: -160px; right: -100px; animation-delay: -6s; }
+    .blob.b3 { background: var(--teal); top: 40%; left: 55%; width: 300px; height: 300px; animation-delay: -10s; }
+    @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(40px,-30px) scale(1.08); } }
+
+    /* ---------- Progreso y controles ---------- */
+    .progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 20;
+      background: linear-gradient(90deg, var(--blue), var(--violet), var(--teal)); transition: width .6s var(--ease); }
+    .controls {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 20;
+      display: flex; align-items: center; gap: 14px; white-space: nowrap;
+      background: rgba(10,14,30,.8); border: 1px solid var(--glass-border);
+      padding: 8px 12px; border-radius: 999px; backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    .controls button {
+      background: var(--glass); color: var(--ink); border: 1px solid var(--glass-border);
+      padding: 8px 16px; border-radius: 999px; cursor: pointer; font-size: .88rem;
+      transition: transform .2s, background .2s, opacity .2s;
+    }
+    .controls button:hover:not(:disabled) { background: rgba(255,255,255,.16); transform: translateY(-1px); }
+    .controls button:disabled { opacity: .35; cursor: default; }
+    .counter { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; min-width: 52px; text-align: center; }
+    .dots { display: flex; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.25); cursor: pointer; transition: all .35s var(--ease); }
+    .dot.on { background: var(--blue); width: 22px; border-radius: 6px; }
+
+    /* ---------- Escenas ---------- */
+    .deck { position: fixed; inset: 0; z-index: 1; }
+    .slide {
+      position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden;
+      padding: 56px 6vw 110px; opacity: 0; transform: translateX(60px);
+      transition: opacity .6s ease, transform .7s var(--ease); pointer-events: none;
+    }
+    .slide.active { opacity: 1; transform: none; pointer-events: auto; }
+    .slide.prev { transform: translateX(-60px); }
+    .wrap { min-height: 100%; display: flex; flex-direction: column; justify-content: center; max-width: 1200px; margin: 0 auto; gap: 18px; }
+
+    /* Reveal escalonado de cada bloque al entrar a la diapositiva */
+    .wrap > * { opacity: 0; }
+    .slide.active .wrap > * { animation: fadeUp .75s var(--ease) both; animation-delay: calc(var(--i, 0) * .12s); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+    .kicker {
+      align-self: flex-start; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase;
+      color: var(--blue); background: rgba(96,165,250,.12); border: 1px solid rgba(96,165,250,.3);
+      padding: 6px 12px; border-radius: 999px;
+    }
+    h1, h2 { font-weight: 800; line-height: 1.15; }
+    h2 { font-size: clamp(1.7rem, 3vw, 2.6rem); }
+    .lead { color: var(--muted); font-size: clamp(.98rem, 1.3vw, 1.12rem); max-width: 880px; line-height: 1.6; }
+    .gradient-text {
+      background: linear-gradient(90deg, #93c5fd, #c4b5fd, #5eead4, #93c5fd);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      background-size: 250% auto; animation: shine 6s linear infinite;
+    }
+    @keyframes shine { to { background-position: 250% center; } }
+
+    /* ---------- Portada ---------- */
+    .cover { text-align: center; }
+    .cover .wrap { align-items: center; }
+    .cover h1 { font-size: clamp(3rem, 8vw, 6.5rem); letter-spacing: -.02em; }
+    .cover .sub { font-size: clamp(1.05rem, 1.8vw, 1.5rem); color: var(--muted); }
+    .team { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+    .member {
+      background: var(--glass); border: 1px solid var(--glass-border); border-radius: 16px;
+      padding: 16px 24px; min-width: 240px; backdrop-filter: blur(8px);
+      transition: transform .3s var(--ease), border-color .3s;
+    }
+    .member:hover { transform: translateY(-4px); border-color: rgba(96,165,250,.5); }
+    .member b { display: block; font-size: 1.12rem; }
+    .member span { color: var(--muted); font-size: .88rem; }
+    .course { color: var(--muted); letter-spacing: .1em; text-transform: uppercase; font-size: .82rem; }
+    .orbit { position: relative; width: 110px; height: 110px; }
+    .orbit span { position: absolute; inset: 0; border-radius: 50%; border: 2px dashed rgba(96,165,250,.5); animation: spin 12s linear infinite; }
+    .orbit i { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--teal); top: -7px; left: 50%; margin-left: -7px; box-shadow: 0 0 14px var(--teal); }
+    .orbit em { position: absolute; inset: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--blue), var(--violet));
+      display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 800; font-size: 1.15rem; animation: breathe 3s ease-in-out infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+    /* ---------- Flujo de arquitectura ---------- */
+    .flow { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .node {
+      background: var(--glass); border: 1px solid var(--glass-border); border-radius: 18px;
+      padding: 18px 22px; min-width: 190px; text-align: center; backdrop-filter: blur(8px);
+      transition: transform .3s var(--ease), box-shadow .3s;
+    }
+    .node:hover { transform: translateY(-5px); }
+    .node b { display: block; font-size: 1.05rem; margin-bottom: 4px; }
+    .node small { color: var(--muted); line-height: 1.5; }
+    .node.react { border-color: rgba(56,189,248,.5); }
+    .node.api { border-color: rgba(167,139,250,.5); }
+    .node.oracle { border-color: rgba(245,158,11,.6); box-shadow: 0 0 30px rgba(245,158,11,.12); }
+    .node.mongo { border-color: rgba(52,211,153,.6); box-shadow: 0 0 30px rgba(52,211,153,.12); }
+    .arrow { font-size: 1.5rem; color: var(--muted); animation: nudge 1.6s ease-in-out infinite; }
+    .arrow.d2 { animation-delay: .4s; }
+    @keyframes nudge { 0%,100% { transform: translateX(0); opacity: .45; } 50% { transform: translateX(6px); opacity: 1; } }
+    .slide.active .node { animation: pop .7s var(--ease) both; }
+    .slide.active .node:nth-child(1) { animation-delay: .2s; }
+    .slide.active .node:nth-child(3) { animation-delay: .4s; }
+    .slide.active .node:nth-child(5) { animation-delay: .6s; }
+    .slide.active .node:nth-child(6) { animation-delay: .8s; }
+    @keyframes pop { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+
+    /* ---------- Escena dividida: pantalla -> código ---------- */
+    .stage { display: flex; align-items: flex-start; gap: 0; width: 100%; }
+    .screen { flex: 1 1 100%; min-width: 0; transition: flex-basis .9s var(--ease), opacity .6s; }
+    .code { flex: 0 0 0; width: 0; min-width: 0; opacity: 0; overflow: hidden;
+      transition: flex-basis .9s var(--ease) .15s, opacity .6s ease .5s, margin .9s var(--ease); margin-left: 0; }
+    .stage.open .screen { flex: 0 0 40%; }
+    .stage.open .code { flex: 1 1 0; width: auto; opacity: 1; margin-left: 22px; }
+    .stage.open .screen { opacity: 1; }
+
+    .info { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 100%; }
+    .box {
+      background: var(--glass); border: 1px solid var(--glass-border); border-radius: 16px; padding: 16px 18px;
+      backdrop-filter: blur(8px); position: relative; overflow: hidden;
+    }
+    .box::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c, var(--blue)); }
+    .box h4 { font-size: .95rem; margin-bottom: 6px; color: var(--c, var(--blue)); }
+    .box p { color: var(--muted); font-size: .92rem; line-height: 1.55; }
+    .box.what { --c: var(--blue); }
+    .box.why { --c: var(--amber); }
+    .box.when { --c: var(--teal); }
+    .box.how { --c: var(--violet); }
+    .box.full { grid-column: 1 / -1; }
+
+    /* ---------- Maqueta de la aplicación ---------- */
+    .shot { border-radius: 16px; overflow: hidden; border: 1px solid var(--glass-border); background: #0e1530; box-shadow: 0 25px 50px rgba(0,0,0,.4); width: 100%; }
+    .shot .bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; background: #151e3d; }
+    .shot .bar i { width: 10px; height: 10px; border-radius: 50%; background: #475569; display: block; }
+    .shot .bar i:nth-child(1) { background: #f87171; }
+    .shot .bar i:nth-child(2) { background: #fbbf24; }
+    .shot .bar i:nth-child(3) { background: #34d399; }
+    .shot .bar span { margin-left: 10px; color: var(--muted); font-size: .74rem; font-family: Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .shot img { display: block; width: 100%; height: auto; }
+    .shot:has(img) .body { display: none; }
+    .shot .body { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+    .field { background: #0a1128; border: 1px solid #22305a; border-radius: 10px; padding: 10px 14px; color: #cbd5e1; font-size: .9rem; }
+    .field.label { background: none; border: none; color: var(--muted); font-size: .75rem; padding: 0 2px; }
+    .btn { display: inline-block; align-self: flex-start; background: linear-gradient(90deg, var(--blue), var(--violet)); color: #fff; padding: 10px 18px; border-radius: 10px; font-weight: 700; font-size: .9rem; }
+    .btn.green { background: linear-gradient(90deg, #10b981, #14b8a6); }
+    .chip { display: inline-block; align-self: flex-start; padding: 3px 10px; border-radius: 999px; font-size: .72rem; font-weight: 700; }
+    .chip.ok { background: rgba(52,211,153,.15); color: #6ee7b7; }
+    .chip.bad { background: rgba(251,113,133,.15); color: #fda4af; }
+    .chip.warn { background: rgba(251,191,36,.15); color: #fcd34d; }
+    table.mini { width: 100%; border-collapse: collapse; font-size: .82rem; table-layout: fixed; }
+    table.mini th, table.mini td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #1f2b52; color: #cbd5e1; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; }
+    table.mini th { color: var(--muted); font-weight: 600; }
+    table.mini tr { transition: background .3s; }
+    table.mini tr:hover { background: rgba(96,165,250,.08); }
+    .bar-fill { height: 10px; border-radius: 6px; background: #1f2b52; overflow: hidden; }
+    .bar-fill span { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--blue)); }
+    .slide.active .bar-fill span { animation: grow 1.4s var(--ease) both .6s; }
+    @keyframes grow { from { width: 0 !important; } }
+    .pulse { animation: pulse 1.8s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(52,211,153,.5); } 50% { box-shadow: 0 0 0 10px rgba(52,211,153,0); } }
+
+    /* ---------- Código ---------- */
+    .code-card { position: relative; background: var(--code-bg); border: 1px solid #1d2a55; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 50px rgba(0,0,0,.45); }
+    .code-card::after { content: ""; position: absolute; left: 0; right: 0; top: -40%; height: 40%; pointer-events: none;
+      background: linear-gradient(180deg, transparent, rgba(96,165,250,.12), transparent); }
+    .stage.open .code-card::after { animation: scan 2.4s var(--ease) .9s both; }
+    @keyframes scan { from { top: -40%; } to { top: 110%; } }
+    .code-card .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; background: #0d1431; border-bottom: 1px solid #1d2a55; font-size: .78rem; color: var(--muted); }
+    .code-card .head b { color: #c7d2fe; font-family: Consolas, monospace; font-weight: 600; }
+    .code-card pre { max-height: 56vh; overflow: auto; padding: 14px 16px; font-family: Consolas, "Courier New", monospace; font-size: .76rem; line-height: 1.55; color: #cbd5e1; white-space: pre; tab-size: 4; }
+    .code-card pre::-webkit-scrollbar { width: 8px; height: 8px; }
+    .code-card pre::-webkit-scrollbar-thumb { background: #22305a; border-radius: 4px; }
+    .k { color: #c084fc; } .f { color: #60a5fa; } .s { color: #86efac; } .c { color: #64748b; font-style: italic; }
+    .n { color: #fbbf24; }
+    .tag { display: inline-block; font-size: .72rem; padding: 3px 10px; border-radius: 999px; font-weight: 700; margin-right: 6px; vertical-align: middle; }
+    .tag.trigger { background: rgba(236,72,153,.18); color: #f9a8d4; }
+    .tag.func { background: rgba(99,102,241,.2); color: #c7d2fe; }
+    .tag.proc { background: rgba(20,184,166,.2); color: #99f6e4; }
+    .tag.cursor { background: rgba(234,179,8,.2); color: #fde68a; }
+    .tag.mongo { background: rgba(52,211,153,.2); color: #a7f3d0; }
+
+    /* ---------- Diagramas ---------- */
+    .diagram { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .step-pill { padding: 12px 16px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-border); font-size: .9rem; line-height: 1.4; }
+    .step-pill small { color: var(--muted); }
+    .step-pill.hot { border-color: var(--amber); box-shadow: 0 0 22px rgba(251,191,36,.25); animation: glow 2s ease-in-out infinite; }
+    @keyframes glow { 0%,100% { box-shadow: 0 0 10px rgba(251,191,36,.15); } 50% { box-shadow: 0 0 26px rgba(251,191,36,.45); } }
+    .attempts { display: flex; gap: 12px; }
+    .attempts span { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800;
+      border: 2px solid var(--glass-border); background: var(--glass); }
+    .slide.active .attempts span { animation: fill .5s var(--ease) both; }
+    .slide.active .attempts span:nth-child(1) { animation-delay: .3s; }
+    .slide.active .attempts span:nth-child(2) { animation-delay: .6s; }
+    .slide.active .attempts span:nth-child(3) { animation-delay: .9s; border-color: var(--rose); color: #fecdd3; background: rgba(251,113,133,.15); }
+    @keyframes fill { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* ---------- Mapa y cierre ---------- */
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; width: 100%; }
+    .summary .box b { display: block; margin-bottom: 4px; }
+    .summary .box span { color: var(--muted); font-size: .9rem; }
+    .closing .wrap { align-items: center; text-align: center; }
+    .closing .lead { margin: 0 auto; }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 900px) {
+      .slide { padding: 48px 5vw 110px; }
+      .info { grid-template-columns: 1fr; }
+      .stage { flex-direction: column; }
+      .stage.open .screen { flex: 0 0 auto; }
+      .stage.open .code { margin-left: 0; margin-top: 16px; }
+      .code-card pre { max-height: 46vh; }
+      .controls { font-size: .85rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="blobs"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div class="progress" id="progress"></div>
+
+<main class="deck" id="deck">
+
+  <!-- 1. PORTADA -->
+  <section class="slide cover active" data-title="Inicio">
+    <div class="wrap">
+      <div class="orbit"><span></span><i></i><em>PC</em></div>
+      <div class="kicker">Taller de Base de Datos · Evaluación Final Transversal</div>
+      <h1 class="gradient-text">ParkControl</h1>
+      <p class="sub">Cómo la aplicación se conecta con Oracle, MongoDB e IA</p>
+      <div class="team">
+        <div class="member"><b>Vicente Hernández</b><span>Integrante</span></div>
+        <div class="member"><b>Diego Soto</b><span>Integrante</span></div>
+      </div>
+      <p class="course">Taller de Base de Datos</p>
+    </div>
+  </section>
+
+  <!-- 2. ARQUITECTURA -->
+  <section class="slide" data-title="Arquitectura">
+    <div class="wrap">
+      <div class="kicker">01 · Flujo general</div>
+      <h2>De la pantalla a la base de datos</h2>
+      <p class="lead">React no toca las bases de datos. Toda petición pasa por la API en Laravel, que decide si el dato va a Oracle (negocio) o a MongoDB (evidencia).</p>
+      <div class="flow">
+        <div class="node react"><b>React</b><small>Interfaz · SPA</small></div>
+        <div class="arrow">→</div>
+        <div class="node api"><b>Laravel API</b><small>Rutas · Sanctum · roles</small></div>
+        <div class="arrow d2">→</div>
+        <div class="node oracle"><b>Oracle XE 21c</b><small>Tablas · triggers · función<br>procedimiento · paquete · cursor</small></div>
+        <div class="node mongo"><b>MongoDB 7</b><small>Incidencias · inferencias</small></div>
+      </div>
+      <div class="info">
+        <div class="box what"><h4>Qué es</h4><p>Cada acción del usuario dispara una llamada HTTP que termina en un objeto de base de datos o en una colección.</p></div>
+        <div class="box why"><h4>Por qué así</h4><p>La API centraliza las reglas de acceso y permite cambiar la base sin tocar la interfaz.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. LOGIN -->
+  <section class="slide" data-title="Login" data-split>
+    <div class="wrap">
+      <div class="kicker">02 · Login</div>
+      <h2>Iniciar sesión</h2>
+      <p class="lead">El usuario escribe su correo y contraseña. La API valida la cuenta y registra cada intento en Oracle. Pulsa → para ver el código.</p>
+      <div class="stage">
+        <div class="screen shot">
+          <div class="bar"><i></i><i></i><i></i><span>localhost:5173 / login</span></div>
+          <img src="img/login.png" alt="Pantalla de login" onerror="this.remove()" />
+          <div class="body">
+            <div class="field label">Correo</div>
+            <div class="field">admin@parkcontrol.cl</div>
+            <div class="field label">Contraseña</div>
+            <div class="field">••••••••••</div>
+            <div class="btn">Ingresar</div>
+            <span class="chip bad">Intentos restantes: 2</span>
+          </div>
+        </div>
+        <div class="code">
+          <div class="code-card">
+            <div class="head"><b>AuthController.php → login()</b><span>API</span></div>
+            <pre><span class="c">// 1. Buscar al usuario y revisar si está bloqueado</span>
+<span class="k">$usuario</span> = Usuario::<span class="f">where</span>(<span class="s">'correo'</span>, <span class="k">$correo</span>)-&gt;<span class="f">first</span>();
+<span class="k">if</span> ($usuario?-&gt;<span class="f">estaBloqueado</span>()) {
+    <span class="f">registrarIntento</span>($request, $usuario, <span class="n">false</span>);
+    <span class="k">return</span> <span class="f">respuestaBloqueada</span>($usuario);   <span class="c">// 423</span>
+}
+
+<span class="c">// 2. Contraseña incorrecta: se registra el fallo</span>
+<span class="k">if</span> (! Hash::<span class="f">check</span>($contrasena, $usuario-&gt;contrasena)) {
+    <span class="f">registrarIntento</span>($request, $usuario, <span class="n">false</span>);  <span class="c">// INSERT → trigger</span>
+    <span class="k">return</span> <span class="f">response</span>()-&gt;json([...], <span class="n">401</span>);
+}
+
+<span class="c">// 3. Login correcto: se registra el éxito y se emite el token</span>
+<span class="f">registrarIntento</span>($request, $usuario, <span class="n">true</span>);
+<span class="k">$token</span> = $usuario-&gt;<span class="f">createToken</span>(<span class="s">'parkcontrol-spa'</span>)-&gt;plainTextToken;</pre>
+          </div>
+        </div>
+      </div>
+      <div class="info">
+        <div class="box what"><h4>Qué hace</h4><p>Valida correo y contraseña, registra el intento en <code>intento_login</code> y devuelve un token Bearer de Sanctum.</p></div>
+        <div class="box why"><h4>Por qué se usó</h4><p>Cada intento debe quedar guardado para que el trigger pueda contarlos. La API no decide el bloqueo: lo decide Oracle.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. TRIGGER DE BLOQUEO -->
+  <section class="slide" data-title="Trigger de bloqueo" data-split>
+    <div class="wrap">
+      <div class="kicker">03 · Trigger</div>
+      <h2><span class="tag trigger">TRIGGER</span> Bloqueo tras 3 intentos</h2>
+      <p class="lead">Cada fila insertada en <code>intento_login</code> dispara el trigger. Cuenta los fallos desde el último éxito dentro de 15 minutos y bloquea al llegar a 3.</p>
+      <div class="stage">
+        <div class="screen">
+          <div class="attempts"><span>1</span><span>2</span><span>3</span></div>
+          <div class="diagram" style="margin-top:18px">
+            <div class="step-pill">INSERT intento_login</div>
+            <div>→</div>
+            <div class="step-pill hot">trg_intento_login_bloqueo</div>
+            <div>→</div>
+            <div class="step-pill">usuario.bloqueado = 1</div>
+          </div>
+          <p class="lead" style="font-size:.95rem;margin-top:14px">Al tercer fallo la cuenta queda bloqueada y el login responde <b>423</b>.</p>
+        </div>
+        <div class="code">
+          <div class="code-card">
+            <div class="head"><b>schema.sql · trg_intento_login_bloqueo</b><span>Oracle</span></div>
+            <pre><span class="k">CREATE OR REPLACE TRIGGER</span> <span class="f">trg_intento_login_bloqueo</span>
+<span class="k">FOR INSERT ON</span> intento_login
+<span class="k">COMPOUND TRIGGER</span>
+    <span class="c">-- AFTER EACH ROW: guarda el idUsuario de cada fila insertada</span>
+    <span class="k">AFTER EACH ROW IS</span> ... <span class="k">END AFTER EACH ROW</span>;
+
+    <span class="c">-- AFTER STATEMENT: decide el bloqueo una sola vez</span>
+    <span class="k">AFTER STATEMENT IS</span>
+        <span class="c">-- ventana de 15 minutos o desde el último éxito</span>
+        v_desde := SYSTIMESTAMP - INTERVAL <span class="s">'15'</span> MINUTE;
+
+        <span class="k">SELECT</span> <span class="f">COUNT</span>(*) <span class="k">INTO</span> v_fallos
+          <span class="k">FROM</span> intento_login
+         <span class="k">WHERE</span> idUsuario = v_id <span class="k">AND</span> exitoso = <span class="n">0</span> <span class="k">AND</span> creadoEn &gt; v_desde;
+
+        <span class="k">UPDATE</span> usuario
+           <span class="k">SET</span> intentosFallidos = <span class="f">LEAST</span>(v_fallos, <span class="n">3</span>),
+               bloqueado = <span class="k">CASE WHEN</span> v_fallos &gt;= <span class="n">3</span> <span class="k">THEN</span> <span class="n">1</span> <span class="k">END</span>
+         <span class="k">WHERE</span> idUsuario = v_id;
+    <span class="k">END AFTER STATEMENT</span>;
+<span class="k">END</span> trg_intento_login_bloqueo;</pre>
+          </div>
+        </div>
+      </div>
+      <div class="info">
+        <div class="box what"><h4>Para qué sirve</h4><p>Bloquea la cuenta automáticamente después de tres fallos, sin importar qué aplicación escriba en la tabla.</p></div>
+        <div class="box why"><h4>Por qué un trigger</h4><p>La regla de seguridad queda en la base, no en PHP. Así no puede saltarse aunque cambie el código de la API. Es un <i>compound trigger</i> para decidir una vez por sentencia.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. FUNCIÓN: ESTIMAR -->
+  <section class="slide" data-title="Función: estimar tarifa" data-split>
+    <div class="wrap">
+      <div class="kicker">04 · Función</div>
+      <h2><span class="tag func">FUNCIÓN</span> Estimar la tarifa</h2>
+      <p class="lead">Al registrar la salida, el operador ve el monto estimado. Lo calcula <code>fn_calcular_tarifa</code> en Oracle.</p>
+      <div class="stage">
+        <div class="screen shot">
+          <div class="bar"><i></i><i></i><i></i><span>localhost:5173 / recepcion</span></div>
+          <div class="body">
+            <div class="field label">Ingreso · Ejemplo</div>
+            <div class="field">Días de estadía: <b>3</b></div>
+            <div class="field">Categoría: <b>SEDAN</b> · Lavado: <b>Sí</b></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px">
+              <div>
+                <div style="color:var(--muted);font-size:.75rem">Total estimado</div>
+                <div style="font-size:1.7rem;font-weight:800;color:#6ee7b7">$21.000</div>
+              </div>
+              <span class="chip ok">origen: Oracle fn_calcular_tarifa</span>
+            </div>
+          </div>
+        </div>
+        <div class="code">
+          <div class="code-card">
+            <div class="head"><b>schema.sql · fn_calcular_tarifa</b><span>Oracle</span></div>
+            <pre><span class="k">CREATE OR REPLACE FUNCTION</span> <span class="f">fn_calcular_tarifa</span> (
+    p_dias            <span class="k">NUMBER</span>,
+    p_categoria       <span class="k">NUMBER</span>,
+    p_muy_sucio       <span class="k">NUMBER</span>,
+    p_servicio_lavado <span class="k">NUMBER DEFAULT NULL</span>
+) <span class="k">RETURN NUMBER IS</span>
+    v_dias    <span class="k">NUMBER</span> := <span class="f">GREATEST</span>(<span class="n">1</span>, <span class="f">NVL</span>(p_dias, <span class="n">1</span>));
+<span class="k">BEGIN</span>
+    <span class="c">-- 1. Estadía: precio según el tramo de días</span>
+    <span class="k">SELECT</span> ... <span class="k">INTO</span> v_estadia
+      <span class="k">FROM</span> tarifa_estadia
+     <span class="k">WHERE</span> v_dias <span class="k">BETWEEN</span> desdeDia <span class="k">AND</span> hastaDia;
+
+    <span class="c">-- 2. Servicio de lavado según categoría (y si está muy sucio)</span>
+    <span class="k">SELECT</span> ... <span class="k">INTO</span> v_servicio
+      <span class="k">FROM</span> tarifa_servicio_lavado
+     <span class="k">WHERE</span> idCategoriaServicio = p_categoria;
+
+    <span class="k">RETURN</span> <span class="f">ROUND</span>(v_estadia + v_servicio, <span class="n">2</span>);
+<span class="k">END</span>;</pre>
+          </div>
+        </div>
+      </div>
+      <div class="info">
+        <div class="box what"><h4>Para qué sirve</h4><p>Devuelve un monto a partir de parámetros: días, categoría del vehículo, si está muy sucio y el servicio de lavado.</p></div>
+        <div class="box why"><h4>Por qué una función</h4><p>Las tarifas viven en tablas configurables. La función concentra la regla en un solo lugar y la API la reutiliza para estimar la tarifa.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. PROCEDIMIENTO: COBRAR -->
+  
+<section class="slide" data-title="Fotos opcionales en Incidencias" data-split>
+    <div class="wrap">
+      <div class="kicker">05 · Fotos opcionales</div>
+      <h2><span class="tag mongo">MONGODB</span> Fotos opcionales en Incidencias</h2>
+      <p class="lead">Una incidencia puede incluir fotos de lo ocurrido. Se guardan como un arreglo opcional <code>fotos</code> dentro del documento; los documentos antiguos que no tienen ese campo siguen funcionando.</p>
+      <div class="stage">
+        <div class="screen shot">
+          <div class="bar"><i></i><i></i><i></i><span>localhost:5173 / incidencias · nueva incidencia</span></div>
+          <div class="body">
+            <div class="field label">Nueva incidencia</div>
+            <div class="field">Tipo: Daño en vehículo</div>
+            <div class="field">Estado: <span class="chip warn" style="align-self:auto">EN REVISIÓN</span></div>
+            <div class="field label">Fotos (opcional)</div>
+            <div class="btn">Elegir archivos</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <span class="chip ok">Hasta 5 fotos</span><span class="chip">JPG · PNG · WEBP</span><span class="chip">10 MB c/u</span>
+            </div>
+            <span class="chip ok">Solo lo usa el rol Recepcionista</span>
+          </div>
+        </div>
+        <div class="code">
+          <div class="code-card">
+            <div class="head"><b>IncidenciaRequest.php + documento MongoDB</b><span>Validación → evidencia</span></div>
+            <pre><span class="c">// Hasta 5 imágenes, 10 MB cada una</span>
+<span class="s">'fotos'</span>   =&gt; [<span class="s">'nullable'</span>, <span class="s">'array'</span>, <span class="s">'max:5'</span>],
+<span class="s">'fotos.*'</span> =&gt; [<span class="s">'image'</span>, <span class="s">'mimes:jpg,jpeg,png,webp'</span>, <span class="s">'max:10240'</span>],
+
+<span class="c">// Documento guardado en la colección incidencias</span>
+{
+  <span class="s">"tipo"</span>: <span class="s">"danio"</span>,
+  <span class="s">"estado"</span>: <span class="s">"en_revision"</span>,
+  <span class="s">"fotos"</span>: [
+    <span class="s">"incidencias/archivo.jpg"</span>
+  ]
+}</pre>
+          </div>
+        </div>
+      </div>
+      <div class="info">
+        <div class="box what"><h4>Al editar</h4><p>Se conservan las fotos actuales; se pueden agregar nuevas y quitar las existentes. Si una incidencia antigua no tiene fotos, se sigue leyendo sin problema.</p></div>
+        <div class="box why"><h4>Al eliminar</h4><p>El backend borra también los archivos del storage. Las fotos son opcionales: la incidencia puede existir sin ninguna imagen.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. TRIGGER DE RESPALDO -->
+  <section class="slide" data-title="Trigger de respaldo" data-split>
+    <div class="wrap">
+      <div class="kicker">06 · Trigger</div>
+      <h2><span class="tag trigger">TRIGGER</span> Respaldo al cerrar</h2>
+      <p class="lead">Cuando un ingreso pasa a <i>cerrado</i>, el trigger encola una solicitud diaria en <code>backup_control</code>. Un script externo procesa las solicitudes pendientes y ejecuta Data Pump.</p>
+      <div class="stage">
+        <div class="screen" style="display:flex;flex-direction:column;gap:18px">
+          <div class="diagram">
+            <div class="step-pill">UPDATE ingreso<br><small>estado → cerrado</small></div>
+            <div>→</div>
+            <div class="step-pill hot">trg_backup_cierre_ingreso</div>
+            <div>→</div>
+            <div class="step-pill">backup_control<br><small>estado: pendiente</small></div>
+          </div>
+          <div class="shot">
+            <div class="bar"><i></i><i></i><i></i><span>backup_control</span></div>
+            <div class="body">
+              <table class="mini">
+                <tr><th style="width:16%">idBackup</th><th>motivo</th><th style="width:16%">idIngreso</th><th style="width:28%">estado</th></tr>
+                <tr><td>12</td><td>Cierre de ingreso 45</td><td>45</td><td><span class="chip warn">pendiente</span></td></tr>
+                <tr><td>13</td><td>Cierre de ingreso 46</td><td>46</td><td><span class="chip warn">pendiente</span></td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="code">
+          <div class="code-card">
+            <div class="head"><b>014_backup_trigger.sql</b><span>Oracle</span></div>
+            <pre><span class="k">CREATE OR REPLACE TRIGGER</span> <span class="f">trg_backup_cierre_ingreso</span>
+<span class="k">AFTER UPDATE OF</span> estado <span class="k">ON</span> ingreso
+<span class="k">FOR EACH ROW</span>
+<span class="k">WHEN</span> (NEW.estado = <span class="s">'cerrado'</span> <span class="k">AND</span> OLD.estado &lt;&gt; <span class="s">'cerrado'</span>)
+<span class="k">BEGIN</span>
+    pkg_parkcontrol.<span class="f">solicitar_backup</span>(
+        <span class="s">'Cierre de ingreso '</span> || :NEW.idIngreso,
+        :NEW.idIngreso
+    );
+<span class="k">END</span>;</pre>
+          </div>
+        </div>
+      </div>
+      <div class="info">
+        <div class="box what"><h4>Para qué sirve</h4><p>Registra que cada cierre de ingreso debe respaldarse. La solicitud queda en <code>backup_control</code> con estado <i>pendiente</i> y el motivo y el ingreso asociados.</p></div>
+        <div class="box why"><h4>Por qué un trigger</h4><p>El cierre puede venir de la API, de SQL manual o de otra aplicación. Como el trigger vive en la base, la solicitud se registra siempre, sin depender de que alguien la pida.</p></div>
+        <div class="box when"><h4>Cuándo se dispara</h4><p><b>AFTER UPDATE OF estado</b>: después de cambiar el estado. <b>FOR EACH ROW</b>: una vez por cada ingreso modificado. <b>WHEN</b>: solo si el estado pasa a <i>cerrado</i> desde otro valor, así no se duplica si ya estaba cerrado.</p></div>
+        <div class="box how"><h4>Ejecución actual</h4><p>El script <code>backup_oracle.ps1</code> consume las solicitudes pendientes y ejecuta Data Pump. El índice único <code>UQ_BACKUP_DIARIO</code> permite solo una solicitud por día. El trigger encola; no ejecuta <code>expdp</code> por sí mismo.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. CURSOR: OCUPACIÓN -->
+  
+<section class="slide" data-title="Procedimiento + cursor: ocupación" data-split>
+    <div class="wrap">
+      <div class="kicker">07 · Procedimiento + cursor</div>
+      <h2><span class="tag proc">PROCEDIMIENTO</span> <span class="tag cursor">CURSOR</span> Ocupación por fila</h2>
+      <p class="lead">El panel de Jefatura muestra barras de ocupación por fila. Los datos vienen de un <code>SYS_REFCURSOR</code> que Oracle devuelve a la API y alimenta <code>JefaturaController::resumen</code>.</p>
+      <div class="stage">
+        <div class="screen shot">
+          <div class="bar"><i></i><i></i><i></i><span>localhost:5173 / jefatura</span></div>
+          <div class="body">
+            <table class="mini">
+              <tr><th style="width:30%">Fila</th><th style="width:16%">Ocup.</th><th style="width:16%">Libres</th><th>Ocupación</th></tr>
+              <tr><td>A</td><td>1</td><td>19</td><td><div class="bar-fill"><span style="width:5%"></span></div></td></tr>
+              <tr><td>E</td><td>0</td><td>16</td><td><div class="bar-fill"><span style="width:0%"></span></div></td></tr>
+              <tr><td>F</td><td>0</td><td>16</td><td><div class="bar-fill"><span style="width:0%"></span></div></td></tr>
+              <tr><td>G</td><td>0</td><td>16</td><td><div class="bar-fill"><span style="width:0%"></span></div></td></tr>
+              <tr><td>L</td><td>0</td><td>16</td><td><div class="bar-fill"><span style="width:0%"></span></div></td></tr>
+              <tr><td>SEGUNDO PATIO</td><td>0</td><td>16</td><td><div class="bar-fill"><span style="width:0%"></span></div></td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="code">
+          <div class="code-card">
+            <div class="head"><b>pr_ocupacion_filas → JefaturaController</b><span>Oracle → API</span></div>
+            <pre><span class="k">CREATE OR REPLACE PROCEDURE</span> <span class="f">pr_ocupacion_filas</span> (
+    p_cursor <span class="k">OUT SYS_REFCURSOR</span>
+) <span class="k">IS BEGIN</span>
+    <span class="k">OPEN</span> p_cursor <span class="k">FOR</span>
+        <span class="k">SELECT</span> f.fila, f.capacidadTotal,
+               <span class="f">COUNT</span>(i.idIngreso) <span class="k">AS</span> ocupadas,
+               <span class="f">GREATEST</span>(<span class="n">0</span>, f.capacidadTotal - <span class="f">COUNT</span>(i.idIngreso)) <span class="k">AS</span> libres
+          <span class="k">FROM</span> fila f
+          <span class="k">LEFT JOIN</span> ingreso i
+            <span class="k">ON</span> i.idFilaEstacionamiento = f.idFila
+           <span class="k">AND</span> i.fechaTermino <span class="k">IS NULL</span>
+         <span class="k">GROUP BY</span> f.idFila, f.fila, f.capacidadTotal
+         <span class="k">ORDER BY</span> f.fila;
+<span class="k">END</span>;
+
+<span class="c">// JefaturaController.php → resumen()</span>
+<span class="k">return</span> $this-&gt;objetosOracle-&gt;<span class="f">ocupacionFilas</span>();   <span class="c">// executeProcedureWithCursor</span></pre>
+          </div>
+        </div>
+      </div>
+      <div class="info">
+        <div class="box what"><h4>Para qué sirve</h4><p>Devuelve la ocupación calculada por fila; la API pinta esas barras en Jefatura.</p></div>
+        <div class="box why"><h4>Por qué procedimiento + cursor</h4><p>Oracle calcula el conjunto y lo entrega como <code>SYS_REFCURSOR</code>. Laravel no arma la consulta; solo consume el resultado.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. MONGODB CRUD -->
+  
+<section class="slide" data-title="MongoDB: incidencias" data-split>
+    <div class="wrap">
+      <div class="kicker">08 · MongoDB</div>
+      <h2><span class="tag mongo">MONGODB</span> Incidencias (CRUD + fotos)</h2>
+      <p class="lead">La pantalla <code>/incidencias</code> está disponible solo para el rol Recepcionista. Las incidencias se guardan como documentos en MongoDB y pueden incluir fotos opcionales.</p>
+      <div class="stage">
+        <div class="screen shot">
+          <div class="bar"><i></i><i></i><i></i><span>localhost:5173 / incidencias · solo Recepcionista</span></div>
+          <div class="body">
+            <table class="mini">
+              <tr><th style="width:22%">Patente</th><th>Descripción</th><th style="width:16%">Fotos</th><th style="width:24%">Estado</th></tr>
+              <tr><td>HXTR21</td><td>Rayón en puerta trasera</td><td><span class="chip ok">1 foto</span></td><td><span class="chip warn">en revisión</span></td></tr>
+              <tr><td>TST789</td><td>Vehículo chocado</td><td><span class="chip">—</span></td><td><span class="chip warn">en revisión</span></td></tr>
+              <tr><td>BBBB12</td><td>Derrame de aceite limpio</td><td><span class="chip">—</span></td><td><span class="chip ok">resuelta</span></td></tr>
+            </table>
+            <div class="btn" style="margin-top:6px">+ Nueva incidencia</div>
+          </div>
+        </div>
+        <div class="code">
+          <div class="code-card">
+            <div class="head"><b>IncidenciaController.php</b><span>Laravel → MongoDB</span></div>
+            <pre><span class="c">// Módulo visible solo para Recepcionista</span>
+<span class="c">// CREAR · POST /api/incidencias</span>
+<span class="k">$incidencia</span> = Incidencia::<span class="f">create</span>($datos);       <span class="c">// insertOne</span>
+
+<span class="c">// CONSULTAR · GET /api/incidencias</span>
+Incidencia::<span class="f">orderByDesc</span>(<span class="s">'created_at'</span>)-&gt;<span class="f">get</span>();   <span class="c">// find + sort</span>
+
+<span class="c">// ACTUALIZAR · PUT /api/incidencias/{id}</span>
+$incidencia = Incidencia::<span class="f">find</span>($id);
+$incidencia-&gt;<span class="f">fill</span>($datos);
+$incidencia-&gt;<span class="f">save</span>();                          <span class="c">// updateOne</span>
+
+<span class="c">// ELIMINAR · DELETE /api/incidencias/{id}</span>
+$incidencia = Incidencia::<span class="f">find</span>($id);
+$incidencia-&gt;<span class="f">delete</span>();                        <span class="c">// deleteOne</span></pre>
+          </div>
+        </div>
+      </div>
+      <div class="info">
+        <div class="box what"><h4>Para qué sirve</h4><p>Registra novedades del patio con evidencia flexible. Cada incidencia puede incluir fotos opcionales sin cambiar un esquema rígido.</p></div>
+        <div class="box why"><h4>Por qué MongoDB</h4><p>Son datos de evidencia, no transaccionales. Si MongoDB falla, la operación en Oracle sigue funcionando.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. MAPA RESUMEN -->
+  
+<section class="slide" data-title="IA de inspección" data-split>
+    <div class="wrap">
+      <div class="kicker">09 · IA de inspección</div>
+      <h2><span class="tag func">IA</span> Detección asistida en la inspección</h2>
+      <p class="lead">FastAPI + YOLO analiza la foto del vehículo y devuelve detecciones. La decisión sigue siendo humana: el sistema guarda evidencia y no entrena ni reentrena modelos.</p>
+      <div class="stage">
+        <div class="screen shot">
+          <div class="bar"><i></i><i></i><i></i><span>localhost:5173 / inspección · foto</span></div>
+          <div class="body">
+            <div class="field label">Resultado de la inferencia</div>
+            <div class="field">Modelo: carDD-autoPS-v3</div>
+            <div class="field">Detección: tire_flat · 95,4%</div>
+            <div class="field">bbox: [609.48, 299.09, 891.98, 573.41]</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <span class="chip ok">inferencias_danio</span><span class="chip">solo inferencia</span>
+            </div>
+            <span class="chip warn">Si MongoDB falla, la operación continúa</span>
+          </div>
+        </div>
+        <div class="code">
+          <div class="code-card">
+            <div class="head"><b>FotoInspeccionController.php</b><span>API → YOLO → MongoDB</span></div>
+            <pre><span class="c">// 1. La foto se guarda en Oracle</span>
+<span class="k">$foto</span> = InspeccionFoto::<span class="f">create</span>($datos);
+
+<span class="c">// 2. FastAPI analiza la imagen</span>
+<span class="k">$resultado</span> = Http::<span class="f">post</span>(<span class="s">'/predict'</span>, [...]);
+
+<span class="c">// 3. La evidencia se guarda en MongoDB</span>
+<span class="k">InferenciaDanio</span>::<span class="f">create</span>([
+  <span class="s">'idFoto'</span> =&gt; $foto-&gt;idFoto,
+  <span class="s">'detecciones'</span> =&gt; $resultado-&gt;detecciones,
+]);
+
+<span class="c">// 4. El fallo de Mongo no bloquea la operación</span>
+<span class="k">try</span> { ... } <span class="k">catch</span> (Throwable $e) { <span class="f">report</span>($e); }</pre>
+          </div>
+        </div>
+      </div>
+      <div class="info">
+        <div class="box what"><h4>Solo inferencia</h4><p>El proyecto usa un modelo preentrenado y no entrena ni reentrena dentro de la aplicación.</p></div>
+        <div class="box why"><h4>Degradación controlada</h4><p>Si MongoDB falla, se registra la excepción y la inspección/operación principal sigue su curso. No hay una transacción distribuida con Oracle.</p></div>
+      </div>
+    </div>
+  </section>
+<section class="slide" data-title="Resumen de objetos">
+    <div class="wrap">
+      <div class="kicker">10 · Mapa</div>
+      <h2>Qué objeto se activa con cada acción</h2>
+      <div class="box full" style="padding:0;overflow:hidden">
+        <table class="mini" style="font-size:.92rem">
+          <tr><th style="padding:14px 12px;width:30%">Acción del usuario</th><th style="width:36%">Objeto</th><th style="width:12%">Motor</th><th>Efecto</th></tr>
+          <tr><td style="padding:12px">Iniciar sesión (3 fallos)</td><td style="padding:12px"><span class="tag trigger">trigger</span>trg_intento_login_bloqueo</td><td style="padding:12px">Oracle</td><td style="padding:12px">Cuenta bloqueada</td></tr>
+          <tr><td style="padding:12px">Estimar tarifa</td><td style="padding:12px"><span class="tag func">función</span>fn_calcular_tarifa</td><td style="padding:12px">Oracle</td><td style="padding:12px">Monto estimado</td></tr>
+          <tr><td style="padding:12px">Ver ocupación por fila</td><td style="padding:12px"><span class="tag proc">procedimiento</span><span class="tag cursor">cursor</span>pr_ocupacion_filas</td><td style="padding:12px">Oracle</td><td style="padding:12px">Barras de Jefatura</td></tr>
+          <tr><td style="padding:12px">Cierre de ingreso</td><td style="padding:12px"><span class="tag trigger">trigger</span>trg_backup_cierre_ingreso</td><td style="padding:12px">Oracle</td><td style="padding:12px">Respaldo pendiente</td></tr>
+          <tr><td style="padding:12px">Gestionar incidencias</td><td style="padding:12px"><span class="tag mongo">CRUD</span>colección incidencias + fotos</td><td style="padding:12px">MongoDB</td><td style="padding:12px">Lista y cambios en pantalla</td></tr>
+          <tr><td style="padding:12px">Inferir daños</td><td style="padding:12px"><span class="tag func">IA</span>POST /predict → inferencias_danio</td><td style="padding:12px">YOLO / Mongo</td><td style="padding:12px">Detecciones guardadas</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11. CIERRE -->
+  <section class="slide closing" data-title="Cierre">
+    <div class="wrap">
+      <div class="orbit"><span></span><i></i><em>PC</em></div>
+      <div class="kicker">Gracias</div>
+      <h2 class="gradient-text">ParkControl</h2>
+      <p class="lead">Oracle guarda lo que no puede fallar: ingresos, tarifas, ocupación y bloqueos. MongoDB guarda la evidencia flexible del patio: incidencias, fotos e inferencias. La API conecta ambos mundos con reglas claras.</p>
+      <div class="summary">
+        <div class="box what"><b>Seguridad en la base</b><span>El bloqueo de cuentas vive en un trigger.</span></div>
+        <div class="box why"><b>Reglas en un solo lugar</b><span>La tarifa se calcula con una función.</span></div>
+        <div class="box when"><b>Ocupación calculada</b><span>El procedimiento devuelve un cursor con la ocupación por fila.</span></div>
+        <div class="box how"><b>Evidencia flexible</b><span>Incidencias con fotos e inferencias YOLO viven en MongoDB.</span></div>
+      </div>
+      <p class="course">Vicente Hernández · Diego Soto</p>
+    </div>
+  </section>
+
+</main>
+
+<nav class="controls" aria-label="Controles de presentación">
+  <button id="prev" type="button">← Anterior</button>
+  <div class="dots" id="dots"></div>
+  <span class="counter" id="counter">1 / 11</span>
+  <button id="next" type="button">Siguiente →</button>
+</nav>
+
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var dotsBox = document.getElementById('dots');
+    var counter = document.getElementById('counter');
+    var progress = document.getElementById('progress');
+    var prevBtn = document.getElementById('prev');
+    var nextBtn = document.getElementById('next');
+    var current = 0;
+
+    slides.forEach(function (s, i) {
+      Array.prototype.forEach.call(s.querySelectorAll('.wrap > *'), function (el, j) {
+        el.style.setProperty('--i', j);
+      });
+      var d = document.createElement('div');
+      d.className = 'dot' + (i === 0 ? ' on' : '');
+      d.title = s.getAttribute('data-title') || ('Diapositiva ' + (i + 1));
+      d.addEventListener('click', function () { go(i); });
+      dotsBox.appendChild(d);
+    });
+
+    function stageOf(slide) { return slide.querySelector('.stage'); }
+    function isOpen(slide) { var st = stageOf(slide); return !!st && st.classList.contains('open'); }
+
+    function render() {
+      slides.forEach(function (s, i) {
+        s.classList.toggle('active', i === current);
+        s.classList.toggle('prev', i < current);
+      });
+      Array.prototype.forEach.call(dotsBox.children, function (d, i) {
+        d.classList.toggle('on', i === current);
+      });
+      counter.textContent = (current + 1) + ' / ' + slides.length;
+      progress.style.width = ((current + 1) / slides.length * 100) + '%';
+      prevBtn.disabled = current === 0;
+      nextBtn.textContent = current === slides.length - 1 ? 'Fin' : 'Siguiente →';
+      nextBtn.disabled = current === slides.length - 1;
+    }
+
+    function go(i) {
+      if (i < 0 || i >= slides.length) return;
+      current = i;
+      var st = stageOf(slides[current]);
+      if (st && slides[current].hasAttribute('data-split')) st.classList.remove('open');
+      render();
+    }
+
+    function nextStep() {
+      var s = slides[current];
+      if (s.hasAttribute('data-split') && !isOpen(s)) {
+        stageOf(s).classList.add('open');
+        return;
+      }
+      go(current + 1);
+    }
+
+    function prevStep() {
+      var s = slides[current];
+      if (s.hasAttribute('data-split') && isOpen(s)) {
+        stageOf(s).classList.remove('open');
+        return;
+      }
+      go(current - 1);
+    }
+
+    nextBtn.addEventListener('click', nextStep);
+    prevBtn.addEventListener('click', prevStep);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); nextStep(); }
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevStep(); }
+      if (e.key === 'Home') go(0);
+      if (e.key === 'End') go(slides.length - 1);
+    });
+
+    var startX = null;
+    document.addEventListener('touchstart', function (e) { startX = e.touches[0].clientX; }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (startX === null) return;
+      var dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 50) (dx < 0 ? nextStep : prevStep)();
+      startX = null;
+    });
+
+    render();
+  })();
+</script>
+
+</body>
+</html>
