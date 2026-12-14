@@ -14,6 +14,25 @@ if ([string]::IsNullOrWhiteSpace($SystemPassword)) {
     throw "Define ORACLE_SYSTEM_PASSWORD antes de ejecutar el respaldo."
 }
 
+$consultaPendientes = @"
+SET HEADING OFF FEEDBACK OFF PAGESIZE 0
+ALTER SESSION SET CURRENT_SCHEMA = PARKCONTROL;
+SELECT COUNT(*) FROM backup_control WHERE estado = 'pendiente';
+EXIT;
+"@
+
+$textoPendientes = ($consultaPendientes | docker exec -i $Container sqlplus -s "$SystemUser/$SystemPassword@//localhost:1521/$ServiceName" 2>&1) -join "`n"
+$pendientes = 0
+foreach ($linea in ($textoPendientes -split "`n")) {
+    $limpia = $linea.Trim()
+    if ($limpia -match '^\d+$') { $pendientes = [int]$limpia }
+}
+
+if ($pendientes -eq 0) {
+    Write-Host "No hay solicitudes de respaldo pendientes. No se genera un nuevo dump."
+    exit 0
+}
+
 New-Item -ItemType Directory -Force -Path $HostDirectory | Out-Null
 
 # Data Pump necesita un directorio Oracle dentro del contenedor.

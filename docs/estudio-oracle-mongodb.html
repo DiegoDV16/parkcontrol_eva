@@ -225,7 +225,7 @@ dialog img{max-width:92vw;max-height:86vh;display:block;margin:auto}
           <tr><td>Tarifas</td><td><code>tipo_servicio_lavado</code></td><td>Tipos de lavado.</td></tr>
           <tr><td>Tarifas</td><td><code>tarifa_servicio_lavado</code></td><td>Matriz categoría × lavado.</td></tr>
           <tr><td>Configuración</td><td><code>configuracion</code></td><td>Parámetros como la mensualidad.</td></tr>
-          <tr><td>Respaldo</td><td><code>backup_control</code></td><td>Solicitudes, estado y archivo del respaldo.</td></tr>
+          <tr><td>Respaldo</td><td><code>backup_control</code></td><td>Solicitud diaria, estado y archivo del respaldo.</td></tr>
         </tbody>
       </table>
     </div>
@@ -259,14 +259,22 @@ dialog img{max-width:92vw;max-height:86vh;display:block;margin:auto}
   <article class="card" style="margin-top:14px;border-color:#f0c8bb">
     <span class="tag coral">Trigger 3 · respaldo</span>
     <h3 style="margin-top:7px"><code>trg_backup_cierre_ingreso</code></h3>
-    <p class="small">Al cerrar un ingreso, inserta una solicitud en <code>backup_control</code>. No ejecuta <code>expdp</code> directamente: Oracle no permite lanzar comandos del sistema desde un trigger.</p>
+    <p class="small">Al cerrar un ingreso, inserta como máximo <strong>una solicitud por día</strong> en <code>backup_control</code>. No ejecuta <code>expdp</code> directamente: Oracle no permite lanzar comandos del sistema desde un trigger.</p>
+    <p class="tiny muted">El índice único <code>UQ_BACKUP_DIARIO</code> refuerza la regla: una solicitud por fecha, incluso con cierres concurrentes.</p>
     <div class="code"><code><span class="k">AFTER UPDATE OF</span> estado <span class="k">ON</span> ingreso
 <span class="k">FOR EACH ROW</span>
 <span class="k">WHEN</span> (NEW.estado=<span class="s">'cerrado'</span> <span class="k">AND</span> OLD.estado&lt;&gt;<span class="s">'cerrado'</span>)
+<span class="k">DECLARE</span>
+  v_existe <span class="k">NUMBER</span>;
 <span class="k">BEGIN</span>
-  pkg_parkcontrol.solicitar_backup(
-    <span class="s">'Cierre de ingreso '</span>||:NEW.idIngreso, :NEW.idIngreso
-  );
+  <span class="k">SELECT COUNT</span>(*) <span class="k">INTO</span> v_existe
+    <span class="k">FROM</span> backup_control
+   <span class="k">WHERE TRUNC</span>(solicitadoEn) = <span class="k">TRUNC</span>(<span class="k">CAST</span>(SYSTIMESTAMP <span class="k">AS DATE</span>));
+  <span class="k">IF</span> v_existe = 0 <span class="k">THEN</span>
+    pkg_parkcontrol.solicitar_backup(
+      <span class="s">'Cierre de ingreso '</span>||:NEW.idIngreso, :NEW.idIngreso
+    );
+  <span class="k">END IF</span>;
 <span class="k">END</span>;</code></div>
   </article>
 
@@ -304,19 +312,19 @@ dialog img{max-width:92vw;max-height:86vh;display:block;margin:auto}
 <section id="backup">
   <div class="kicker">05 · Respaldo</div>
   <h2>Trigger + Data Pump</h2>
-  <p class="sub">El trigger encola; el script de PowerShell ejecuta el respaldo real.</p>
+  <p class="sub">El trigger encola una vez al día; el script solo ejecuta Data Pump si hay una solicitud pendiente.</p>
   <div class="grid2">
     <div class="card"><h4>Flujo</h4><div class="flow">
-      <div class="step"><div class="num">1</div><p>Cierre de ingreso.</p></div>
+      <div class="step"><div class="num">1</div><p>Primer cierre del día.</p></div>
       <div class="step"><div class="num">2</div><p>Trigger inserta en <code>backup_control</code>.</p></div>
       <div class="step"><div class="num">3</div><p>Script ejecuta <code>expdp</code>.</p></div>
-      <div class="step"><div class="num">4</div><p>Copia <code>.dmp</code> y <code>.log</code>; marca completado.</p></div>
+      <div class="step"><div class="num">4</div><p>Copia <code>.dmp</code> y <code>.log</code>; marca completado. Si no hay pendientes, no genera otro dump.</p></div>
     </div></div>
     <div class="card"><h4>Ejecutar</h4>
       <div class="code"><code>$env:ORACLE_SYSTEM_PASSWORD=<span class="s">"***"</span>
 powershell.exe -ExecutionPolicy Bypass `
  -File backend/database/oracle/backup_oracle.ps1</code></div>
-      <p class="tiny muted" style="margin-top:7px">Programar con el Programador de tareas cada 15–30 minutos. No exportar dentro de cada cierre.</p>
+      <p class="tiny muted" style="margin-top:7px">Programar con el Programador de tareas cada 15–30 minutos. El script detecta si hay una solicitud pendiente; si no, termina sin generar otro dump.</p>
     </div>
   </div>
   <div class="callout warn"><b>Por qué no lo hace el trigger:</b> un trigger PL/SQL no puede ejecutar un binario del sistema como <code>expdp</code>. La solución correcta es encolar y procesar fuera de la transacción.</div>
@@ -429,6 +437,7 @@ powershell.exe -ExecutionPolicy Bypass `
       <li><a href="../backend/database/oracle/schema.sql">schema.sql</a></li>
       <li><a href="../backend/database/oracle/migrations/013_pkg_parkcontrol.sql">013_pkg_parkcontrol.sql</a></li>
       <li><a href="../backend/database/oracle/migrations/014_backup_trigger.sql">014_backup_trigger.sql</a></li>
+      <li><a href="../backend/database/oracle/migrations/015_backup_diario.sql">015_backup_diario.sql</a></li>
       <li><a href="../backend/database/oracle/backup_oracle.ps1">backup_oracle.ps1</a></li>
       <li><a href="../backend/app/Services/ObjetosOracleService.php">ObjetosOracleService.php</a></li>
     </ul></div>

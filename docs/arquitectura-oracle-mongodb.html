@@ -461,19 +461,26 @@
       <article class="card" style="margin-top:16px; border-color:#f0c8bb">
         <span class="tag coral">Trigger 3 · respaldo</span>
         <h3 style="margin-top:9px"><code>trg_backup_cierre_ingreso</code></h3>
-        <p class="small">Cuando un ingreso pasa de <code>abierto</code> a <code>cerrado</code>, el trigger registra una solicitud de respaldo en <code>backup_control</code>. El trigger no ejecuta <code>expdp</code> directamente: deja la solicitud para que el proceso de respaldo la procese.</p>
+        <p class="small">Cuando un ingreso pasa de <code>abierto</code> a <code>cerrado</code>, el trigger registra como máximo una solicitud de respaldo por día en <code>backup_control</code>. El trigger no ejecuta <code>expdp</code> directamente: deja la solicitud para que el proceso de respaldo la procese.</p>
         <div class="code"><code><span class="k">CREATE OR REPLACE TRIGGER</span> trg_backup_cierre_ingreso
 <span class="k">AFTER UPDATE OF</span> estado <span class="k">ON</span> ingreso
 <span class="k">FOR EACH ROW</span>
 <span class="k">WHEN</span> (NEW.estado = <span class="s">'cerrado'</span>
   <span class="k">AND</span> OLD.estado &lt;&gt; <span class="s">'cerrado'</span>)
+<span class="k">DECLARE</span>
+  v_existe <span class="k">NUMBER</span>;
 <span class="k">BEGIN</span>
-  pkg_parkcontrol.solicitar_backup(
-    <span class="s">'Cierre de ingreso '</span> || :NEW.idIngreso,
-    :NEW.idIngreso
-  );
+  <span class="k">SELECT COUNT</span>(*) <span class="k">INTO</span> v_existe
+    <span class="k">FROM</span> backup_control
+   <span class="k">WHERE TRUNC</span>(solicitadoEn) = <span class="k">TRUNC</span>(<span class="k">CAST</span>(SYSTIMESTAMP <span class="k">AS DATE</span>));
+  <span class="k">IF</span> v_existe = 0 <span class="k">THEN</span>
+    pkg_parkcontrol.solicitar_backup(
+      <span class="s">'Cierre de ingreso '</span> || :NEW.idIngreso,
+      :NEW.idIngreso
+    );
+  <span class="k">END IF</span>;
 <span class="k">END</span>;</code></div>
-        <p class="tiny muted" style="margin-top:8px">La solicitud queda en estado <code>pendiente</code>. El respaldo real se ejecuta fuera de la transacción para no bloquear el cobro.</p>
+        <p class="tiny muted" style="margin-top:8px">La solicitud queda en estado <code>pendiente</code>. El índice único <code>UQ_BACKUP_DIARIO</code> impide más de una por fecha. El respaldo real se ejecuta fuera de la transacción para no bloquear el cobro.</p>
       </article>
 
       <div class="grid-2" style="margin-top:16px">
@@ -572,7 +579,7 @@
       <div class="grid-2" style="margin-top:16px">
         <article class="card">
           <h4>1. El trigger encola</h4>
-          <p class="small">Al cerrar un ingreso se inserta una fila en <code>backup_control</code> con motivo, ingreso y estado <code>pendiente</code>.</p>
+          <p class="small">Al primer cierre del día se inserta una fila en <code>backup_control</code> con motivo, ingreso y estado <code>pendiente</code>. Los cierres siguientes no crean otra solicitud.</p>
           <div class="code"><code><span class="k">SELECT</span> idBackup, motivo, idIngreso, estado
   <span class="k">FROM</span> backup_control
  <span class="k">WHERE</span> estado = <span class="s">'pendiente'</span>
@@ -590,7 +597,7 @@ powershell.exe -ExecutionPolicy Bypass `
 <span class="c"># Resultado</span>
 parkcontrol_20261214_004702.dmp
 parkcontrol_20261214_004702.log</code></div>
-          <p class="tiny muted" style="margin-top:8px">El script usa <code>expdp ... SCHEMAS=PARKCONTROL</code>, copia el dump y marca las solicitudes pendientes como <code>completado</code>.</p>
+          <p class="tiny muted" style="margin-top:8px">El script solo se ejecuta si hay una solicitud pendiente, usa <code>expdp ... SCHEMAS=PARKCONTROL</code>, copia el dump y marca la solicitud como <code>completado</code>.</p>
         </article>
       </div>
 
@@ -911,6 +918,7 @@ db.incidencias.findOne();</code></div>
             <li><a href="../backend/database/oracle/schema.sql">schema.sql</a> · 26 tablas, triggers, función, procedimientos y package.</li>
             <li><a href="../backend/database/oracle/migrations/013_pkg_parkcontrol.sql">013_pkg_parkcontrol.sql</a> · migración del package.</li>
             <li><a href="../backend/database/oracle/migrations/014_backup_trigger.sql">014_backup_trigger.sql</a> · tabla, trigger y métodos de respaldo.</li>
+            <li><a href="../backend/database/oracle/migrations/015_backup_diario.sql">015_backup_diario.sql</a> · restricción de un respaldo por día.</li>
             <li><a href="../backend/database/oracle/backup_oracle.ps1">backup_oracle.ps1</a> · Data Pump y actualización de estado.</li>
             <li><a href="../backend/app/Services/ObjetosOracleService.php">ObjetosOracleService.php</a> · consumo de función, procedimiento y cursor.</li>
           </ul>
