@@ -38,7 +38,7 @@ class JefaturaController extends Controller
 
         return response()->json([
             'data' => array_values($filas),
-            'origen' => 'Oracle pr_ocupacion_filas (SYS_REFCURSOR)',
+            'origen' => 'Oracle pkg_parkcontrol.ocupacion_filas (SYS_REFCURSOR)',
         ]);
     }
 

@@ -17,7 +17,7 @@ class ObjetosOracleService
         ?int $idServicioLavado = null,
     ): float {
         $fila = DB::connection('oracle')->selectOne(
-            'SELECT fn_calcular_tarifa(?, ?, ?, ?) AS monto FROM dual',
+            'SELECT pkg_parkcontrol.calcular_tarifa(?, ?, ?, ?) AS monto FROM dual',
             [$dias, $idCategoria ?? 0, $muySucio ? 1 : 0, $idServicioLavado],
         );
 
@@ -40,7 +40,7 @@ class ObjetosOracleService
     ): array {
         $pdo = DB::connection('oracle')->getPdo();
 
-        $sql = 'begin pr_cerrar_ingreso(
+        $sql = 'begin pkg_parkcontrol.cerrar_ingreso(
                     :p_id_ingreso,
                     :p_fecha_regreso,
                     :p_hora_regreso,
@@ -90,6 +90,6 @@ class ObjetosOracleService
      */
     public function ocupacionFilas(): array
     {
-        return DB::connection('oracle')->executeProcedureWithCursor('pr_ocupacion_filas');
+        return DB::connection('oracle')->executeProcedureWithCursor('pkg_parkcontrol.ocupacion_filas');
     }
 }
