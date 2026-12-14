@@ -596,12 +596,59 @@
       </div>
     </div>
   </section>
+<section class="slide" data-title="Package PKG_PARKCONTROL" data-split>
+    <div class="wrap">
+      <div class="kicker">08 · Package</div>
+      <h2><span class="tag proc">PACKAGE</span> PKG_PARKCONTROL</h2>
+      <p class="lead">No es una función ni un procedimiento suelto: es la fachada PL/SQL que agrupa y expone las operaciones que Laravel consume. Internamente delega en <code>fn_calcular_tarifa</code> y <code>pr_ocupacion_filas</code>.</p>
+      <div class="stage">
+        <div class="screen shot">
+          <div class="bar"><i></i><i></i><i></i><span>Oracle · PKG_PARKCONTROL</span></div>
+          <div class="body">
+            <div class="field label">Métodos usados en la demo</div>
+            <table class="mini">
+              <tr><th style="width:34%">Método</th><th>Interno</th><th style="width:26%">Dónde se ve</th></tr>
+              <tr><td>calcular_tarifa</td><td>fn_calcular_tarifa</td><td>Recepción</td></tr>
+              <tr><td>ocupacion_filas</td><td>pr_ocupacion_filas</td><td>Jefatura</td></tr>
+              <tr><td>solicitar_backup</td><td>backup_control</td><td>Trigger de respaldo</td></tr>
+            </table>
+            <span class="chip ok">Una sola interfaz para Laravel</span>
+          </div>
+        </div>
+        <div class="code">
+          <div class="code-card">
+            <div class="head"><b>schema.sql · PKG_PARKCONTROL</b><span>Spec + body</span></div>
+            <pre><span class="k">CREATE OR REPLACE PACKAGE</span> <span class="f">pkg_parkcontrol</span> <span class="k">AS</span>
+    <span class="k">FUNCTION</span> <span class="f">calcular_tarifa</span> (...) <span class="k">RETURN NUMBER</span>;
+    <span class="k">PROCEDURE</span> <span class="f">ocupacion_filas</span> (p_cursor <span class="k">OUT SYS_REFCURSOR</span>);
+    <span class="k">PROCEDURE</span> <span class="f">solicitar_backup</span> (...);
+<span class="k">END</span> pkg_parkcontrol;
+
+<span class="c">-- BODY: delega en los objetos internos</span>
+<span class="k">FUNCTION</span> <span class="f">calcular_tarifa</span> (...) <span class="k">RETURN NUMBER IS</span>
+<span class="k">BEGIN</span>
+    <span class="k">RETURN</span> <span class="f">fn_calcular_tarifa</span>(...);
+<span class="k">END</span>;
+
+<span class="k">PROCEDURE</span> <span class="f">ocupacion_filas</span> (p_cursor <span class="k">OUT SYS_REFCURSOR</span>) <span class="k">IS</span>
+<span class="k">BEGIN</span>
+    <span class="f">pr_ocupacion_filas</span>(p_cursor);
+<span class="k">END</span>;</pre>
+          </div>
+        </div>
+      </div>
+      <div class="info">
+        <div class="box what"><h4>Cómo lo llama Laravel</h4><p><code>ObjetosOracleService</code> llama a <code>pkg_parkcontrol.calcular_tarifa</code> y a <code>pkg_parkcontrol.ocupacion_filas</code>. La API no duplica esas reglas en PHP.</p></div>
+        <div class="box why"><h4>Por qué un package</h4><p>Agrupa funciones, procedimientos y cursores bajo un contrato. El body puede cambiar sin romper la llamada de Laravel; el trigger de respaldo también usa <code>solicitar_backup</code>.</p></div>
+      </div>
+    </div>
+  </section>
 
   <!-- 9. MONGODB CRUD -->
   
 <section class="slide" data-title="MongoDB: incidencias" data-split>
     <div class="wrap">
-      <div class="kicker">08 · MongoDB</div>
+      <div class="kicker">09 · MongoDB</div>
       <h2><span class="tag mongo">MONGODB</span> Incidencias (CRUD + fotos)</h2>
       <p class="lead">La pantalla <code>/incidencias</code> está disponible solo para el rol Recepcionista. Las incidencias se guardan como documentos en MongoDB y pueden incluir fotos opcionales.</p>
       <div class="stage">
@@ -649,7 +696,7 @@ $incidencia-&gt;<span class="f">delete</span>();                        <span cl
   
 <section class="slide" data-title="IA de inspección" data-split>
     <div class="wrap">
-      <div class="kicker">09 · IA de inspección</div>
+      <div class="kicker">10 · IA de inspección</div>
       <h2><span class="tag func">IA</span> Detección asistida en la inspección</h2>
       <p class="lead">FastAPI + YOLO analiza la foto del vehículo y devuelve detecciones. La decisión sigue siendo humana: el sistema guarda evidencia y no entrena ni reentrena modelos.</p>
       <div class="stage">
@@ -694,7 +741,7 @@ $incidencia-&gt;<span class="f">delete</span>();                        <span cl
   </section>
 <section class="slide" data-title="Resumen de objetos">
     <div class="wrap">
-      <div class="kicker">10 · Mapa</div>
+      <div class="kicker">11 · Mapa</div>
       <h2>Qué objeto se activa con cada acción</h2>
       <div class="box full" style="padding:0;overflow:hidden">
         <table class="mini" style="font-size:.92rem">
